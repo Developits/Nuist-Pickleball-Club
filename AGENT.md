@@ -46,6 +46,6 @@ Instructions for any human or AI agent picking up work here. Read in order: **`P
 
 ## 6. Current status (update this section as work proceeds)
 
-- **Phase:** Epic 1 in progress — Epic 0 complete (T-001–T-004), T-101 (registration API), and T-102 (login/logout, HS256 `session` cookie, fail-closed `JWT_SECRET`, production Pages secret set) done 2026-12-10.
-- **Next step:** T-103 role guards (supervisor endpoints re-verify role/status against DB per request, no stale-claim trust), then T-104 user management.
+- **Phase:** Epic 1 in progress — Epic 0 complete (T-001–T-004), T-101 (registration API), T-102 (login/logout + fail-closed secret), and T-103 (DB-rechecked auth guards + `GET /api/me`) done 2026-12-10.
+- **Next step:** T-104 supervisor user management (list/search, ban/unban, remove, promote) on top of `requireSupervisor`, with audit logging (T-801).
 - **Build order:** See bottom of `TASKS.md` (everyday loop first: Epics 0–4; tournaments: Epics 5–7; hardening/QA throughout).

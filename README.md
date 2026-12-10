@@ -163,6 +163,21 @@ Registration form UI lands with the T-105 shell; rate limiting lands in T-802.
   Local: put a generated value in `.dev.vars` (`openssl rand -hex 32`).
   Production: `openssl rand -hex 32 | npx wrangler pages secret put JWT_SECRET --project-name nuist-pickleball-club`.
 
+### Auth guards + `GET /api/me` (T-103)
+
+`functions/lib/authGuard.ts` provides `requireAuthenticatedUser` and
+`requireSupervisor`. Both verify the JWT, **then re-read the user from D1
+on every request** — the token's role claim is a snapshot and is never
+trusted, so promotions, bans, and deletions apply immediately.
+
+- `401 unauthorized`: no cookie, invalid/expired token, or deleted user
+- `403 forbidden`: authenticated but banned, or not a supervisor
+- `500`: missing/short `JWT_SECRET` (fail-closed, before DB work)
+
+`GET /api/me` returns the current DB user (`200 {user:{...}}`, no hash)
+for any active logged-in account. Supervisor-only endpoints (T-104+) must
+gate on `requireSupervisor` and are audit-logged per `AGENT.md` §4.
+
 ## Deploy
 
 CI lives in `.github/workflows/ci.yml` (T-003):
