@@ -68,6 +68,37 @@ npm run db:create   # prints a `database_id` — paste it into wrangler.toml
 npm run db:migrate:remote
 ```
 
+## First supervisor (T-004)
+
+`scripts/bootstrap-supervisor.ts` creates the first Supervisor account
+directly in D1 — never via public registration. Inputs come only from
+environment variables (never command-line args, so the password stays out
+of shell history):
+
+| Env var | Rule |
+|---|---|
+| `BOOTSTRAP_STUDENT_ID` | 12 digits, first 4 a year 1900–2099 |
+| `BOOTSTRAP_NAME` | Display name |
+| `BOOTSTRAP_GENDER` | `male` or `female` |
+| `BOOTSTRAP_PASSWORD` | At least 12 characters (bcrypt cost 12; never logged) |
+
+The script refuses to run if any supervisor already exists. Test it against
+local D1 first (dummy values are fine), then the owner runs the production
+version in their own terminal:
+
+```sh
+export BOOTSTRAP_STUDENT_ID=202600000001   # your real ID, same format
+export BOOTSTRAP_NAME='Your Name'
+export BOOTSTRAP_GENDER=male                # or female
+read -s BOOTSTRAP_PASSWORD && export BOOTSTRAP_PASSWORD && echo
+npm run bootstrap:local                     # optional local trial
+npm run bootstrap:remote                    # production D1
+unset BOOTSTRAP_PASSWORD
+```
+
+Note: this creates the account row; sign-in itself lands with T-101/T-102
+(Epic 1 auth).
+
 ## Secrets
 
 Never commit secrets. Local dev secrets go in `.dev.vars` (gitignored,
