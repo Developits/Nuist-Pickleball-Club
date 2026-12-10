@@ -46,6 +46,6 @@ Instructions for any human or AI agent picking up work here. Read in order: **`P
 
 ## 6. Current status (update this section as work proceeds)
 
-- **Phase:** Epic 2 in progress — Epic 1 complete (T-101–T-105); T-201 season model (periods, current-season resolution, rollover archive snapshot, `ratings`/`season_archive` schema) done 2026-12-11. (Epic 8/9 hardening — rate limiting T-802, notifications realtime T-803 — still outstanding by design.)
-- **Next step:** T-202 category derivation + eligibility, then T-203 rating engine (numbers need owner approval with worked examples).
+- **Phase:** Epic 2 in progress — Epic 1 complete (T-101–T-105); T-201 season model and T-202 category derivation done 2026-12-11. (Epic 8/9 hardening — rate limiting T-802, notifications realtime T-803 — still outstanding by design.)
+- **Next step:** T-203 rating engine — propose baseline/K/margin/doubles numbers with worked examples for owner approval BEFORE wiring any UI (AGENT.md §2/§5), then implement the pure engine + tests.
 - **Build order:** See bottom of `TASKS.md` (everyday loop first: Epics 0–4; tournaments: Epics 5–7; hardening/QA throughout).
