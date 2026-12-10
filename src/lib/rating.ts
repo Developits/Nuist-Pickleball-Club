@@ -194,3 +194,17 @@ export function sortLeaderboardEntries(
 ): LeaderboardEntryInput[] {
   return [...entries].sort(compareLeaderboardEntries);
 }
+
+/** Wins as a fraction of matches played (0 when no matches yet). */
+export function winRate(wins: number, matches: number): number {
+  if (!Number.isInteger(wins) || wins < 0) {
+    throw new Error("wins must be a non-negative integer.");
+  }
+  if (!Number.isInteger(matches) || matches < 0) {
+    throw new Error("matches must be a non-negative integer.");
+  }
+  if (wins > matches) {
+    throw new Error("wins cannot exceed matches.");
+  }
+  return matches === 0 ? 0 : wins / matches;
+}
