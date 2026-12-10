@@ -175,8 +175,24 @@ trusted, so promotions, bans, and deletions apply immediately.
 - `500`: missing/short `JWT_SECRET` (fail-closed, before DB work)
 
 `GET /api/me` returns the current DB user (`200 {user:{...}}`, no hash)
-for any active logged-in account. Supervisor-only endpoints (T-104+) must
-gate on `requireSupervisor` and are audit-logged per `AGENT.md` §4.
+for any active logged-in account.
+
+### Supervisor user management (T-104)
+
+All routes require `requireSupervisor` (401/403/500 semantics above):
+
+| Route | Body / params | Notes |
+|---|---|---|
+| `GET /api/supervisor/users` | `?search=&limit=50&offset=0` | student_id prefix or name substring match; summaries only, never hashes |
+| `POST /api/supervisor/users/ban` | `{student_id, reason?}` | idempotent; cannot ban yourself |
+| `POST /api/supervisor/users/unban` | `{student_id, reason?}` | idempotent |
+| `POST /api/supervisor/users/promote` | `{student_id, reason?}` | active players only (`409` if banned); idempotent |
+| `POST /api/supervisor/users/remove` | `{student_id, reason?}` | hard delete; supervisors and self cannot be removed (`403`) |
+
+Every actual state change writes an `audit_log` row (actor + target
+`student_id` snapshots, action, optional reason ≤500 chars) in the same
+D1 batch as the mutation; idempotent no-ops write nothing. Unknown
+targets → `404`. There is no demote endpoint in V1.
 
 ## Deploy
 
