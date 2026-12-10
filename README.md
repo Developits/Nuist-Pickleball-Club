@@ -35,7 +35,8 @@ npm run dev        # Vite frontend only (http://localhost:5173)
 npm run check      # lint + typecheck + tests + build — must stay green
 ```
 
-Full-stack local dev (frontend + Pages Functions + local D1):
+Full-stack local dev (frontend + Pages Functions + local D1) — required to
+exercise the login/registration forms, which call `/api/*`:
 
 ```sh
 cp .dev.vars.example .dev.vars   # then set a random JWT_SECRET (≥32 chars)
@@ -119,7 +120,11 @@ migrations/               D1 migrations (real schema from Epic 1)
 public/                   PWA manifest + icon
 src/
   lib/studentId.ts        Confirmed student_id format (pure, unit-tested)
-  App.tsx                 Placeholder landing (public shell lands in T-105)
+  api.ts                  Auth API client (register/login/logout/me, fake-fetch tested)
+  components/AuthForms.tsx  Login + registration forms (T-105)
+  App.tsx                 Public shell: header/session state, guest home with
+                          tournaments/leaderboard/results sections (empty states
+                          until Epics 2/4/5 wire real data), how-it-works
   main.tsx, index.css
 wrangler.toml             Pages + D1 configuration
 ```

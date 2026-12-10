@@ -1,16 +1,248 @@
-export default function App() {
+import { useEffect, useState } from "react";
+import {
+  fetchCurrentUser,
+  logoutUser,
+  type PublicUser,
+} from "./api.ts";
+import { LoginForm, RegisterForm } from "./components/AuthForms.tsx";
+
+type View = "home" | "login" | "register";
+
+function EmptySection({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: string;
+}) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-4 px-6 py-10">
+    <section
+      id={id}
+      className="scroll-mt-24 rounded-2xl border border-slate-200 bg-slate-50 p-5"
+    >
+      <h2 className="text-xl font-semibold text-slate-900">{title}</h2>
+      <p className="mt-2 text-base text-slate-600">{children}</p>
+    </section>
+  );
+}
+
+function HomeView({
+  user,
+  onCreateAccount,
+  onSignIn,
+}: {
+  user: PublicUser | null;
+  onCreateAccount: () => void;
+  onSignIn: () => void;
+}) {
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 py-10">
       <h1 className="text-4xl font-bold tracking-tight text-slate-900">
-        NUIST Pickleball Club
+        Play pickleball. Climb the rankings.
       </h1>
-      <p className="text-lg text-slate-600">
-        Everyday challenges, season rankings, and live tournaments — coming
-        soon.
+      <p className="mt-3 max-w-xl text-lg text-slate-600">
+        Record everyday matches with friends, build your season rating in
+        five categories, and follow supervisor-run tournaments with live
+        scores — all for NUIST students.
       </p>
-      <p className="text-sm text-slate-400">
-        Scaffold (T-002) · Public shell arrives in Epic 1.
-      </p>
-    </main>
+
+      {user ? (
+        <p className="mt-6 rounded-2xl bg-emerald-50 px-5 py-4 text-base text-emerald-900">
+          Signed in as <strong>{user.name}</strong>. Challenges and matches
+          are coming soon — your account is ready.
+        </p>
+      ) : (
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <button
+            type="button"
+            onClick={onCreateAccount}
+            className="min-h-12 flex-1 rounded-full bg-slate-900 px-6 text-base font-semibold text-white"
+          >
+            Create account
+          </button>
+          <button
+            type="button"
+            onClick={onSignIn}
+            className="min-h-12 flex-1 rounded-full border border-slate-300 px-6 text-base font-semibold text-slate-900"
+          >
+            Sign in
+          </button>
+        </div>
+      )}
+
+      <div className="mt-10 grid gap-4">
+        <EmptySection id="tournaments" title="Tournaments">
+          No live or upcoming tournaments right now. When a supervisor
+          publishes a tournament, registration, the draw, schedule, and
+          live scores will appear here.
+        </EmptySection>
+        <EmptySection id="leaderboard" title="Season leaderboard">
+          The leaderboard will fill up as soon as the first season matches
+          are recorded. Rankings are per category and opponent-strength
+          aware.
+        </EmptySection>
+        <EmptySection id="recent-results" title="Recent results">
+          Completed match results will appear here once matches are
+          recorded.
+        </EmptySection>
+      </div>
+
+      <section className="mt-10">
+        <h2 className="text-xl font-semibold text-slate-900">How it works</h2>
+        <ol className="mt-3 grid gap-3 text-base text-slate-600 sm:grid-cols-3">
+          <li className="rounded-2xl border border-slate-200 p-4">
+            <strong className="block text-slate-900">1. Create a challenge</strong>
+            Pick singles or doubles, your partner and opponents, and a
+            referee.
+          </li>
+          <li className="rounded-2xl border border-slate-200 p-4">
+            <strong className="block text-slate-900">2. Everyone accepts</strong>
+            Players and the referee accept before the match can start.
+          </li>
+          <li className="rounded-2xl border border-slate-200 p-4">
+            <strong className="block text-slate-900">3. Referee records it</strong>
+            The referee enters the result and season ratings update.
+          </li>
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+export default function App() {
+  const [view, setView] = useState<View>("home");
+  const [user, setUser] = useState<PublicUser | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const [prefillStudentId, setPrefillStudentId] = useState("");
+  const [loginNotice, setLoginNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchCurrentUser()
+      .then((current) => {
+        if (!cancelled) setUser(current);
+      })
+      .catch(() => {
+        if (!cancelled) setUser(null);
+      })
+      .finally(() => {
+        if (!cancelled) setSessionChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function onLogout() {
+    try {
+      await logoutUser();
+    } catch {
+      // Clear local state regardless: the cookie is discarded either way.
+    }
+    setUser(null);
+    setView("home");
+  }
+
+  function onSignInSuccess(signedInUser: PublicUser) {
+    setUser(signedInUser);
+    setLoginNotice(null);
+    setView("home");
+  }
+
+  function onRegistered(studentId: string) {
+    setPrefillStudentId(studentId);
+    setLoginNotice("Account created. Sign in with your new account.");
+    setView("login");
+  }
+
+  function goHome() {
+    setView("home");
+  }
+
+  return (
+    <div className="min-h-dvh bg-white text-slate-900">
+      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-3 px-4">
+          <button
+            type="button"
+            onClick={goHome}
+            className="min-h-11 text-left text-base font-bold tracking-tight"
+          >
+            NUIST Pickleball Club
+          </button>
+
+          {!sessionChecked ? (
+            <span className="text-sm text-slate-400" aria-label="Checking session">
+              …
+            </span>
+          ) : user ? (
+            <div className="flex items-center gap-3">
+              <span className="hidden max-w-40 truncate text-sm font-medium text-slate-700 sm:block">
+                {user.name}
+              </span>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold"
+              >
+                Sign out
+              </button>
+            </div>
+          ) : (
+            <nav aria-label="Account" className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginNotice(null);
+                  setView("login");
+                }}
+                className="min-h-11 rounded-full px-4 text-sm font-semibold text-slate-700"
+              >
+                Sign in
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("register")}
+                className="min-h-11 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white"
+              >
+                Create account
+              </button>
+            </nav>
+          )}
+        </div>
+      </header>
+
+      <main>
+        {view === "home" && (
+          <HomeView
+            user={user}
+            onCreateAccount={() => setView("register")}
+            onSignIn={() => {
+              setLoginNotice(null);
+              setView("login");
+            }}
+          />
+        )}
+        {view === "login" && (
+          <LoginForm
+            initialStudentId={prefillStudentId}
+            notice={loginNotice}
+            onSuccess={onSignInSuccess}
+          />
+        )}
+        {view === "register" && (
+          <RegisterForm onRegistered={onRegistered} />
+        )}
+      </main>
+
+      <footer className="border-t border-slate-200 py-6">
+        <p className="px-4 text-center text-sm text-slate-500">
+          NUIST Pickleball Club · Everyday matches, season rankings, and
+          tournaments for NUIST students
+        </p>
+      </footer>
+    </div>
   );
 }
