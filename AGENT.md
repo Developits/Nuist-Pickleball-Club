@@ -46,6 +46,6 @@ Instructions for any human or AI agent picking up work here. Read in order: **`P
 
 ## 6. Current status (update this section as work proceeds)
 
-- **Phase:** Epic 8 complete — T-801 audit log expansion, T-802 rate limiting + security headers, T-803 SSE realtime transport, and T-804 season rollover job done 2026-12-11 (Epics 1–7 already complete; Epic 9 QA/launch remains).
-- **Next step:** Epic 9 — T-901 permission-matrix tests, T-902 mobile courtside pass, T-903 accessibility pass, T-904 launch checklist + runbook + production season initialization.
+- **Phase:** All epics complete through T-904 (2026-12-11) — Epics 0–9 done, including QA (T-901/T-903) and launch (T-904 runbook + production season initialized). Production: https://nuist-pickleball-club.pages.dev
+- **Next step:** Launch operations per `docs/RUNBOOK.md`: owner confirms the provisional 1500 baseline and does the physical-phone courtside pass before first rated play; then scheduled rollovers, tournaments, and the deferred hardening items (rate-limit tuning, SSE already live).
 - **Build order:** See bottom of `TASKS.md` (everyday loop first: Epics 0–4; tournaments: Epics 5–7; hardening/QA throughout).

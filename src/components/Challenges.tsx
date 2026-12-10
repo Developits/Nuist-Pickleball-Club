@@ -15,7 +15,7 @@ import {
 import { CATEGORY_LABELS, isCategory } from "../lib/category.ts";
 
 const inputClass =
-  "w-full min-h-11 rounded-lg border border-slate-300 px-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none";
+  "w-full min-h-11 rounded-lg border border-slate-300 px-3 text-base text-slate-900 placeholder:text-slate-500 focus:border-slate-900 focus:outline-none";
 const labelClass = "block text-sm font-medium text-slate-700";
 const actionButtonClass =
   "min-h-11 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50";
@@ -127,7 +127,7 @@ function ChallengeCard({
         .map((p) => (
           <p key={p.id} className="text-base text-slate-800">
             {p.name}{" "}
-            <span className="text-slate-400">({p.student_id})</span>{" "}
+            <span className="text-slate-500">({p.student_id})</span>{" "}
             <span className={p.accepted ? "text-emerald-600" : "text-amber-600"}>
               {p.accepted ? "Accepted" : "Waiting"}
             </span>

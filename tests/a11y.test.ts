@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+function readSrc(relative: string): string {
+  return readFileSync(new URL(`../src/${relative}`, import.meta.url), "utf8");
+}
+
+test("global focus visibility and reduced-motion support are present", () => {
+  const css = readSrc("index.css");
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+});
+
+test("live regions announce scores and form feedback", () => {
+  // Referee scoreboard updates are announced politely.
+  assert.match(readSrc("components/RefereeScoring.tsx"), /aria-live="polite"/);
+  // Broadcast score lines on the tournament page are live regions too.
+  assert.match(readSrc("components/Tournaments.tsx"), /aria-live="polite"/);
+  // Form errors/notices use alert/status roles.
+  const forms = readSrc("components/AuthForms.tsx");
+  assert.match(forms, /role="alert"/);
+  assert.match(forms, /role="status"/);
+});
+
+test("placeholder and muted text meet contrast-friendly slate-500", () => {
+  for (const file of ["components/AuthForms.tsx", "components/Challenges.tsx"]) {
+    assert.ok(
+      !readSrc(file).includes("placeholder:text-slate-400"),
+      `${file} should not use slate-400 placeholder text`,
+    );
+  }
+});
+
+test("form controls are labelled", () => {
+  const forms = readSrc("components/AuthForms.tsx");
+  assert.match(forms, /htmlFor=\{id\}/);
+  assert.match(forms, /<label htmlFor=\{id\}/);
+});
