@@ -122,6 +122,7 @@ src/
   lib/studentId.ts        Confirmed student_id format (pure, unit-tested)
   lib/season.ts           Season periods (Fall/Spring, Asia/Shanghai, pure, unit-tested)
   lib/category.ts         Category derivation + eligibility (pure, unit-tested)
+  lib/rating.ts           Elo engine: baseline 1500 (provisional), K=32, no margin, pair-average doubles (owner-approved 2026-12-11; see PRD §11)
   api.ts                  Auth API client (register/login/logout/me, fake-fetch tested)
   components/AuthForms.tsx  Login + registration forms (T-105)
   App.tsx                 Public shell: header/session state, guest home with

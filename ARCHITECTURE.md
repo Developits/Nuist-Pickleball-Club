@@ -88,7 +88,7 @@ Unit: rating engine, scoring state machine, draw/byes, scheduler, category deriv
 | Decision | Task |
 |---|---|
 | Final stack confirmation | T-001 — **Confirmed 2026-12-10** (see §2) |
-| Elo formula details (K, baseline, margin, doubles pair math) | T-203 |
+| Elo formula details (K, baseline, margin, doubles pair math) | T-203 — **Resolved 2026-12-11:** K=32, no margin, pair-average doubles (owner-approved); baseline 1500 provisional (`RATING_BASELINE`) |
 | Side-out state-machine edge cases (server corrections mid-game) | T-701 |
 | SSE vs polling cadence for public broadcast under load | T-803 |
 | Active-challenge limit + correction window defaults (Settings) | T-301/T-304 |
