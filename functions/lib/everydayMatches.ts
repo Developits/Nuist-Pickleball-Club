@@ -12,7 +12,11 @@ import {
   serializeChallenge,
   type ChallengeRow,
 } from "./challenges.ts";
-import { requireAuthenticatedUser, type AuthGuardEnv } from "./authGuard.ts";
+import {
+  requireAuthenticatedUser,
+  requireSupervisor,
+  type AuthGuardEnv,
+} from "./authGuard.ts";
 import { createNotifications } from "./notifications.ts";
 
 export const CORRECTION_WINDOW_MS = 10 * 60 * 1000;
@@ -640,3 +644,180 @@ export const onRequestCorrectScore: PagesFunction<AuthGuardEnv> = async ({
 
   return jsonOk({ challenge: await challengePayload(env, match.challenge_id) });
 }
+
+// ---------------------------------------------------------------------------
+// Supervisor void (T-306): reverse the match's NET rating effect (across
+// any correction chain) with compensating 'reversal' adjustments, mark
+// match + challenge voided, and audit — all in one batch. Reason is
+// mandatory. Original adjustments stay immutable.
+// ---------------------------------------------------------------------------
+
+export const onRequestVoidMatch: PagesFunction<AuthGuardEnv> = async ({
+  request,
+  env,
+  params,
+}) => {
+  const guard = await requireSupervisor(request, env);
+  if (!guard.ok) {
+    return guard.response;
+  }
+  const actor = guard.user;
+
+  const matchId = parseChallengeId(params);
+  if (matchId === null) {
+    return jsonError(404, "not_found", "Match not found.");
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError(400, "validation_error", "Request body must be valid JSON.");
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return jsonError(400, "validation_error", "Request body must be a JSON object.");
+  }
+  const fields = body as Record<string, unknown>;
+  const unexpected = Object.keys(fields).filter((k) => k !== "reason");
+  if (unexpected.length > 0) {
+    return jsonError(
+      400,
+      "validation_error",
+      `Unexpected field(s): ${unexpected.join(", ")}.`,
+    );
+  }
+  const reason =
+    typeof fields.reason === "string" ? fields.reason.trim() : "";
+  if (reason.length === 0 || reason.length > 500) {
+    return jsonError(
+      400,
+      "validation_error",
+      "reason is required (1-500 characters).",
+    );
+  }
+
+  const match = await loadMatch(env, matchId);
+  if (!match) {
+    return jsonError(404, "not_found", "Match not found.");
+  }
+  if (match.status === "voided") {
+    return jsonError(409, "conflict", "Match result is already voided.");
+  }
+  if (match.status !== "completed") {
+    return jsonError(
+      409,
+      "conflict",
+      "Only a completed result can be voided.",
+    );
+  }
+  const game = await loadGame(env, matchId);
+  if (!game) {
+    return jsonError(409, "conflict", "Match result has not been applied yet.");
+  }
+
+  const matchKey = `match:${matchId}`;
+  const participants = await loadParticipants(env, matchId);
+  const adjustments = await loadEffectiveAdjustments(env, matchKey);
+  if (adjustments.length === 0) {
+    return jsonError(409, "conflict", "Match result has not been applied yet.");
+  }
+  const seasonId = adjustments[0].season_id;
+  const category = match.category as Category;
+
+  interface NetEffect {
+    netDelta: number;
+    netMatches: number;
+    lastApplyExpected: number;
+  }
+  const effective = new Map<number, NetEffect>();
+  for (const row of adjustments) {
+    const entry = effective.get(row.user_id) ?? {
+      netDelta: 0,
+      netMatches: 0,
+      lastApplyExpected: row.expected_score,
+    };
+    entry.netDelta += row.delta;
+    entry.netMatches += row.kind === "reversal" ? -1 : 1;
+    if (row.kind === "apply") entry.lastApplyExpected = row.expected_score;
+    effective.set(row.user_id, entry);
+  }
+
+  const statements: D1PreparedStatement[] = [];
+  const nowIso = new Date().toISOString();
+  for (const p of participants) {
+    const current = await env.DB.prepare(
+      "SELECT user_id, rating, matches, wins, losses FROM ratings WHERE user_id = ? AND season_id = ? AND category = ?",
+    )
+      .bind(p.userId, seasonId, category)
+      .first<RatingRow>();
+    const eff = effective.get(p.userId);
+    if (!current || !eff) {
+      console.error("void_failed");
+      return jsonError(500, "internal_error", "Void failed. Please try again.");
+    }
+    const wasWin = p.team === game.winner_team ? 1 : 0;
+    const finalRating = current.rating - eff.netDelta;
+    const finalMatches = current.matches - eff.netMatches;
+    const finalWins = current.wins - wasWin * eff.netMatches;
+    const finalLosses = current.losses - (1 - wasWin) * eff.netMatches;
+    if (finalMatches < 0 || finalWins < 0 || finalLosses < 0) {
+      console.error("void_failed");
+      return jsonError(500, "internal_error", "Void failed. Please try again.");
+    }
+
+    statements.push(
+      env.DB.prepare(
+        "INSERT INTO ratings (user_id, season_id, category, rating, matches, wins, losses) VALUES (?, ?, ?, ?, ?, ?, ?) " +
+          "ON CONFLICT(user_id, season_id, category) DO UPDATE SET rating = excluded.rating, matches = excluded.matches, " +
+          "wins = excluded.wins, losses = excluded.losses, updated_at = datetime('now')",
+      ).bind(p.userId, seasonId, category, finalRating, finalMatches, finalWins, finalLosses),
+      env.DB.prepare(
+        "INSERT INTO rating_adjustments (match_key, season_id, category, user_id, team, kind, rating_before, rating_after, delta, expected_score) " +
+          "VALUES (?, ?, ?, ?, ?, 'reversal', ?, ?, ?, ?)",
+      ).bind(
+        `${matchKey}:void`,
+        seasonId,
+        category,
+        p.userId,
+        p.team,
+        current.rating,
+        finalRating,
+        -eff.netDelta,
+        eff.lastApplyExpected,
+      ),
+    );
+  }
+
+  statements.push(
+    env.DB.prepare(
+      "UPDATE matches SET status = 'voided', voided_at = ?, voided_by = ?, void_reason = ?, updated_at = ? WHERE id = ? AND status = 'completed'",
+    ).bind(nowIso, actor.id, reason, nowIso, matchId),
+    env.DB.prepare(
+      "UPDATE challenges SET status = 'voided', updated_at = ? WHERE id = ?",
+    ).bind(nowIso, match.challenge_id),
+    env.DB.prepare(
+      "INSERT INTO audit_log (actor_id, actor_student_id, action, target_id, target_student_id, reason) VALUES (?, ?, 'match.void', ?, ?, ?)",
+    ).bind(actor.id, actor.student_id, matchId, `match:${matchId}`, reason),
+  );
+
+  try {
+    await env.DB.batch(statements);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message.includes("UNIQUE")) {
+      return jsonError(409, "conflict", "Match result is already voided.");
+    }
+    throw error;
+  }
+
+  await createNotifications(
+    env,
+    [...participants.map((p) => p.userId), match.referee_id].filter(
+      (id) => id !== actor.id,
+    ),
+    "match_voided",
+    { challengeId: match.challenge_id, matchId, category: match.category },
+  );
+
+  return jsonOk({ challenge: await challengePayload(env, match.challenge_id) });
+};
