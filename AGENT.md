@@ -46,6 +46,6 @@ Instructions for any human or AI agent picking up work here. Read in order: **`P
 
 ## 6. Current status (update this section as work proceeds)
 
-- **Phase:** Epic 0 in progress — T-001 (stack confirmed, decisions in `PRD.md §11`) and T-002 (scaffold + D1 provisioned, `npm run check` green) done 2026-12-10.
-- **Next step:** T-003 (CI pipeline: lint + tests + build on every PR), then T-004 bootstrap, then Epic 1.
+- **Phase:** Epic 0 in progress — T-001 (stack confirmed, decisions in `PRD.md §11`), T-002 (scaffold + D1 provisioned), and T-003 (GitHub Actions CI; Pages deploy gated on green check + owner-set Cloudflare secrets, see `README.md`) done 2026-12-10.
+- **Next step:** T-004 (first-supervisor bootstrap seed), then Epic 1. Owner one-time action: set `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` repo secrets to enable automatic deploys.
 - **Build order:** See bottom of `TASKS.md` (everyday loop first: Epics 0–4; tournaments: Epics 5–7; hardening/QA throughout).

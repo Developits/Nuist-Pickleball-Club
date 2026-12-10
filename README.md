@@ -95,6 +95,26 @@ wrangler.toml             Pages + D1 configuration
 
 ## Deploy
 
-CI/deploy wiring lands in T-003 (lint + tests + build on every PR, deploy
-requires a green build). Until then, deploys are manual via Wrangler Pages
-from a green `npm run check`.
+CI lives in `.github/workflows/ci.yml` (T-003):
+
+- Every PR and every push to `main`: `npm ci` + `npm run check`
+  (lint + typecheck + tests + build) on Node 22.
+- Deploy runs **only** on push to `main`, only after the check job is green,
+  and deploys the exact `dist` artifact that job built to the Cloudflare
+  Pages project `nuist-pickleball-club` (https://nuist-pickleball-club.pages.dev).
+
+**One-time setup (owner):** create a scoped Cloudflare API token
+(Dashboard → My Profile → API Tokens → Custom token with
+Account · Cloudflare Pages · Edit for this account), then store it and the
+account ID as repository secrets:
+
+```sh
+gh secret set CLOUDFLARE_API_TOKEN        # paste token when prompted
+npx wrangler whoami                       # shows Account ID
+gh secret set CLOUDFLARE_ACCOUNT_ID       # paste account ID when prompted
+```
+
+Until both secrets exist the deploy job skips itself with a warning (CI
+stays green); once they are set, the next push to `main` deploys
+automatically. Manual emergency deploy from a green local check:
+`npm run build && npx wrangler pages deploy dist --project-name nuist-pickleball-club --branch main`.
