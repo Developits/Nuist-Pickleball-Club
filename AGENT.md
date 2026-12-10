@@ -46,6 +46,6 @@ Instructions for any human or AI agent picking up work here. Read in order: **`P
 
 ## 6. Current status (update this section as work proceeds)
 
-- **Phase:** Epic 1 in progress — Epic 0 complete (T-001–T-004); T-101 registration, T-102 login/logout, T-103 DB-rechecked guards, and T-104 supervisor user management (+ minimal `audit_log`) done 2026-12-10.
-- **Next step:** T-105 public shell/layout + guest home (also where registration/login forms land), then Epic 2 seasons/ratings.
+- **Phase:** Epic 1 complete — T-101 registration, T-102 login/logout, T-103 guards, T-104 supervisor user management, and T-105 public shell + auth forms + guest home done 2026-12-10. (Epic 8/9 hardening — rate limiting T-802, notifications realtime T-803 — still outstanding by design.)
+- **Next step:** Epic 2 — T-201 season model, then T-202 category derivation and T-203 rating engine (numbers need owner approval with worked examples).
 - **Build order:** See bottom of `TASKS.md` (everyday loop first: Epics 0–4; tournaments: Epics 5–7; hardening/QA throughout).
