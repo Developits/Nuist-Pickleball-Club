@@ -15,6 +15,12 @@ import {
 import { NotificationsView } from "./components/Notifications.tsx";
 import { PlayerHome } from "./components/PlayerHome.tsx";
 import { PlayerProfileView } from "./components/Profile.tsx";
+import { SupervisorTournamentsView } from "./components/SupervisorTournaments.tsx";
+import {
+  TournamentDetailView,
+  TournamentsListSection,
+  TournamentsView,
+} from "./components/Tournaments.tsx";
 
 type View =
   | "home"
@@ -23,27 +29,10 @@ type View =
   | "challenges"
   | "notifications"
   | "leaderboard"
-  | "profile";
-
-function EmptySection({
-  id,
-  title,
-  children,
-}: {
-  id: string;
-  title: string;
-  children: string;
-}) {
-  return (
-    <section
-      id={id}
-      className="scroll-mt-24 rounded-2xl border border-slate-200 bg-slate-50 p-5"
-    >
-      <h2 className="text-xl font-semibold text-slate-900">{title}</h2>
-      <p className="mt-2 text-base text-slate-600">{children}</p>
-    </section>
-  );
-}
+  | "profile"
+  | "tournaments"
+  | "tournament"
+  | "supervisor";
 
 function HomeView({
   user,
@@ -52,6 +41,7 @@ function HomeView({
   onViewChallenges,
   onOpenLeaderboard,
   onSelectPlayer,
+  onOpenTournament,
 }: {
   user: PublicUser | null;
   onCreateAccount: () => void;
@@ -59,6 +49,7 @@ function HomeView({
   onViewChallenges: () => void;
   onOpenLeaderboard: () => void;
   onSelectPlayer: (userId: number) => void;
+  onOpenTournament: (id: number) => void;
 }) {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
@@ -105,11 +96,7 @@ function HomeView({
       )}
 
       <div className="mt-10 grid gap-4">
-        <EmptySection id="tournaments" title="Tournaments">
-          No live or upcoming tournaments right now. When a supervisor
-          publishes a tournament, registration, the draw, schedule, and
-          live scores will appear here.
-        </EmptySection>
+        <TournamentsListSection onOpen={onOpenTournament} />
         <LeaderboardHighlights
           onOpen={onOpenLeaderboard}
           onSelectPlayer={onSelectPlayer}
@@ -147,6 +134,9 @@ export default function App() {
   const [loginNotice, setLoginNotice] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
+  const [selectedTournamentId, setSelectedTournamentId] = useState<number | null>(
+    null,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -224,6 +214,11 @@ export default function App() {
     setView("profile");
   }
 
+  function openTournament(id: number) {
+    setSelectedTournamentId(id);
+    setView("tournament");
+  }
+
   return (
     <div className="min-h-dvh bg-white text-slate-900">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
@@ -242,6 +237,22 @@ export default function App() {
             </span>
           ) : user ? (
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setView("tournaments")}
+                className="min-h-11 rounded-full px-3 text-sm font-semibold text-slate-700"
+              >
+                Tournaments
+              </button>
+              {user.role === "supervisor" ? (
+                <button
+                  type="button"
+                  onClick={() => setView("supervisor")}
+                  className="min-h-11 rounded-full px-3 text-sm font-semibold text-slate-700"
+                >
+                  Supervisor
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => setView("leaderboard")}
@@ -277,6 +288,13 @@ export default function App() {
             </div>
           ) : (
             <nav aria-label="Account" className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setView("tournaments")}
+                className="min-h-11 rounded-full px-4 text-sm font-semibold text-slate-700"
+              >
+                Tournaments
+              </button>
               <button
                 type="button"
                 onClick={() => setView("leaderboard")}
@@ -324,6 +342,7 @@ export default function App() {
               onViewChallenges={() => setView("challenges")}
               onOpenLeaderboard={() => setView("leaderboard")}
               onSelectPlayer={openPlayer}
+              onOpenTournament={openTournament}
             />
           ))}
         {view === "leaderboard" && (
@@ -354,6 +373,19 @@ export default function App() {
               void refreshUnreadCount();
             }}
           />
+        )}
+        {view === "tournaments" && (
+          <TournamentsView onOpen={openTournament} />
+        )}
+        {view === "tournament" && selectedTournamentId !== null && (
+          <TournamentDetailView
+            tournamentId={selectedTournamentId}
+            user={user}
+            onBack={() => setView("tournaments")}
+          />
+        )}
+        {view === "supervisor" && user?.role === "supervisor" && (
+          <SupervisorTournamentsView onOpenTournament={openTournament} />
         )}
       </main>
 

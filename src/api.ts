@@ -443,3 +443,271 @@ export async function getRecentResults(limit = 10): Promise<RecentResult[]> {
   );
   return (data as { results: RecentResult[] }).results;
 }
+
+// ---------------------------------------------------------------------------
+// Tournaments (Epic 5/6/7)
+// ---------------------------------------------------------------------------
+
+export interface TournamentFields {
+  id: number;
+  title: string;
+  starts_on: string;
+  ends_on: string;
+  announcement: string;
+  venue: string;
+  status: string;
+  courts_count: number;
+  one_game_minutes: number;
+  best_of_3_minutes: number;
+  changeover_minutes: number;
+  max_entries_per_student: number | null;
+}
+
+export interface TournamentCategorySummary {
+  category: string;
+  enabled: boolean;
+  entry_cap: number | null;
+  registration_deadline: string | null;
+  entry_count: number;
+  registration_status: string;
+}
+
+export interface TournamentFixture {
+  id: number;
+  category: string;
+  round_no: number;
+  round_label: string;
+  position: number;
+  is_third_place: boolean;
+  format: string;
+  status: string;
+  court: number | null;
+  estimated_start: string | null;
+  winner_team: number | null;
+  referee_id: number | null;
+  team1: { user_id: number; student_id: string; name: string }[];
+  team2: { user_id: number; student_id: string; name: string }[];
+  team1_source: { fixture_id: number; outcome: string; label: string } | null;
+  team2_source: { fixture_id: number; outcome: string; label: string } | null;
+  // Live scoring fields (Epic 7; present on live/referee payloads).
+  state?: unknown;
+  games?: { team1_score: number; team2_score: number; winner_team: number }[];
+}
+
+export interface TournamentDetail {
+  tournament: TournamentFields;
+  categories: TournamentCategorySummary[];
+  fixtures: TournamentFixture[];
+  myEntries: {
+    id: number;
+    category: string;
+    role: "registrant" | "partner";
+    registrant: { id: number; student_id: string; name: string };
+    partner: { id: number; student_id: string; name: string } | null;
+  }[];
+}
+
+export interface TournamentListItem {
+  tournament: TournamentFields;
+  categories: TournamentCategorySummary[];
+}
+
+export async function listPublicTournaments(): Promise<TournamentListItem[]> {
+  const data = await getJson("/api/tournaments", "Could not load tournaments.");
+  return (data as { tournaments: TournamentListItem[] }).tournaments;
+}
+
+export async function getTournament(id: number): Promise<TournamentDetail> {
+  return (await getJson(
+    `/api/tournaments/${id}`,
+    "Could not load the tournament.",
+  )) as TournamentDetail;
+}
+
+export async function listSupervisorTournaments(): Promise<TournamentListItem[]> {
+  const data = await getJson(
+    "/api/supervisor/tournaments",
+    "Could not load tournaments.",
+  );
+  return (data as { tournaments: TournamentListItem[] }).tournaments;
+}
+
+export interface CreateTournamentInput {
+  title: string;
+  startsOn: string;
+  endsOn: string;
+  announcement: string;
+  venue: string;
+  courtsCount: number;
+  oneGameMinutes: number;
+  bestOfThreeMinutes: number;
+  changeoverMinutes: number;
+  maxEntriesPerStudent: number | null;
+  categories: {
+    category: string;
+    entryCap: number | null;
+    registrationDeadline: string | null;
+  }[];
+}
+
+export async function createTournament(
+  input: CreateTournamentInput,
+): Promise<TournamentDetail> {
+  return (await postJson(
+    "/api/supervisor/tournaments",
+    input,
+    "Could not create the tournament.",
+  )) as TournamentDetail;
+}
+
+export async function openTournamentRegistration(
+  id: number,
+): Promise<TournamentDetail> {
+  return (await postJson(
+    `/api/supervisor/tournaments/${id}/registration/open`,
+    undefined,
+    "Could not open registration.",
+  )) as TournamentDetail;
+}
+
+export async function closeTournamentRegistration(
+  id: number,
+): Promise<TournamentDetail> {
+  return (await postJson(
+    `/api/supervisor/tournaments/${id}/registration/close`,
+    undefined,
+    "Could not close registration.",
+  )) as TournamentDetail;
+}
+
+export async function registerTournamentEntry(
+  tournamentId: number,
+  body: { category: string; partnerStudentId?: string },
+): Promise<unknown> {
+  return postJson(
+    `/api/tournaments/${tournamentId}/register`,
+    body,
+    "Could not register. Please try again.",
+  );
+}
+
+export async function withdrawPartner(
+  tournamentId: number,
+  entryId: number,
+): Promise<void> {
+  await postJson(
+    `/api/tournaments/${tournamentId}/entries/${entryId}/withdraw-partner`,
+    undefined,
+    "Could not withdraw.",
+  );
+}
+
+export async function withdrawEntry(
+  tournamentId: number,
+  entryId: number,
+): Promise<void> {
+  await postJson(
+    `/api/tournaments/${tournamentId}/entries/${entryId}/withdraw`,
+    undefined,
+    "Could not withdraw.",
+  );
+}
+
+export interface SupervisorEntries {
+  tournament: { id: number; title: string; status: string };
+  categories: {
+    category: string;
+    enabled: boolean;
+    entry_cap: number | null;
+    registration_deadline: string | null;
+    entry_count: number;
+    entries: {
+      id: number;
+      registrant: { id: number; student_id: string; name: string; status: string } | null;
+      partner: { id: number; student_id: string; name: string; status: string } | null;
+      flags: string[];
+      created_at: string;
+    }[];
+  }[];
+}
+
+export async function getSupervisorEntries(
+  tournamentId: number,
+): Promise<SupervisorEntries> {
+  return (await getJson(
+    `/api/supervisor/tournaments/${tournamentId}/entries`,
+    "Could not load registrations.",
+  )) as SupervisorEntries;
+}
+
+export async function removeTournamentEntry(
+  tournamentId: number,
+  entryId: number,
+): Promise<void> {
+  await postJson(
+    `/api/supervisor/tournaments/${tournamentId}/entries/remove`,
+    { entryId },
+    "Could not remove the entry.",
+  );
+}
+
+// Referee roster + draw (Epic 6), fixture scoring (Epic 7) are added in
+// their respective sections below as those endpoints land.
+export async function getTournamentLive(
+  tournamentId: number,
+): Promise<TournamentDetail> {
+  return (await getJson(
+    `/api/tournaments/${tournamentId}/live`,
+    "Could not load live tournament data.",
+  )) as TournamentDetail;
+}
+
+export async function getFixture(
+  fixtureId: number,
+): Promise<{ fixture: TournamentFixture & { state?: unknown } }> {
+  return (await getJson(
+    `/api/fixtures/${fixtureId}`,
+    "Could not load the fixture.",
+  )) as { fixture: TournamentFixture & { state?: unknown } };
+}
+
+export async function startFixture(
+  fixtureId: number,
+  firstServingTeam: number,
+): Promise<unknown> {
+  return postJson(
+    `/api/fixtures/${fixtureId}/start`,
+    { firstServingTeam },
+    "Could not start the match.",
+  );
+}
+
+export async function recordRally(
+  fixtureId: number,
+  winnerTeam: number,
+): Promise<unknown> {
+  return postJson(
+    `/api/fixtures/${fixtureId}/rally`,
+    { winnerTeam },
+    "Could not record the rally.",
+  );
+}
+
+export async function undoRally(fixtureId: number): Promise<unknown> {
+  return postJson(
+    `/api/fixtures/${fixtureId}/undo`,
+    undefined,
+    "Could not undo the rally.",
+  );
+}
+
+export async function declareWalkover(
+  fixtureId: number,
+  body: { winnerTeam?: number; doubleWalkover?: boolean },
+): Promise<unknown> {
+  return postJson(
+    `/api/fixtures/${fixtureId}/walkover`,
+    body,
+    "Could not declare the walkover.",
+  );
+}

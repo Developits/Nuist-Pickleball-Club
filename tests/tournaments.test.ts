@@ -1,0 +1,486 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { onRequestPost as registerHandler } from "../functions/api/tournaments/[id]/register.ts";
+import { onRequestPost as withdrawPartnerHandler } from "../functions/api/tournaments/[id]/entries/[entryId]/withdraw-partner.ts";
+import { onRequestPost as withdrawEntryHandler } from "../functions/api/tournaments/[id]/entries/[entryId]/withdraw.ts";
+import { onRequestGet as publicDetailHandler } from "../functions/api/tournaments/[id].ts";
+import {
+  onRequestPost as createHandler,
+  onRequestGet as supervisorListHandler,
+} from "../functions/api/supervisor/tournaments.ts";
+import { onRequestPost as openHandler } from "../functions/api/supervisor/tournaments/[id]/registration/open.ts";
+import { onRequestPost as closeHandler } from "../functions/api/supervisor/tournaments/[id]/registration/close.ts";
+import { onRequestGet as entriesHandler } from "../functions/api/supervisor/tournaments/[id]/entries.ts";
+import { onRequestPost as removeEntryHandler } from "../functions/api/supervisor/tournaments/[id]/entries/remove.ts";
+import { signSessionToken } from "../functions/lib/session.ts";
+import { createTestDb, TEST_SECRET, type SeededUser } from "./fakeD1.ts";
+
+type Handler = (ctx: unknown) => Promise<Response>;
+type Db = ReturnType<typeof createTestDb>;
+
+const sid = (n: number) => `2026${String(n).padStart(8, "0")}`;
+
+async function authed(
+  user: SeededUser,
+  init: RequestInit & { url?: string } = {},
+): Promise<Request> {
+  const token = await signSessionToken({ id: user.id, role: user.role }, TEST_SECRET);
+  return new Request(init.url ?? "http://localhost/", {
+    method: init.method ?? "GET",
+    headers: { Cookie: `session=${token}`, ...(init.headers ?? {}) },
+    body: init.body,
+  });
+}
+
+async function call(
+  handlerFn: unknown,
+  db: Db,
+  request: Request,
+  params: Record<string, string> = {},
+): Promise<Response> {
+  const handler = handlerFn as Handler;
+  return handler({
+    request,
+    env: { DB: db.DB, JWT_SECRET: TEST_SECRET },
+    params,
+  });
+}
+
+function jsonPost(user: SeededUser, url: string, body: unknown) {
+  return authed(user, {
+    url,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+function seedUsers(db: Db) {
+  return {
+    supervisor: db.seedUser({
+      studentId: sid(301),
+      name: "Supervisor",
+      gender: "female",
+      role: "supervisor",
+    }),
+    m1: db.seedUser({ studentId: sid(101), name: "Male One", gender: "male" }),
+    m2: db.seedUser({ studentId: sid(102), name: "Male Two", gender: "male" }),
+    m3: db.seedUser({ studentId: sid(103), name: "Male Three", gender: "male" }),
+    f1: db.seedUser({ studentId: sid(201), name: "Female One", gender: "female" }),
+    f2: db.seedUser({ studentId: sid(202), name: "Female Two", gender: "female" }),
+  };
+}
+
+function createBody(overrides: object = {}) {
+  return {
+    title: "Spring Open",
+    startsOn: "2027-03-10",
+    endsOn: "2027-03-12",
+    announcement: "All welcome",
+    venue: "Court 1-3",
+    categories: [
+      { category: "mens_singles", entryCap: 2 },
+      { category: "mixed_doubles" },
+    ],
+    ...overrides,
+  };
+}
+
+async function createTournament(
+  db: Db,
+  supervisor: SeededUser,
+  body: unknown = createBody(),
+): Promise<number> {
+  const response = await call(
+    createHandler,
+    db,
+    await jsonPost(supervisor, "http://localhost/api/supervisor/tournaments", body),
+  );
+  assert.equal(response.status, 201);
+  const data = (await response.json()) as { tournament: { id: number } };
+  return data.tournament.id;
+}
+
+async function openTournament(db: Db, supervisor: SeededUser, id: number) {
+  const response = await call(
+    openHandler,
+    db,
+    await authed(supervisor, {
+      url: `http://localhost/api/supervisor/tournaments/${id}/registration/open`,
+      method: "POST",
+    }),
+    { id: String(id) },
+  );
+  assert.equal(response.status, 200);
+}
+
+async function register(
+  db: Db,
+  user: SeededUser,
+  tournamentId: number,
+  body: unknown,
+) {
+  return call(
+    registerHandler,
+    db,
+    await jsonPost(
+      user,
+      `http://localhost/api/tournaments/${tournamentId}/register`,
+      body,
+    ),
+    { id: String(tournamentId) },
+  );
+}
+
+function notificationsOf(db: Db, userId: number): { type: string }[] {
+  return db.db
+    .prepare("SELECT type FROM notifications WHERE user_id = ? ORDER BY id ASC")
+    .all(userId) as unknown as { type: string }[];
+}
+
+test("create: supervisor-only, validation, audit, draft hidden from public", async () => {
+  const db = createTestDb();
+  const players = seedUsers(db);
+
+  const byPlayer = await call(
+    createHandler,
+    db,
+    await jsonPost(players.m1, "http://localhost/api/supervisor/tournaments", createBody()),
+  );
+  assert.equal(byPlayer.status, 403);
+
+  const badDates = await call(
+    createHandler,
+    db,
+    await jsonPost(
+      players.supervisor,
+      "http://localhost/api/supervisor/tournaments",
+      createBody({ startsOn: "2027-03-12", endsOn: "2027-03-10" }),
+    ),
+  );
+  assert.equal(badDates.status, 400);
+
+  const dupCategory = await call(
+    createHandler,
+    db,
+    await jsonPost(
+      players.supervisor,
+      "http://localhost/api/supervisor/tournaments",
+      createBody({
+        categories: [{ category: "mens_singles" }, { category: "mens_singles" }],
+      }),
+    ),
+  );
+  assert.equal(dupCategory.status, 400);
+
+  const id = await createTournament(db, players.supervisor);
+
+  const publicDraft = await call(
+    publicDetailHandler,
+    db,
+    new Request(`http://localhost/api/tournaments/${id}`),
+    { id: String(id) },
+  );
+  assert.equal(publicDraft.status, 404);
+
+  const list = await call(
+    supervisorListHandler,
+    db,
+    await authed(players.supervisor, { url: "http://localhost/api/supervisor/tournaments" }),
+  );
+  assert.equal(list.status, 200);
+
+  const audit = db.db
+    .prepare("SELECT action FROM audit_log WHERE action = 'tournament.create'")
+    .all() as unknown as unknown[];
+  assert.equal(audit.length, 1);
+});
+
+test("registration flow: open gate, eligibility, partner rules, duplicates, cap, deadline, max entries", async () => {
+  const db = createTestDb();
+  const players = seedUsers(db);
+  const id = await createTournament(db, players.supervisor);
+
+  // Not open yet.
+  assert.equal(
+    (await register(db, players.m1, id, { category: "mens_singles" })).status,
+    409,
+  );
+
+  await openTournament(db, players.supervisor, id);
+
+  // Gender eligibility.
+  assert.equal(
+    (await register(db, players.f1, id, { category: "mens_singles" })).status,
+    400,
+  );
+  // Partner supplied for singles.
+  assert.equal(
+    (
+      await register(db, players.m1, id, {
+        category: "mens_singles",
+        partnerStudentId: players.m2.student_id,
+      })
+    ).status,
+    400,
+  );
+  // Valid singles entry (cap is 2).
+  assert.equal(
+    (await register(db, players.m1, id, { category: "mens_singles" })).status,
+    201,
+  );
+  // Duplicate in same category.
+  assert.equal(
+    (await register(db, players.m1, id, { category: "mens_singles" })).status,
+    409,
+  );
+  // Second entry fills the cap; third user is full out.
+  assert.equal(
+    (await register(db, players.m2, id, { category: "mens_singles" })).status,
+    201,
+  );
+  assert.equal(
+    (await register(db, players.m3, id, { category: "mens_singles" })).status,
+    409,
+  );
+
+  // Mixed doubles: partner required, composition enforced, partner notified.
+  assert.equal(
+    (await register(db, players.m1, id, { category: "mixed_doubles" })).status,
+    400,
+  );
+  assert.equal(
+    (
+      await register(db, players.m1, id, {
+        category: "mixed_doubles",
+        partnerStudentId: players.m2.student_id,
+      })
+    ).status,
+    400,
+  );
+  const mixed = await register(db, players.m1, id, {
+    category: "mixed_doubles",
+    partnerStudentId: players.f1.student_id,
+  });
+  assert.equal(mixed.status, 201);
+  assert.ok(
+    notificationsOf(db, players.f1.id).some((n) => n.type === "tournament_registration"),
+  );
+
+  // Partner (now entered in mixed) cannot also enter mixed as registrant.
+  assert.equal(
+    (
+      await register(db, players.f1, id, {
+        category: "mixed_doubles",
+        partnerStudentId: players.m2.student_id,
+      })
+    ).status,
+    409,
+  );
+
+  // Public detail shows counts/status.
+  const detail = await call(
+    publicDetailHandler,
+    db,
+    new Request(`http://localhost/api/tournaments/${id}`),
+    { id: String(id) },
+  );
+  assert.equal(detail.status, 200);
+  const detailBody = (await detail.json()) as {
+    categories: { category: string; entry_count: number; registration_status: string }[];
+  };
+  const ms = detailBody.categories.find((c) => c.category === "mens_singles")!;
+  assert.equal(ms.entry_count, 2);
+  assert.equal(ms.registration_status, "full");
+});
+
+test("deadline and max-entries are enforced", async () => {
+  const db = createTestDb();
+  const players = seedUsers(db);
+  const id = await createTournament(
+    db,
+    players.supervisor,
+    createBody({
+      maxEntriesPerStudent: 1,
+      categories: [
+        {
+          category: "mens_singles",
+          registrationDeadline: "2020-01-01T00:00:00.000Z",
+        },
+        { category: "mens_doubles" },
+      ],
+    }),
+  );
+  await openTournament(db, players.supervisor, id);
+
+  // Deadline passed (status still open).
+  assert.equal(
+    (await register(db, players.m1, id, { category: "mens_singles" })).status,
+    409,
+  );
+  // Enter MD, then a second entry exceeds max=1.
+  assert.equal(
+    (
+      await register(db, players.m1, id, {
+        category: "mens_doubles",
+        partnerStudentId: players.m2.student_id,
+      })
+    ).status,
+    201,
+  );
+  assert.equal(
+    (
+      await register(db, players.m1, id, {
+        category: "mens_doubles",
+        partnerStudentId: players.m3.student_id,
+      })
+    ).status,
+    409,
+  );
+});
+
+test("partner withdraw deletes the entry and notifies the registrant; registrant withdraw notifies partner", async () => {
+  const db = createTestDb();
+  const players = seedUsers(db);
+  const id = await createTournament(db, players.supervisor);
+  await openTournament(db, players.supervisor, id);
+
+  const mixed = await register(db, players.m1, id, {
+    category: "mixed_doubles",
+    partnerStudentId: players.f1.student_id,
+  });
+  assert.equal(mixed.status, 201);
+  const entryId = ((await mixed.json()) as { entry: { id: number } }).entry.id;
+
+  const byStranger = await call(
+    withdrawPartnerHandler,
+    db,
+    await authed(players.m2, {
+      url: `http://localhost/api/tournaments/${id}/entries/${entryId}/withdraw-partner`,
+      method: "POST",
+    }),
+    { id: String(id), entryId: String(entryId) },
+  );
+  assert.equal(byStranger.status, 403);
+
+  const byPartner = await call(
+    withdrawPartnerHandler,
+    db,
+    await authed(players.f1, {
+      url: `http://localhost/api/tournaments/${id}/entries/${entryId}/withdraw-partner`,
+      method: "POST",
+    }),
+    { id: String(id), entryId: String(entryId) },
+  );
+  assert.equal(byPartner.status, 200);
+  assert.ok(
+    notificationsOf(db, players.m1.id).some(
+      (n) => n.type === "tournament_partner_withdrawn",
+    ),
+  );
+  const remaining = db.db
+    .prepare("SELECT COUNT(*) AS n FROM tournament_entries")
+    .get() as unknown as { n: number };
+  assert.equal(remaining.n, 0);
+
+  // Registrant withdraws a fresh entry; partner is notified.
+  const again = await register(db, players.m1, id, {
+    category: "mixed_doubles",
+    partnerStudentId: players.f2.student_id,
+  });
+  const entry2 = ((await again.json()) as { entry: { id: number } }).entry.id;
+  const byRegistrant = await call(
+    withdrawEntryHandler,
+    db,
+    await authed(players.m1, {
+      url: `http://localhost/api/tournaments/${id}/entries/${entry2}/withdraw`,
+      method: "POST",
+    }),
+    { id: String(id), entryId: String(entry2) },
+  );
+  assert.equal(byRegistrant.status, 200);
+  assert.ok(
+    notificationsOf(db, players.f2.id).some(
+      (n) => n.type === "tournament_entry_withdrawn",
+    ),
+  );
+});
+
+test("supervisor entries view flags anomalies and removal audits + notifies", async () => {
+  const db = createTestDb();
+  const players = seedUsers(db);
+  const id = await createTournament(db, players.supervisor);
+  await openTournament(db, players.supervisor, id);
+
+  const entered = await register(db, players.m1, id, {
+    category: "mixed_doubles",
+    partnerStudentId: players.f1.student_id,
+  });
+  const entryId = ((await entered.json()) as { entry: { id: number } }).entry.id;
+
+  // Corrupt entry inserted directly (doubles without a partner) -> flag.
+  db.db
+    .prepare(
+      "INSERT INTO tournament_entries (tournament_id, category, registrant_id, partner_id, registrant_student_id, partner_student_id, created_at) VALUES (?, 'mixed_doubles', ?, NULL, ?, NULL, '2026-01-01T00:00:00.000Z')",
+    )
+    .run(id, players.m2.id, players.m2.student_id);
+
+  const view = await call(
+    entriesHandler,
+    db,
+    await authed(players.supervisor, {
+      url: `http://localhost/api/supervisor/tournaments/${id}/entries`,
+    }),
+    { id: String(id) },
+  );
+  assert.equal(view.status, 200);
+  const body = (await view.json()) as {
+    categories: {
+      category: string;
+      entries: { id: number; flags: string[] }[];
+    }[];
+  };
+  const mixed = body.categories.find((c) => c.category === "mixed_doubles")!;
+  assert.equal(mixed.entries.length, 2);
+  assert.ok(mixed.entries.some((e) => e.flags.includes("partner_missing")));
+  assert.ok(mixed.entries.some((e) => e.id === entryId && e.flags.length === 0));
+
+  // Supervisor removes the valid entry: audit + notification.
+  const removed = await call(
+    removeEntryHandler,
+    db,
+    await jsonPost(
+      players.supervisor,
+      `http://localhost/api/supervisor/tournaments/${id}/entries/remove`,
+      { entryId },
+    ),
+    { id: String(id) },
+  );
+  assert.equal(removed.status, 200);
+  const audit = db.db
+    .prepare("SELECT action, target_student_id FROM audit_log WHERE action = 'tournament.entry_remove'")
+    .all() as unknown as { action: string; target_student_id: string }[];
+  assert.equal(audit.length, 1);
+  assert.equal(audit[0].target_student_id, players.m1.student_id);
+  assert.ok(
+    notificationsOf(db, players.m1.id).some(
+      (n) => n.type === "tournament_entry_removed",
+    ),
+  );
+
+  // Closing registration blocks further entries.
+  const closed = await call(
+    closeHandler,
+    db,
+    await authed(players.supervisor, {
+      url: `http://localhost/api/supervisor/tournaments/${id}/registration/close`,
+      method: "POST",
+    }),
+    { id: String(id) },
+  );
+  assert.equal(closed.status, 200);
+  assert.equal(
+    (await register(db, players.m3, id, { category: "mixed_doubles", partnerStudentId: players.f2.student_id })).status,
+    409,
+  );
+});
