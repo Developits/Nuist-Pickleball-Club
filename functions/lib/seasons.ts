@@ -30,6 +30,31 @@ async function selectCurrentSeason(
   ).first<SeasonRow>();
 }
 
+/** Read-only current-row lookup (no lazy-init write; for public reads). */
+export async function getCurrentSeasonRow(
+  env: { DB: D1Database },
+): Promise<SeasonRow | null> {
+  return selectCurrentSeason(env);
+}
+
+export async function getSeasonById(
+  env: { DB: D1Database },
+  id: number,
+): Promise<SeasonRow | null> {
+  return env.DB.prepare(
+    `SELECT ${SEASON_COLUMNS} FROM seasons WHERE id = ?`,
+  )
+    .bind(id)
+    .first<SeasonRow>();
+}
+
+export async function getSeasonByStart(
+  env: { DB: D1Database },
+  startsOn: string,
+): Promise<SeasonRow | null> {
+  return selectSeasonByStart(env, startsOn);
+}
+
 async function selectSeasonByStart(
   env: { DB: D1Database },
   startsOn: string,

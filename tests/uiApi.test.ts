@@ -4,6 +4,10 @@ import {
   ApiError,
   createChallenge,
   fetchCurrentUser,
+  getLeaderboard,
+  getPublicProfile,
+  getRecentResults,
+  getSeasons,
   listNotifications,
   loginUser,
   logoutUser,
@@ -180,6 +184,46 @@ test("Epic 3 client functions hit the right endpoints with same-origin credentia
       const items = await listNotifications(true);
       assert.deepEqual(items, []);
       assert.equal(calls[0].url, "/api/notifications?unread=1&limit=100");
+    },
+  );
+});
+
+test("Epic 4 client functions build the right public URLs", async () => {
+  await withStubFetch(
+    jsonResponse(200, { season: { id: 1 }, category: "mens_singles", ranked: [], provisional: [] }),
+    async (calls) => {
+      await getLeaderboard("mens_singles");
+      assert.equal(calls[0].url, "/api/leaderboard?category=mens_singles");
+      await getLeaderboard("mixed_doubles", 4);
+      assert.equal(
+        calls[1].url,
+        "/api/leaderboard?category=mixed_doubles&seasonId=4",
+      );
+    },
+  );
+
+  await withStubFetch(
+    jsonResponse(200, { profile: { player: { id: 9 } } }),
+    async (calls) => {
+      const profile = await getPublicProfile(9);
+      assert.equal(profile.player.id, 9);
+      assert.equal(calls[0].url, "/api/players/9/profile");
+    },
+  );
+
+  await withStubFetch(
+    jsonResponse(200, { results: [] }),
+    async (calls) => {
+      await getRecentResults(5);
+      assert.equal(calls[0].url, "/api/results/recent?limit=5");
+    },
+  );
+
+  await withStubFetch(
+    jsonResponse(200, { seasons: [] }),
+    async (calls) => {
+      await getSeasons();
+      assert.equal(calls[0].url, "/api/seasons");
     },
   );
 });

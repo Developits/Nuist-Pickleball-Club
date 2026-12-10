@@ -222,6 +222,17 @@ Unstarted challenges expire after 3 days (enforced lazily on the paths
 above). The Challenges UI (`src/components/Challenges.tsx`) drives all of
 the above; notifications have their own view with an unread badge.
 
+### Public leaderboard, profiles & recent results (Epic 4)
+
+No login required; banned accounts are excluded/hidden:
+
+| Route | What |
+|---|---|
+| `GET /api/seasons` | All materialized seasons, newest first (selector source) |
+| `GET /api/leaderboard?category=&seasonId=` | Ranked + provisional rows for a category (default: current calendar season, men's singles) |
+| `GET /api/players/:id/profile` | Current-season category cards (with rank), archived seasons, match history, trophies |
+| `GET /api/results/recent?limit=` | Latest completed/voided everyday matches (max 50) |
+
 ## Deploy
 
 CI lives in `.github/workflows/ci.yml` (T-003):

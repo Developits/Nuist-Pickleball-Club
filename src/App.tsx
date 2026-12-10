@@ -7,9 +7,23 @@ import {
 } from "./api.ts";
 import { LoginForm, RegisterForm } from "./components/AuthForms.tsx";
 import { ChallengesView } from "./components/Challenges.tsx";
+import {
+  LeaderboardHighlights,
+  LeaderboardView,
+  RecentResultsHighlights,
+} from "./components/Leaderboard.tsx";
 import { NotificationsView } from "./components/Notifications.tsx";
+import { PlayerHome } from "./components/PlayerHome.tsx";
+import { PlayerProfileView } from "./components/Profile.tsx";
 
-type View = "home" | "login" | "register" | "challenges" | "notifications";
+type View =
+  | "home"
+  | "login"
+  | "register"
+  | "challenges"
+  | "notifications"
+  | "leaderboard"
+  | "profile";
 
 function EmptySection({
   id,
@@ -36,11 +50,15 @@ function HomeView({
   onCreateAccount,
   onSignIn,
   onViewChallenges,
+  onOpenLeaderboard,
+  onSelectPlayer,
 }: {
   user: PublicUser | null;
   onCreateAccount: () => void;
   onSignIn: () => void;
   onViewChallenges: () => void;
+  onOpenLeaderboard: () => void;
+  onSelectPlayer: (userId: number) => void;
 }) {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
@@ -92,15 +110,11 @@ function HomeView({
           publishes a tournament, registration, the draw, schedule, and
           live scores will appear here.
         </EmptySection>
-        <EmptySection id="leaderboard" title="Season leaderboard">
-          The leaderboard will fill up as soon as the first season matches
-          are recorded. Rankings are per category and opponent-strength
-          aware.
-        </EmptySection>
-        <EmptySection id="recent-results" title="Recent results">
-          Completed match results will appear here once matches are
-          recorded.
-        </EmptySection>
+        <LeaderboardHighlights
+          onOpen={onOpenLeaderboard}
+          onSelectPlayer={onSelectPlayer}
+        />
+        <RecentResultsHighlights />
       </div>
 
       <section className="mt-10">
@@ -132,6 +146,7 @@ export default function App() {
   const [prefillStudentId, setPrefillStudentId] = useState("");
   const [loginNotice, setLoginNotice] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -204,6 +219,11 @@ export default function App() {
     setView("home");
   }
 
+  function openPlayer(userId: number) {
+    setSelectedPlayerId(userId);
+    setView("profile");
+  }
+
   return (
     <div className="min-h-dvh bg-white text-slate-900">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
@@ -222,6 +242,13 @@ export default function App() {
             </span>
           ) : user ? (
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setView("leaderboard")}
+                className="min-h-11 rounded-full px-3 text-sm font-semibold text-slate-700"
+              >
+                Leaderboard
+              </button>
               <button
                 type="button"
                 onClick={() => setView("challenges")}
@@ -252,6 +279,13 @@ export default function App() {
             <nav aria-label="Account" className="flex items-center gap-2">
               <button
                 type="button"
+                onClick={() => setView("leaderboard")}
+                className="min-h-11 rounded-full px-4 text-sm font-semibold text-slate-700"
+              >
+                Leaderboard
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   setLoginNotice(null);
                   setView("login");
@@ -273,15 +307,32 @@ export default function App() {
       </header>
 
       <main>
-        {view === "home" && (
-          <HomeView
-            user={user}
-            onCreateAccount={() => setView("register")}
-            onSignIn={() => {
-              setLoginNotice(null);
-              setView("login");
-            }}
-            onViewChallenges={() => setView("challenges")}
+        {view === "home" &&
+          (user ? (
+            <PlayerHome
+              user={user}
+              onViewChallenges={() => setView("challenges")}
+            />
+          ) : (
+            <HomeView
+              user={null}
+              onCreateAccount={() => setView("register")}
+              onSignIn={() => {
+                setLoginNotice(null);
+                setView("login");
+              }}
+              onViewChallenges={() => setView("challenges")}
+              onOpenLeaderboard={() => setView("leaderboard")}
+              onSelectPlayer={openPlayer}
+            />
+          ))}
+        {view === "leaderboard" && (
+          <LeaderboardView onSelectPlayer={openPlayer} />
+        )}
+        {view === "profile" && selectedPlayerId !== null && (
+          <PlayerProfileView
+            userId={selectedPlayerId}
+            onBack={() => setView("leaderboard")}
           />
         )}
         {view === "login" && (

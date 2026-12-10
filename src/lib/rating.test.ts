@@ -10,6 +10,7 @@ import {
   isProvisional,
   rankingTier,
   sortLeaderboardEntries,
+  winRate,
   type RatingMatchInput,
 } from "./rating.ts";
 
@@ -290,4 +291,13 @@ test("leaderboard ties on rating+matches fall back to userId ascending", () => {
       ),
     /finite/,
   );
+});
+
+test("winRate boundaries and validation", () => {
+  assert.equal(winRate(0, 0), 0);
+  assert.equal(winRate(3, 4), 0.75);
+  assert.equal(winRate(5, 5), 1);
+  assert.throws(() => winRate(6, 5), /cannot exceed/);
+  assert.throws(() => winRate(-1, 5), /non-negative integer/);
+  assert.throws(() => winRate(1, 2.5), /non-negative integer/);
 });
