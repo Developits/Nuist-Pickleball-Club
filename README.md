@@ -146,6 +146,23 @@ Responses: `201 {user:{id,student_id,name,gender,role:"player",status:"active"}}
 `student_id` · `500 {error:"internal_error"}` (generic, no DB details).
 Registration form UI lands with the T-105 shell; rate limiting lands in T-802.
 
+### `POST /api/auth/login` · `POST /api/auth/logout` (T-102)
+
+- Login request: `{ "student_id": "...", "password": "..." }` →
+  `200 {user:{...}}` plus a `session` cookie (HS256 JWT via `jose`,
+  7-day expiry, claims `sub`=user id + `role` snapshot):
+  `HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`.
+- Unknown user, wrong password, and banned accounts all return the same
+  generic `401 invalid_credentials` (unknown users are compared against a
+  dummy hash for timing parity).
+- Logout → `200 {ok:true}` and clears the cookie. JWTs are stateless, so
+  a copied token remains valid until expiry; sensitive routes must still
+  re-verify role/status against the DB (T-103).
+- **Fail-closed secret:** login refuses (`500`, before any DB work) unless
+  `JWT_SECRET` is set to ≥32 characters — there is no fallback secret.
+  Local: put a generated value in `.dev.vars` (`openssl rand -hex 32`).
+  Production: `openssl rand -hex 32 | npx wrangler pages secret put JWT_SECRET --project-name nuist-pickleball-club`.
+
 ## Deploy
 
 CI lives in `.github/workflows/ci.yml` (T-003):
