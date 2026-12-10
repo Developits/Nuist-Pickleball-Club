@@ -320,3 +320,126 @@ export async function markAllNotificationsRead(): Promise<void> {
     "Could not mark notifications read.",
   );
 }
+
+// ---------------------------------------------------------------------------
+// Public leaderboard, profiles, recent results (Epic 4)
+// ---------------------------------------------------------------------------
+
+export interface LeaderboardRow {
+  user_id: number;
+  student_id: string;
+  name: string;
+  gender: string;
+  rating: number;
+  matches: number;
+  wins: number;
+  losses: number;
+  win_rate: number;
+  tier: "ranked" | "provisional";
+  rank: number | null;
+}
+
+export interface LeaderboardResponse {
+  season: { id: number | null; label: string; starts_on: string; ends_on: string };
+  category: string;
+  ranked: LeaderboardRow[];
+  provisional: LeaderboardRow[];
+}
+
+export interface SeasonSummary {
+  id: number;
+  label: string;
+  starts_on: string;
+  ends_on: string;
+  is_current: number;
+}
+
+export async function getSeasons(): Promise<SeasonSummary[]> {
+  const data = await getJson("/api/seasons", "Could not load seasons.");
+  return (data as { seasons: SeasonSummary[] }).seasons;
+}
+
+export async function getLeaderboard(
+  category: string,
+  seasonId?: number,
+): Promise<LeaderboardResponse> {
+  const query = new URLSearchParams({ category });
+  if (seasonId !== undefined) query.set("seasonId", String(seasonId));
+  const data = await getJson(
+    `/api/leaderboard?${query.toString()}`,
+    "Could not load the leaderboard.",
+  );
+  return data as LeaderboardResponse;
+}
+
+export interface ProfileCategory {
+  category: string;
+  rating: number;
+  matches: number;
+  wins: number;
+  losses: number;
+  win_rate: number;
+  tier: "ranked" | "provisional";
+  rank: number | null;
+}
+
+export interface ProfileMatch {
+  match_id: number;
+  challenge_id: number;
+  category: string;
+  status: string;
+  team: number;
+  won: boolean | null;
+  team1_score: number | null;
+  team2_score: number | null;
+  winner_team: number | null;
+  submitted_at: string | null;
+  void_reason: string | null;
+  players: { user_id: number; student_id: string; name: string; team: number }[];
+}
+
+export interface PublicProfile {
+  player: {
+    id: number;
+    student_id: string;
+    name: string;
+    gender: string;
+    role: string;
+  };
+  currentSeason: { id: number | null; label: string; starts_on: string; ends_on: string };
+  categories: ProfileCategory[];
+  archivedSeasons: {
+    season: { id: number | null; label: string; starts_on: string; ends_on: string };
+    categories: Omit<ProfileCategory, "tier" | "rank">[];
+  }[];
+  matches: ProfileMatch[];
+  trophies: unknown[];
+}
+
+export async function getPublicProfile(id: number): Promise<PublicProfile> {
+  const data = await getJson(
+    `/api/players/${id}/profile`,
+    "Could not load the player profile.",
+  );
+  return (data as { profile: PublicProfile }).profile;
+}
+
+export interface RecentResult {
+  match_id: number;
+  challenge_id: number;
+  category: string;
+  status: string;
+  team1_score: number | null;
+  team2_score: number | null;
+  winner_team: number | null;
+  submitted_at: string | null;
+  players: { user_id: number; student_id: string; name: string; team: number }[];
+}
+
+export async function getRecentResults(limit = 10): Promise<RecentResult[]> {
+  const data = await getJson(
+    `/api/results/recent?limit=${limit}`,
+    "Could not load recent results.",
+  );
+  return (data as { results: RecentResult[] }).results;
+}

@@ -3,6 +3,7 @@ import test from "node:test";
 import { onRequestGet as leaderboardHandler } from "../functions/api/leaderboard.ts";
 import { onRequestGet as profileHandler } from "../functions/api/players/[id]/profile.ts";
 import { onRequestGet as recentHandler } from "../functions/api/results/recent.ts";
+import { onRequestGet as seasonsHandler } from "../functions/api/seasons.ts";
 import { seasonPeriodForInstant } from "../src/lib/season.ts";
 import { createTestDb, TEST_SECRET } from "./fakeD1.ts";
 
@@ -343,4 +344,23 @@ test("recent results: completed+voided newest first, limit validated", async () 
     (await get(recentHandler, db, "http://localhost/api/results/recent?limit=0")).status,
     400,
   );
+});
+
+test("seasons list returns rows newest-first and empty when none exist", async () => {
+  const db = createTestDb();
+  const empty = await get(seasonsHandler, db, "http://localhost/api/seasons");
+  assert.equal(empty.status, 200);
+  assert.deepEqual(await empty.json(), { seasons: [] });
+
+  seedSeason(db, "2026-09-01", "2027-02-28", "2026–2027 Fall", 1);
+  seedSeason(db, "2027-03-01", "2027-08-31", "2027 Spring", 0);
+  const response = await get(seasonsHandler, db, "http://localhost/api/seasons");
+  const body = (await response.json()) as {
+    seasons: { label: string; is_current: number }[];
+  };
+  assert.deepEqual(
+    body.seasons.map((s) => s.label),
+    ["2027 Spring", "2026–2027 Fall"],
+  );
+  assert.equal(body.seasons[1].is_current, 1);
 });
