@@ -398,6 +398,13 @@ export interface ProfileMatch {
   players: { user_id: number; student_id: string; name: string; team: number }[];
 }
 
+export interface TrophyEntry {
+  tournamentId: number;
+  tournamentTitle: string;
+  category: string;
+  placement: "champion" | "runner_up" | "third_place";
+}
+
 export interface PublicProfile {
   player: {
     id: number;
@@ -413,7 +420,7 @@ export interface PublicProfile {
     categories: Omit<ProfileCategory, "tier" | "rank">[];
   }[];
   matches: ProfileMatch[];
-  trophies: unknown[];
+  trophies: TrophyEntry[];
 }
 
 export async function getPublicProfile(id: number): Promise<PublicProfile> {
@@ -491,7 +498,18 @@ export interface TournamentFixture {
   team2_source: { fixture_id: number; outcome: string; label: string } | null;
   // Live scoring fields (Epic 7; present on live/referee payloads).
   state?: unknown;
-  games?: { team1_score: number; team2_score: number; winner_team: number }[];
+  games?: {
+    game_no: number;
+    team1_score: number;
+    team2_score: number;
+    winner_team: number | null;
+  }[];
+  serving?: {
+    team: number;
+    playerIndex: number;
+    playerUserId: number;
+    serverNumber: number;
+  } | null;
 }
 
 export interface TournamentDetail {

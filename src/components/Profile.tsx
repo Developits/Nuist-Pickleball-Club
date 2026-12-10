@@ -186,11 +186,33 @@ export function PlayerProfileView({
           <h2 className="mt-10 text-xl font-semibold text-slate-900">
             Tournament trophies
           </h2>
-          <p className="mt-2 text-base text-slate-600">
-            {profile.trophies.length === 0
-              ? "No tournament trophies yet. Supervisor-run tournaments will appear here."
-              : `${profile.trophies.length} trophies earned.`}
-          </p>
+          {profile.trophies.length === 0 ? (
+            <p className="mt-2 text-base text-slate-600">
+              No tournament trophies yet. Supervisor-run tournaments will
+              appear here.
+            </p>
+          ) : (
+            <ul className="mt-3 grid gap-2">
+              {profile.trophies.map((trophy, i) => (
+                <li
+                  key={`${trophy.tournamentId}-${trophy.category}-${i}`}
+                  className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"
+                >
+                  <p className="text-base font-semibold text-slate-900">
+                    {trophy.placement === "champion"
+                      ? "Champion"
+                      : trophy.placement === "runner_up"
+                        ? "Runner-up"
+                        : "3rd place"}{" "}
+                    — {trophy.tournamentTitle}
+                  </p>
+                  <p className="mt-1 text-sm text-slate-600">
+                    {categoryLabel(trophy.category)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       ) : null}
     </div>

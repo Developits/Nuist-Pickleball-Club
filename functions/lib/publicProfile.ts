@@ -44,6 +44,13 @@ export interface ProfileMatch {
   players: ProfileMatchPlayer[];
 }
 
+export interface TrophyEntry {
+  tournamentId: number;
+  tournamentTitle: string;
+  category: string;
+  placement: "champion" | "runner_up" | "third_place";
+}
+
 export interface PublicProfileData {
   player: {
     id: number;
@@ -59,7 +66,7 @@ export interface PublicProfileData {
     categories: Omit<ProfileCategory, "tier" | "rank">[];
   }[];
   matches: ProfileMatch[];
-  trophies: unknown[];
+  trophies: TrophyEntry[];
 }
 
 export type ProfileOutcome =
@@ -274,6 +281,61 @@ export async function getPublicProfile(
     });
   }
 
+  // Trophies from completed tournaments: champion / runner-up from the
+  // final, third place from the 3rd-place match (PRD §6.5). Tournament
+  // results never affect season ratings — this is display-only placement.
+  const trophyFixtures = (
+    await env.DB.prepare(
+      "SELECT f.id, f.tournament_id, f.category, f.round_label, f.is_third_place, f.winner_team, t.title AS tournament_title " +
+        "FROM fixtures f JOIN tournaments t ON t.id = f.tournament_id " +
+        "WHERE t.status = 'completed' AND (f.round_label = 'Final' OR f.is_third_place = 1) " +
+        "AND EXISTS (SELECT 1 FROM fixture_participants mp WHERE mp.fixture_id = f.id AND mp.user_id = ?) " +
+        "ORDER BY t.starts_on DESC, f.category ASC, f.id ASC",
+    )
+      .bind(userId)
+      .all<{
+        id: number;
+        tournament_id: number;
+        category: string;
+        round_label: string;
+        is_third_place: number;
+        winner_team: number | null;
+        tournament_title: string;
+      }>()
+  ).results;
+
+  const trophies: TrophyEntry[] = [];
+  for (const fixture of trophyFixtures) {
+    if (fixture.winner_team === null) continue;
+    const teams = (
+      await env.DB.prepare(
+        "SELECT user_id, team FROM fixture_participants WHERE fixture_id = ?",
+      )
+        .bind(fixture.id)
+        .all<{ user_id: number; team: number }>()
+    ).results;
+    const myTeam = teams.find((t) => t.user_id === userId)?.team;
+    if (myTeam === undefined) continue;
+    const won = myTeam === fixture.winner_team;
+    if (fixture.is_third_place === 1) {
+      if (won) {
+        trophies.push({
+          tournamentId: fixture.tournament_id,
+          tournamentTitle: fixture.tournament_title,
+          category: fixture.category,
+          placement: "third_place",
+        });
+      }
+    } else {
+      trophies.push({
+        tournamentId: fixture.tournament_id,
+        tournamentTitle: fixture.tournament_title,
+        category: fixture.category,
+        placement: won ? "champion" : "runner_up",
+      });
+    }
+  }
+
   return {
     ok: true,
     profile: {
@@ -288,7 +350,7 @@ export async function getPublicProfile(
       categories,
       archivedSeasons,
       matches,
-      trophies: [],
+      trophies,
     },
   };
 }

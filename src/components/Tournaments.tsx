@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ApiError,
-  getTournament,
+  getTournamentLive,
   listPublicTournaments,
   registerTournamentEntry,
   withdrawEntry,
@@ -16,6 +16,7 @@ import {
   isCategory,
   type Category,
 } from "../lib/category.ts";
+import { RefereeScoring } from "./RefereeScoring.tsx";
 
 function errorText(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
@@ -188,7 +189,7 @@ export function TournamentDetailView({
 
   async function load() {
     try {
-      const result = await getTournament(tournamentId);
+      const result = await getTournamentLive(tournamentId);
       setDetail(result);
       setError(null);
       const firstOpen = result.categories.find(
@@ -204,7 +205,7 @@ export function TournamentDetailView({
 
   useEffect(() => {
     let cancelled = false;
-    getTournament(tournamentId)
+    getTournamentLive(tournamentId)
       .then((result) => {
         if (!cancelled) {
           setDetail(result);
@@ -227,6 +228,35 @@ export function TournamentDetailView({
       cancelled = true;
     };
   }, [tournamentId]);
+
+  const tournamentStatus = detail?.tournament.status;
+  useEffect(() => {
+    if (tournamentStatus !== "published" && tournamentStatus !== "live") {
+      return;
+    }
+    const poll = setInterval(() => {
+      void load();
+    }, 5000);
+    let source: EventSource | null = null;
+    if (typeof EventSource !== "undefined") {
+      source = new EventSource(`/api/tournaments/${tournamentId}/live-events`);
+      source.onmessage = (event) => {
+        try {
+          setDetail(JSON.parse(event.data) as TournamentDetail);
+        } catch {
+          // Ignore malformed frames; polling remains the fallback.
+        }
+      };
+      source.onerror = () => {
+        // Polling fallback above keeps the scoreboard fresh.
+      };
+    }
+    return () => {
+      clearInterval(poll);
+      source?.close();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tournamentStatus, tournamentId]);
 
   async function onRegister(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -476,6 +506,26 @@ export function TournamentDetailView({
                           ? ` · Winner: Team ${fixture.winner_team}`
                           : ""}
                       </p>
+                      {fixture.games && fixture.games.length > 0 ? (
+                        <p className="mt-1 text-base text-slate-700" aria-live="polite">
+                          {fixture.games
+                            .map(
+                              (g) =>
+                                `Game ${g.game_no}: ${g.team1_score}–${g.team2_score}`,
+                            )
+                            .join(" · ")}
+                          {fixture.serving
+                            ? ` · Serving: Team ${fixture.serving.team}`
+                            : ""}
+                        </p>
+                      ) : null}
+                      {user ? (
+                        <RefereeScoring
+                          fixture={fixture}
+                          user={user}
+                          onChanged={load}
+                        />
+                      ) : null}
                     </div>
                   );
                 })}
