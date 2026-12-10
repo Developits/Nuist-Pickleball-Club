@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import {
   fetchCurrentUser,
+  listNotifications,
   logoutUser,
   type PublicUser,
 } from "./api.ts";
 import { LoginForm, RegisterForm } from "./components/AuthForms.tsx";
+import { ChallengesView } from "./components/Challenges.tsx";
+import { NotificationsView } from "./components/Notifications.tsx";
 
-type View = "home" | "login" | "register";
+type View = "home" | "login" | "register" | "challenges" | "notifications";
 
 function EmptySection({
   id,
@@ -32,10 +35,12 @@ function HomeView({
   user,
   onCreateAccount,
   onSignIn,
+  onViewChallenges,
 }: {
   user: PublicUser | null;
   onCreateAccount: () => void;
   onSignIn: () => void;
+  onViewChallenges: () => void;
 }) {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
@@ -49,10 +54,19 @@ function HomeView({
       </p>
 
       {user ? (
-        <p className="mt-6 rounded-2xl bg-emerald-50 px-5 py-4 text-base text-emerald-900">
-          Signed in as <strong>{user.name}</strong>. Challenges and matches
-          are coming soon — your account is ready.
-        </p>
+        <div className="mt-6 rounded-2xl bg-emerald-50 px-5 py-4">
+          <p className="text-base text-emerald-900">
+            Signed in as <strong>{user.name}</strong>. Create a challenge,
+            accept invitations, and track results.
+          </p>
+          <button
+            type="button"
+            onClick={onViewChallenges}
+            className="mt-3 min-h-11 rounded-full bg-slate-900 px-5 text-base font-semibold text-white"
+          >
+            View challenges
+          </button>
+        </div>
       ) : (
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <button
@@ -117,6 +131,7 @@ export default function App() {
   const [sessionChecked, setSessionChecked] = useState(false);
   const [prefillStudentId, setPrefillStudentId] = useState("");
   const [loginNotice, setLoginNotice] = useState<string | null>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -134,6 +149,34 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  async function refreshUnreadCount() {
+    if (!user) {
+      setUnreadCount(0);
+      return;
+    }
+    try {
+      const unread = await listNotifications(true);
+      setUnreadCount(unread.length);
+    } catch {
+      setUnreadCount(0);
+    }
+  }
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    listNotifications(true)
+      .then((unread) => {
+        if (!cancelled) setUnreadCount(unread.length);
+      })
+      .catch(() => {
+        if (!cancelled) setUnreadCount(0);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, view]);
 
   async function onLogout() {
     try {
@@ -178,8 +221,23 @@ export default function App() {
               …
             </span>
           ) : user ? (
-            <div className="flex items-center gap-3">
-              <span className="hidden max-w-40 truncate text-sm font-medium text-slate-700 sm:block">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setView("challenges")}
+                className="min-h-11 rounded-full px-3 text-sm font-semibold text-slate-700"
+              >
+                Challenges
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("notifications")}
+                className="min-h-11 rounded-full px-3 text-sm font-semibold text-slate-700"
+                aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
+              >
+                Notifications{unreadCount > 0 ? ` (${unreadCount})` : ""}
+              </button>
+              <span className="hidden max-w-32 truncate text-sm font-medium text-slate-700 lg:block">
                 {user.name}
               </span>
               <button
@@ -223,6 +281,7 @@ export default function App() {
               setLoginNotice(null);
               setView("login");
             }}
+            onViewChallenges={() => setView("challenges")}
           />
         )}
         {view === "login" && (
@@ -234,6 +293,16 @@ export default function App() {
         )}
         {view === "register" && (
           <RegisterForm onRegistered={onRegistered} />
+        )}
+        {view === "challenges" && user && (
+          <ChallengesView user={user} />
+        )}
+        {view === "notifications" && user && (
+          <NotificationsView
+            onChanged={() => {
+              void refreshUnreadCount();
+            }}
+          />
         )}
       </main>
 

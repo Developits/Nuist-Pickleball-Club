@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   ApiError,
+  createChallenge,
   fetchCurrentUser,
+  listNotifications,
   loginUser,
   logoutUser,
   registerUser,
+  submitScore,
+  voidMatch,
 } from "../src/api.ts";
 
 interface CapturedCall {
@@ -116,4 +120,66 @@ test("logoutUser posts to the logout endpoint", async () => {
   await logoutUser(fetchFn);
   assert.equal(calls[0].url, "/api/auth/logout");
   assert.equal(calls[0].init.method, "POST");
+});
+
+async function withStubFetch<T>(
+  response: Response,
+  run: (calls: CapturedCall[]) => Promise<T>,
+): Promise<T> {
+  const { fetchFn, calls } = fakeFetch(response);
+  const original = globalThis.fetch;
+  globalThis.fetch = fetchFn;
+  try {
+    return await run(calls);
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+test("Epic 3 client functions hit the right endpoints with same-origin credentials", async () => {
+  await withStubFetch(
+    jsonResponse(201, { challenge: { id: 3 } }),
+    async (calls) => {
+      const challenge = await createChallenge({
+        format: "singles",
+        team1StudentIds: [USER.student_id],
+        team2StudentIds: ["202600000102"],
+        refereeStudentId: "202600000201",
+      });
+      assert.equal(challenge.id, 3);
+      assert.equal(calls[0].url, "/api/challenges");
+      assert.equal(calls[0].init.method, "POST");
+      assert.equal(calls[0].init.credentials, "same-origin");
+    },
+  );
+
+  await withStubFetch(
+    jsonResponse(200, { challenge: { id: 3 } }),
+    async (calls) => {
+      await submitScore(7, { team1Score: 11, team2Score: 7 });
+      assert.equal(calls[0].url, "/api/matches/7/score");
+      const sent = JSON.parse(String(calls[0].init.body)) as Record<
+        string,
+        unknown
+      >;
+      assert.equal(sent.team1Score, 11);
+    },
+  );
+
+  await withStubFetch(
+    jsonResponse(200, { challenge: { id: 3 } }),
+    async (calls) => {
+      await voidMatch(7, "wrong players");
+      assert.equal(calls[0].url, "/api/supervisor/matches/7/void");
+    },
+  );
+
+  await withStubFetch(
+    jsonResponse(200, { notifications: [] }),
+    async (calls) => {
+      const items = await listNotifications(true);
+      assert.deepEqual(items, []);
+      assert.equal(calls[0].url, "/api/notifications?unread=1&limit=100");
+    },
+  );
 });
