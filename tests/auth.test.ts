@@ -92,7 +92,13 @@ test("session token round-trips and rejects tamper/wrong-secret/expiry", async (
     role: "player",
   });
 
-  const tampered = token.slice(0, -1) + (token.endsWith("A") ? "B" : "A");
+  // Flip a fully-significant signature character (not the last base64url
+  // char, whose padding bits may decode to the same signature bytes).
+  const flipIndex = token.length - 5;
+  const tampered =
+    token.slice(0, flipIndex) +
+    (token[flipIndex] === "A" ? "B" : "A") +
+    token.slice(flipIndex + 1);
   await assert.rejects(() => verifySessionToken(tampered, TEST_SECRET));
   await assert.rejects(() =>
     verifySessionToken(token, TEST_SECRET + "x"),
