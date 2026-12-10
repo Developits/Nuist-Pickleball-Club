@@ -19,12 +19,14 @@ import {
   type AuthGuardEnv,
 } from "./authGuard.ts";
 import { createNotifications } from "./notifications.ts";
+import { streamEvents } from "./sse.ts";
 import {
   getTournamentDetail,
   loadTournament,
   parsePositiveIntParam,
   type TournamentDetail,
   type TournamentFixtureSummary,
+  type TournamentRow,
 } from "./tournaments.ts";
 
 interface FixtureRow {
@@ -989,26 +991,12 @@ export const onRequestWalkover: PagesFunction<AuthGuardEnv> = async ({
 // with per-fixture scoring state/games/serving enriched.
 // ---------------------------------------------------------------------------
 
-export const onRequestTournamentLive: PagesFunction<AuthGuardEnv> = async ({
-  request,
-  env,
-  params,
-}) => {
-  const tournamentId = parsePositiveIntParam(params, "id");
-  if (tournamentId === null) {
-    return jsonError(404, "not_found", "Tournament not found.");
-  }
-  const tournament = await loadTournament(env, tournamentId);
-  if (!tournament || tournament.status === "draft") {
-    return jsonError(404, "not_found", "Tournament not found.");
-  }
-
-  let viewerId: number | null = null;
-  const guard = await requireAuthenticatedUser(request, env);
-  if (guard.ok) {
-    viewerId = guard.user.id;
-  }
-
+export async function buildTournamentLiveData(
+  env: { DB: D1Database },
+  tournament: TournamentRow,
+  viewerId: number | null,
+): Promise<TournamentDetail & { fixtures: unknown[] }> {
+  const tournamentId = tournament.id;
   const detail: TournamentDetail = await getTournamentDetail(
     env,
     tournament,
@@ -1036,6 +1024,55 @@ export const onRequestTournamentLive: PagesFunction<AuthGuardEnv> = async ({
       serving: state ? serveInfo(state) : null,
     });
   }
+  return { ...detail, fixtures: liveFixtures };
+}
 
-  return jsonOk({ ...detail, fixtures: liveFixtures });
+export const onRequestTournamentLive: PagesFunction<AuthGuardEnv> = async ({
+  request,
+  env,
+  params,
+}) => {
+  const tournamentId = parsePositiveIntParam(params, "id");
+  if (tournamentId === null) {
+    return jsonError(404, "not_found", "Tournament not found.");
+  }
+  const tournament = await loadTournament(env, tournamentId);
+  if (!tournament || tournament.status === "draft") {
+    return jsonError(404, "not_found", "Tournament not found.");
+  }
+
+  let viewerId: number | null = null;
+  const guard = await requireAuthenticatedUser(request, env);
+  if (guard.ok) {
+    viewerId = guard.user.id;
+  }
+
+  return jsonOk(await buildTournamentLiveData(env, tournament, viewerId));
+};
+
+/** Public SSE broadcast feed for one tournament (T-803). */
+export const onRequestTournamentLiveEvents: PagesFunction<AuthGuardEnv> = async ({
+  request,
+  env,
+  params,
+}) => {
+  const tournamentId = parsePositiveIntParam(params, "id");
+  if (tournamentId === null) {
+    return jsonError(404, "not_found", "Tournament not found.");
+  }
+  const tournament = await loadTournament(env, tournamentId);
+  if (!tournament || tournament.status === "draft") {
+    return jsonError(404, "not_found", "Tournament not found.");
+  }
+
+  let viewerId: number | null = null;
+  const guard = await requireAuthenticatedUser(request, env);
+  if (guard.ok) {
+    viewerId = guard.user.id;
+  }
+
+  return streamEvents(async () => {
+    const fresh = (await loadTournament(env, tournamentId)) ?? tournament;
+    return JSON.stringify(await buildTournamentLiveData(env, fresh, viewerId));
+  });
 };

@@ -359,6 +359,25 @@ export async function getSeasons(): Promise<SeasonSummary[]> {
   return (data as { seasons: SeasonSummary[] }).seasons;
 }
 
+export interface AuditEntry {
+  id: number;
+  actor_student_id: string;
+  action: string;
+  target_id: number | null;
+  target_student_id: string;
+  reason: string | null;
+  created_at: string;
+}
+
+export async function getAuditLog(action?: string): Promise<AuditEntry[]> {
+  const query = action ? `?action=${encodeURIComponent(action)}&limit=100` : "?limit=100";
+  const data = await getJson(
+    `/api/supervisor/audit-log${query}`,
+    "Could not load the audit log.",
+  );
+  return (data as { entries: AuditEntry[] }).entries;
+}
+
 export async function getLeaderboard(
   category: string,
   seasonId?: number,

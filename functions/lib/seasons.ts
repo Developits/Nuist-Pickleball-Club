@@ -2,6 +2,10 @@ import {
   seasonPeriodForInstant,
   type SeasonPeriod,
 } from "../../src/lib/season.ts";
+import {
+  requireSupervisor,
+  type AuthGuardEnv,
+} from "./authGuard.ts";
 
 export interface SeasonRow {
   id: number;
@@ -146,3 +150,75 @@ export async function resolveCurrentSeason(
     archivedRatings: results[1]?.meta.changes ?? 0,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Rollover job triggers (T-804): supervisor-invoked, or internal
+// shared-secret call from the scheduled GitHub Actions workflow (Pages
+// Functions have no cron triggers of their own). Both funnel into
+// resolveCurrentSeason, which archives + activates in one batch; the
+// audit row is written only when a season actually rolled over.
+// ---------------------------------------------------------------------------
+
+async function runRollover(
+  env: { DB: D1Database },
+  actor: { id: number | null; studentId: string },
+): Promise<ResolveCurrentSeasonResult> {
+  const result = await resolveCurrentSeason(env);
+  if (result.archivedSeason) {
+    await env.DB.prepare(
+      "INSERT INTO audit_log (actor_id, actor_student_id, action, target_id, target_student_id, reason) VALUES (?, ?, 'season.rollover', ?, ?, NULL)",
+    )
+      .bind(
+        actor.id,
+        actor.studentId,
+        result.season.id,
+        `season:${result.season.id}`,
+      )
+      .run();
+  }
+  return result;
+}
+
+export const onRequestSupervisorRollover: PagesFunction<AuthGuardEnv> = async ({
+  request,
+  env,
+}) => {
+  const guard = await requireSupervisor(request, env);
+  if (!guard.ok) {
+    return guard.response;
+  }
+  const result = await runRollover(env, {
+    id: guard.user.id,
+    studentId: guard.user.student_id,
+  });
+  return Response.json(result, {
+    headers: { "Cache-Control": "no-store" },
+  });
+};
+
+export interface RolloverJobEnv extends AuthGuardEnv {
+  ROLLOVER_SECRET?: string;
+}
+
+export const onRequestInternalRollover: PagesFunction<RolloverJobEnv> = async ({
+  request,
+  env,
+}) => {
+  if (!env.ROLLOVER_SECRET) {
+    console.error("rollover_secret_invalid");
+    return Response.json(
+      { error: "internal_error", message: "Rollover job is unavailable." },
+      { status: 500, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  if (request.headers.get("x-rollover-secret") !== env.ROLLOVER_SECRET) {
+    return Response.json(
+      { error: "unauthorized", message: "Authentication required." },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  const result = await runRollover(env, { id: null, studentId: "system" });
+  return Response.json(result, {
+    headers: { "Cache-Control": "no-store" },
+  });
+};

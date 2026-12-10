@@ -13,6 +13,7 @@ import {
   RecentResultsHighlights,
 } from "./components/Leaderboard.tsx";
 import { NotificationsView } from "./components/Notifications.tsx";
+import { AuditLogView } from "./components/AuditLog.tsx";
 import { PlayerHome } from "./components/PlayerHome.tsx";
 import { PlayerProfileView } from "./components/Profile.tsx";
 import { SupervisorTournamentsView } from "./components/SupervisorTournaments.tsx";
@@ -385,7 +386,10 @@ export default function App() {
           />
         )}
         {view === "supervisor" && user?.role === "supervisor" && (
-          <SupervisorTournamentsView onOpenTournament={openTournament} />
+          <>
+            <SupervisorTournamentsView onOpenTournament={openTournament} />
+            <AuditLogView />
+          </>
         )}
       </main>
 

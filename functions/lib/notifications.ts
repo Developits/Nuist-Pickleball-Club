@@ -2,6 +2,7 @@ import {
   requireAuthenticatedUser,
   type AuthGuardEnv,
 } from "./authGuard.ts";
+import { streamEvents } from "./sse.ts";
 
 export interface NotificationRow {
   id: number;
@@ -90,29 +91,37 @@ export const onRequestListNotifications: PagesFunction<AuthGuardEnv> = async ({
     return jsonError(400, "validation_error", query.message);
   }
 
+  const data = await listNotificationsData(env, guard.user.id, query);
+  return Response.json(data, {
+    headers: { "Cache-Control": "no-store" },
+  });
+};
+
+export async function listNotificationsData(
+  env: { DB: D1Database },
+  userId: number,
+  query: { unreadOnly: boolean; limit: number; offset: number },
+) {
   const rows = (
     await env.DB.prepare(
       query.unreadOnly
         ? "SELECT id, user_id, type, data, read_at, created_at FROM notifications WHERE user_id = ? AND read_at IS NULL ORDER BY id DESC LIMIT ? OFFSET ?"
         : "SELECT id, user_id, type, data, read_at, created_at FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT ? OFFSET ?",
     )
-      .bind(guard.user.id, query.limit, query.offset)
+      .bind(userId, query.limit, query.offset)
       .all<NotificationRow>()
   ).results;
 
-  return Response.json(
-    {
-      notifications: rows.map((row) => ({
-        id: row.id,
-        type: row.type,
-        data: parseNotificationData(row.data),
-        read_at: row.read_at,
-        created_at: row.created_at,
-      })),
-    },
-    { headers: { "Cache-Control": "no-store" } },
-  );
-};
+  return {
+    notifications: rows.map((row) => ({
+      id: row.id,
+      type: row.type,
+      data: parseNotificationData(row.data),
+      read_at: row.read_at,
+      created_at: row.created_at,
+    })),
+  };
+}
 
 function parseNotificationData(raw: string): Record<string, unknown> {
   try {
@@ -186,4 +195,29 @@ export const onRequestMarkNotificationsRead: PagesFunction<AuthGuardEnv> =
       { updated: result.meta.changes },
       { headers: { "Cache-Control": "no-store" } },
     );
+  };
+
+/** Authenticated SSE feed of the caller's latest notifications (T-803). */
+export const onRequestNotificationEvents: PagesFunction<AuthGuardEnv> =
+  async ({ request, env }) => {
+    const guard = await requireAuthenticatedUser(request, env);
+    if (!guard.ok) {
+      return guard.response;
+    }
+    const userId = guard.user.id;
+    return streamEvents(async () => {
+      const data = await listNotificationsData(env, userId, {
+        unreadOnly: false,
+        limit: 50,
+        offset: 0,
+      });
+      const unreadCount = (
+        await env.DB.prepare(
+          "SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL",
+        )
+          .bind(userId)
+          .first<{ n: number }>()
+      )?.n ?? 0;
+      return JSON.stringify({ ...data, unreadCount });
+    });
   };
