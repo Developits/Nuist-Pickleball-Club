@@ -441,11 +441,45 @@ export function TournamentDetailView({
 
           {detail.fixtures.length > 0 ? (
             <section className="mt-8">
-              <h2 className="text-xl font-semibold text-slate-900">Bracket & fixtures</h2>
-              <p className="mt-2 text-base text-slate-600">
-                {detail.fixtures.length} fixtures · live scores on the
-                tournament live page.
-              </p>
+              <h2 className="text-xl font-semibold text-slate-900">
+                Bracket & fixtures
+              </h2>
+              <div className="mt-3 grid gap-2">
+                {detail.fixtures.map((fixture) => {
+                  const teamText = (
+                    players: typeof fixture.team1,
+                    source: typeof fixture.team1_source,
+                  ) =>
+                    players.length > 0
+                      ? players.map((p) => p.name).join(" + ")
+                      : (source?.label ?? "TBD");
+                  return (
+                    <div
+                      key={fixture.id}
+                      className="rounded-xl border border-slate-200 px-4 py-3"
+                    >
+                      <p className="text-base font-semibold text-slate-900">
+                        {fixture.round_label} · {categoryLabel(fixture.category)}
+                        {fixture.is_third_place ? " (3rd place)" : ""}
+                      </p>
+                      <p className="mt-1 text-base text-slate-600">
+                        {teamText(fixture.team1, fixture.team1_source)} vs{" "}
+                        {teamText(fixture.team2, fixture.team2_source)}
+                      </p>
+                      <p className="mt-1 text-sm text-slate-500">
+                        {fixture.court ? `Court ${fixture.court}` : "Court TBC"}
+                        {fixture.estimated_start
+                          ? ` · ${new Date(fixture.estimated_start).toLocaleString()}`
+                          : ""}
+                        {` · ${fixture.status}`}
+                        {fixture.winner_team
+                          ? ` · Winner: Team ${fixture.winner_team}`
+                          : ""}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
             </section>
           ) : null}
         </>

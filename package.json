@@ -11,7 +11,7 @@
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.functions.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
     "lint": "eslint .",
-    "test": "node --test src/lib/studentId.test.ts src/lib/season.test.ts src/lib/category.test.ts src/lib/rating.test.ts scripts/bootstrap-supervisor.test.ts tests/register.test.ts tests/auth.test.ts tests/authGuard.test.ts tests/supervisorUsers.test.ts tests/uiApi.test.ts tests/seasons.test.ts tests/applyResult.test.ts tests/challenges.test.ts tests/notifications.test.ts tests/matches.test.ts tests/voidMatch.test.ts tests/publicViews.test.ts tests/tournaments.test.ts",
+    "test": "node --test src/lib/studentId.test.ts src/lib/season.test.ts src/lib/category.test.ts src/lib/rating.test.ts src/lib/tournamentPlumbing.test.ts scripts/bootstrap-supervisor.test.ts tests/register.test.ts tests/auth.test.ts tests/authGuard.test.ts tests/supervisorUsers.test.ts tests/uiApi.test.ts tests/seasons.test.ts tests/applyResult.test.ts tests/challenges.test.ts tests/notifications.test.ts tests/matches.test.ts tests/voidMatch.test.ts tests/publicViews.test.ts tests/tournaments.test.ts tests/tournamentDraw.test.ts",
     "bootstrap:local": "node scripts/bootstrap-supervisor.ts",
     "bootstrap:remote": "node scripts/bootstrap-supervisor.ts --remote",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",

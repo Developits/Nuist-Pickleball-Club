@@ -1,13 +1,23 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ApiError,
+  addReferee,
   closeTournamentRegistration,
   createTournament,
+  generateDraw,
   getSupervisorEntries,
+  getTournament,
+  listReferees,
   listSupervisorTournaments,
   openTournamentRegistration,
+  overrideReferee,
+  publishDraw,
+  removeReferee,
   removeTournamentEntry,
+  voidDraw,
+  type RosterReferee,
   type SupervisorEntries,
+  type TournamentDetail,
   type TournamentListItem,
 } from "../api.ts";
 import {
@@ -64,6 +74,14 @@ export function SupervisorTournamentsView({
     null,
   );
   const [entries, setEntries] = useState<SupervisorEntries | null>(null);
+  const [detail, setDetail] = useState<TournamentDetail | null>(null);
+  const [roster, setRoster] = useState<RosterReferee[]>([]);
+  const [newRefereeId, setNewRefereeId] = useState("");
+  const [drawSeedInput, setDrawSeedInput] = useState("");
+  const [voidReason, setVoidReason] = useState("");
+  const [overrideByFixture, setOverrideByFixture] = useState<
+    Record<number, string>
+  >({});
 
   async function load() {
     try {
@@ -103,6 +121,121 @@ export function SupervisorTournamentsView({
       setEntries(await getSupervisorEntries(tournamentId));
     } catch (caught) {
       setError(errorText(caught, "Could not load registrations."));
+    }
+  }
+
+  async function selectTournament(tournament: TournamentListItem["tournament"]) {
+    setEntriesFor(tournament);
+    setDetail(null);
+    setRoster([]);
+    setEntries(null);
+    try {
+      const [entriesResult, detailResult, rosterResult] = await Promise.all([
+        getSupervisorEntries(tournament.id),
+        getTournament(tournament.id),
+        listReferees(tournament.id),
+      ]);
+      setEntries(entriesResult);
+      setDetail(detailResult);
+      setRoster(rosterResult);
+      setError(null);
+    } catch (caught) {
+      setError(errorText(caught, "Could not load tournament details."));
+    }
+  }
+
+  async function refreshSelected(tournamentId: number) {
+    await loadEntries(tournamentId);
+    try {
+      setDetail(await getTournament(tournamentId));
+      setRoster(await listReferees(tournamentId));
+    } catch (caught) {
+      setError(errorText(caught, "Could not refresh tournament details."));
+    }
+    await load();
+  }
+
+  async function onAddReferee(tournamentId: number) {
+    setBusy(true);
+    setError(null);
+    try {
+      setRoster(await addReferee(tournamentId, newRefereeId.trim()));
+      setNewRefereeId("");
+    } catch (caught) {
+      setError(errorText(caught, "Could not add the referee."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onRemoveReferee(tournamentId: number, studentId: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      setRoster(await removeReferee(tournamentId, studentId));
+      await refreshSelected(tournamentId);
+    } catch (caught) {
+      setError(errorText(caught, "Could not remove the referee."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onGenerateDraw(tournamentId: number) {
+    setBusy(true);
+    setError(null);
+    try {
+      const seed = drawSeedInput.trim() === "" ? undefined : Number(drawSeedInput);
+      await generateDraw(tournamentId, seed);
+      await refreshSelected(tournamentId);
+    } catch (caught) {
+      setError(errorText(caught, "Could not generate the draw."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onPublishDraw(tournamentId: number) {
+    setBusy(true);
+    setError(null);
+    try {
+      await publishDraw(tournamentId);
+      await refreshSelected(tournamentId);
+    } catch (caught) {
+      setError(errorText(caught, "Could not publish the draw."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onVoidDraw(tournamentId: number) {
+    setBusy(true);
+    setError(null);
+    try {
+      await voidDraw(tournamentId, voidReason.trim());
+      setVoidReason("");
+      await refreshSelected(tournamentId);
+    } catch (caught) {
+      setError(errorText(caught, "Could not void the draw."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onOverride(
+    tournamentId: number,
+    fixtureId: number,
+    studentId: string,
+  ) {
+    setBusy(true);
+    setError(null);
+    try {
+      await overrideReferee(tournamentId, fixtureId, studentId);
+      await refreshSelected(tournamentId);
+    } catch (caught) {
+      setError(errorText(caught, "Could not reassign the referee."));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -360,13 +493,10 @@ export function SupervisorTournamentsView({
                   ) : null}
                   <button
                     type="button"
-                    onClick={() => {
-                      setEntriesFor(item.tournament);
-                      void loadEntries(item.tournament.id);
-                    }}
+                    onClick={() => void selectTournament(item.tournament)}
                     className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold"
                   >
-                    Registrations
+                    Registrations, roster & draw
                   </button>
                   <button
                     type="button"
@@ -426,6 +556,208 @@ export function SupervisorTournamentsView({
                         )}
                       </div>
                     ))}
+
+                    <div className="rounded-xl bg-slate-50 p-3">
+                      <p className="text-base font-semibold text-slate-900">
+                        Referee roster
+                      </p>
+                      {roster.length === 0 ? (
+                        <p className="mt-1 text-sm text-slate-500">
+                          No referees added yet.
+                        </p>
+                      ) : (
+                        roster.map((ref) => (
+                          <div
+                            key={ref.id}
+                            className="mt-2 flex items-center justify-between gap-2 text-sm text-slate-700"
+                          >
+                            <span>
+                              {ref.name} ({ref.student_id})
+                            </span>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                void onRemoveReferee(item.tournament.id, ref.student_id)
+                              }
+                              className="min-h-11 rounded-full border border-slate-300 px-3 text-sm font-semibold disabled:opacity-50"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ))
+                      )}
+                      <div className="mt-3 flex gap-2">
+                        <input
+                          aria-label="New referee student ID"
+                          className={inputClass}
+                          inputMode="numeric"
+                          placeholder="Referee student ID"
+                          value={newRefereeId}
+                          onChange={(e) => setNewRefereeId(e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          disabled={busy || newRefereeId.trim() === ""}
+                          onClick={() => void onAddReferee(item.tournament.id)}
+                          className="min-h-11 shrink-0 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+                        >
+                          Add
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl bg-slate-50 p-3">
+                      <p className="text-base font-semibold text-slate-900">
+                        Draw & schedule
+                      </p>
+                      <p className="mt-1 text-sm text-slate-600">
+                        Status: {item.tournament.status.replaceAll("_", " ")}
+                        {detail?.fixtures.length
+                          ? ` · ${detail.fixtures.length} fixtures`
+                          : ""}
+                      </p>
+                      {(item.tournament.status === "closed" ||
+                        item.tournament.status === "drawn") && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <input
+                            aria-label="Draw seed (optional)"
+                            className={inputClass + " max-w-40"}
+                            inputMode="numeric"
+                            placeholder="Seed (optional)"
+                            value={drawSeedInput}
+                            onChange={(e) => setDrawSeedInput(e.target.value)}
+                          />
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void onGenerateDraw(item.tournament.id)}
+                            className="min-h-11 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+                          >
+                            {item.tournament.status === "drawn"
+                              ? "Regenerate draw"
+                              : "Generate draw"}
+                          </button>
+                        </div>
+                      )}
+                      {item.tournament.status === "drawn" ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void onPublishDraw(item.tournament.id)}
+                          className="mt-3 min-h-11 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+                        >
+                          Publish draw & schedule
+                        </button>
+                      ) : null}
+                      {(item.tournament.status === "drawn" ||
+                        item.tournament.status === "published") && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <input
+                            aria-label="Void draw reason"
+                            className={inputClass + " max-w-xs flex-1"}
+                            placeholder="Void reason (required)"
+                            value={voidReason}
+                            onChange={(e) => setVoidReason(e.target.value)}
+                          />
+                          <button
+                            type="button"
+                            disabled={busy || voidReason.trim() === ""}
+                            onClick={() => void onVoidDraw(item.tournament.id)}
+                            className="min-h-11 rounded-full border border-red-300 px-4 text-sm font-semibold text-red-700 disabled:opacity-50"
+                          >
+                            Void draw
+                          </button>
+                        </div>
+                      )}
+
+                      {detail && detail.fixtures.length > 0 ? (
+                        <div className="mt-4 grid gap-2">
+                          {detail.fixtures.map((fixture) => {
+                            const teamText = (
+                              players: typeof fixture.team1,
+                              source: typeof fixture.team1_source,
+                            ) =>
+                              players.length > 0
+                                ? players.map((p) => p.name).join(" + ")
+                                : (source?.label ?? "TBD");
+                            const refereeName = roster.find(
+                              (r) => r.id === fixture.referee_id,
+                            )?.name;
+                            return (
+                              <div
+                                key={fixture.id}
+                                className="rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700"
+                              >
+                                <p className="font-semibold text-slate-900">
+                                  {fixture.round_label} ·{" "}
+                                  {CATEGORY_LABELS[fixture.category as Category] ??
+                                    fixture.category}
+                                  {fixture.is_third_place ? " (3rd place)" : ""}
+                                </p>
+                                <p className="mt-1">
+                                  {teamText(fixture.team1, fixture.team1_source)} vs{" "}
+                                  {teamText(fixture.team2, fixture.team2_source)}
+                                </p>
+                                <p className="mt-1 text-slate-500">
+                                  {fixture.court
+                                    ? `Court ${fixture.court}`
+                                    : "Court TBC"}
+                                  {fixture.estimated_start
+                                    ? ` · ${new Date(fixture.estimated_start).toLocaleString()}`
+                                    : ""}
+                                  {` · ${fixture.status}`}
+                                  {refereeName
+                                    ? ` · Referee ${refereeName}`
+                                    : fixture.referee_id
+                                      ? ` · Referee #${fixture.referee_id}`
+                                      : " · No referee"}
+                                </p>
+                                {fixture.status === "scheduled" ? (
+                                  <div className="mt-2 flex flex-wrap gap-2">
+                                    <select
+                                      aria-label="Override referee"
+                                      className="min-h-11 rounded-lg border border-slate-300 px-2 text-sm"
+                                      value={overrideByFixture[fixture.id] ?? ""}
+                                      onChange={(e) =>
+                                        setOverrideByFixture((prev) => ({
+                                          ...prev,
+                                          [fixture.id]: e.target.value,
+                                        }))
+                                      }
+                                    >
+                                      <option value="">Reassign referee…</option>
+                                      {roster.map((ref) => (
+                                        <option key={ref.id} value={ref.student_id}>
+                                          {ref.name} ({ref.student_id})
+                                        </option>
+                                      ))}
+                                    </select>
+                                    <button
+                                      type="button"
+                                      disabled={
+                                        busy ||
+                                        !(overrideByFixture[fixture.id] ?? "")
+                                      }
+                                      onClick={() =>
+                                        void onOverride(
+                                          item.tournament.id,
+                                          fixture.id,
+                                          overrideByFixture[fixture.id],
+                                        )
+                                      }
+                                      className="min-h-11 rounded-full border border-slate-300 px-3 text-sm font-semibold disabled:opacity-50"
+                                    >
+                                      Override
+                                    </button>
+                                  </div>
+                                ) : null}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
                 ) : null}
               </div>
