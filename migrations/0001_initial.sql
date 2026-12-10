@@ -1,0 +1,2 @@
+-- T-002 scaffold placeholder.
+-- Real schema lands incrementally: users/auth in T-101/T-102, seasons in T-201.

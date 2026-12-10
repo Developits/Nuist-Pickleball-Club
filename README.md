@@ -1,0 +1,100 @@
+# Nuist-Pickleball-Club
+
+NUIST Pickleball Platform — a mobile-first web app for all NUIST students to
+play pickleball, record everyday matches, climb public season rankings, and
+follow supervisor-run tournaments with live scoring.
+
+**Status:** Epic 0 foundations — T-001 (stack confirmed) done, T-002 scaffold
+in this commit. Product truth lives in the docs; read in order:
+[`PRD.md`](PRD.md) → [`TASKS.md`](TASKS.md) → [`ARCHITECTURE.md`](ARCHITECTURE.md) → [`AGENT.md`](AGENT.md).
+
+## Stack (confirmed in T-001, 2026-12-10)
+
+| Layer | Choice |
+|---|---|
+| Frontend | React + Vite + Tailwind CSS (v4), mobile-first PWA shell |
+| API | Cloudflare Pages Functions (`functions/`, same deploy) |
+| Database | Cloudflare D1 (SQLite), binding `DB` — see `wrangler.toml`, `migrations/` |
+| Auth (planned, Epic 1) | JWT in `httpOnly; Secure; SameSite` cookie, DB role/status recheck |
+| Realtime (planned) | SSE + polling fallback |
+| Tests | Node built-in test runner (`node --test`) |
+
+Confirmed product defaults: UI English only (V1) · timezone `Asia/Shanghai` ·
+`student_id` is exactly 12 digits starting with a year 1900–2099
+(e.g. `202353080159`, enforced by `src/lib/studentId.ts`) · season ratings are
+never affected by tournament results.
+
+## Quick start
+
+Prerequisites: Node ≥ 20 and a logged-in Wrangler session (`npx wrangler login`)
+for Pages/D1 commands.
+
+```sh
+npm install
+npm run dev        # Vite frontend only (http://localhost:5173)
+npm run check      # lint + typecheck + tests + build — must stay green
+```
+
+Full-stack local dev (frontend + Pages Functions + local D1):
+
+```sh
+cp .dev.vars.example .dev.vars   # then set a random JWT_SECRET (≥32 chars)
+npm run build
+npm run db:migrate:local
+npm run pages:dev                # http://localhost:8788, probe: /api/health
+```
+
+## Scripts
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Vite dev server |
+| `npm run build` | Production build into `dist/` |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `tsc --noEmit` for app (`src/`) and functions (`functions/`) |
+| `npm test` | Node built-in test runner |
+| `npm run check` | lint + typecheck + tests + build (the gate) |
+| `npm run db:create` | Create the D1 database (once) |
+| `npm run db:migrate:local` / `:remote` | Apply `migrations/` to local / remote D1 |
+| `npm run pages:dev` | Wrangler Pages dev with local D1 |
+
+## Database setup
+
+The D1 database `nuist-pickleball-club` is bound as `DB` in `wrangler.toml`.
+If you are setting up a fresh Cloudflare account:
+
+```sh
+npm run db:create   # prints a `database_id` — paste it into wrangler.toml
+npm run db:migrate:remote
+```
+
+## Secrets
+
+Never commit secrets. Local dev secrets go in `.dev.vars` (gitignored,
+template: `.dev.vars.example`). Production secrets are set outside the repo:
+
+```sh
+npx wrangler pages secret put JWT_SECRET --project-name nuist-pickleball-club
+```
+
+The app will fail closed on a missing/short `JWT_SECRET` (enforced in T-102);
+there is no fallback secret anywhere.
+
+## Layout
+
+```
+functions/api/health.ts   Pages Function probe (GET /api/health)
+migrations/               D1 migrations (real schema from Epic 1)
+public/                   PWA manifest + icon
+src/
+  lib/studentId.ts        Confirmed student_id format (pure, unit-tested)
+  App.tsx                 Placeholder landing (public shell lands in T-105)
+  main.tsx, index.css
+wrangler.toml             Pages + D1 configuration
+```
+
+## Deploy
+
+CI/deploy wiring lands in T-003 (lint + tests + build on every PR, deploy
+requires a green build). Until then, deploys are manual via Wrangler Pages
+from a green `npm run check`.

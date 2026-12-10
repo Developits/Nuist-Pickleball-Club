@@ -1,0 +1,44 @@
+{
+  "name": "nuist-pickleball-club",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.functions.json --noEmit",
+    "lint": "eslint .",
+    "test": "node --test src/lib/studentId.test.ts",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "preview": "vite preview",
+    "db:create": "wrangler d1 create nuist-pickleball-club",
+    "db:migrate:local": "wrangler d1 migrations apply nuist-pickleball-club --local",
+    "db:migrate:remote": "wrangler d1 migrations apply nuist-pickleball-club --remote",
+    "pages:dev": "wrangler pages dev dist --d1 DB --local"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261208.1",
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2",
+    "wrangler": "^4.173.0"
+  }
+}

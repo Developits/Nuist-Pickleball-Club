@@ -1,0 +1,8 @@
+# Copy to `.dev.vars` for local `wrangler pages dev`:
+#   cp .dev.vars.example .dev.vars
+# `.dev.vars` is gitignored — never commit a real value.
+# Production secrets are set outside the repo, e.g.:
+#   npx wrangler pages secret put JWT_SECRET --project-name nuist-pickleball-club
+# Generate a random value of at least 32 characters: openssl rand -hex 32
+# Fail-closed enforcement (refuse to boot on a missing/short secret) lands in T-102.
+JWT_SECRET=

@@ -7,7 +7,7 @@ Source of truth for product decisions: `PRD.md`. Technical design: `ARCHITECTURE
 
 ## Epic 0 — Foundations & repo setup
 - [x] **T-001** Confirm proposed stack in `ARCHITECTURE.md` (or record alternative) — *Status: Done (2026-12-10). Confirmed: React+Vite+Tailwind PWA + Cloudflare Pages Functions/D1, httpOnly JWT, SSE+polling; English-only UI; `Asia/Shanghai`; strict `student_id` (12 digits, first 4 a year 1900–2099, e.g. `202353080159`); T-203 rating numbers via propose-for-approval; GitHub+Cloudflare ready. See PRD §11.*
-- [ ] **T-002** Scaffold new project (mobile-first web app + API + DB), env/secrets template, README — *Depends: T-001* — *Status: In Progress*
+- [x] **T-002** Scaffold new project (mobile-first web app + API + DB), env/secrets template, README — *Depends: T-001* — *Status: Done (2026-12-10). Vite + React 19 + TypeScript + Tailwind v4, PWA manifest shell, Pages Functions probe (`GET /api/health`), D1 database `nuist-pickleball-club` created + `0001_initial.sql` applied local & remote, `.dev.vars.example` (no real secrets), README. Test harness proof: pure `studentId` helper + Node built-in tests (full registration is T-101). `npm run check` (lint + typecheck + tests + build) green; local `wrangler pages dev` health probe OK.*
 - [ ] **T-003** CI pipeline: lint + tests + build on every PR; deploy requires green build — *Depends: T-002*
 - [ ] **T-004** Bootstrap script/seed: create first Supervisor account (never via public signup) — *Depends: T-002*
 

@@ -1,0 +1,9 @@
+name = "nuist-pickleball-club"
+compatibility_date = "2026-12-10"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nuist-pickleball-club"
+database_id = "b52a3fba-9513-4140-ba5e-6b3804aff01c"
+migrations_dir = "migrations"
