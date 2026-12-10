@@ -87,8 +87,6 @@ function seedAll(db: Db) {
   };
 }
 
-type Players = ReturnType<typeof seedAll>;
-
 test("permission matrix: public reads, session, and supervisor gates", async () => {
   const db = createTestDb();
   const p = seedAll(db);
