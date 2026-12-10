@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  PROVISIONAL_MATCH_THRESHOLD,
   RATING_BASELINE,
   RATING_K,
+  compareLeaderboardEntries,
   computeRatingUpdates,
   expectedScore,
+  isProvisional,
+  rankingTier,
+  sortLeaderboardEntries,
   type RatingMatchInput,
 } from "./rating.ts";
 
@@ -223,5 +228,66 @@ test("invalid inputs throw instead of producing updates", () => {
         team1: [{ userId: 0, rating: 1500 }],
       }),
     /positive integer/,
+  );
+});
+
+test("provisional below 5 matches, ranked at exactly 5 (PRD §5)", () => {
+  assert.equal(PROVISIONAL_MATCH_THRESHOLD, 5);
+  assert.equal(rankingTier(0), "provisional");
+  assert.equal(rankingTier(4), "provisional");
+  assert.equal(rankingTier(5), "ranked");
+  assert.equal(rankingTier(100), "ranked");
+  assert.equal(isProvisional(4), true);
+  assert.equal(isProvisional(5), false);
+  assert.throws(() => rankingTier(-1), /non-negative integer/);
+  assert.throws(() => rankingTier(2.5), /non-negative integer/);
+  assert.throws(() => rankingTier(Number.NaN), /non-negative integer/);
+});
+
+test("leaderboard ordering: ranked tier first regardless of rating, then deterministic tie-breaks", () => {
+  const entries = [
+    { userId: 4, rating: 1500, matches: 0 },
+    { userId: 2, rating: 1700, matches: 4 },
+    { userId: 1, rating: 1600, matches: 5 },
+    { userId: 5, rating: 1500, matches: 4 },
+    { userId: 3, rating: 1500, matches: 20 },
+  ];
+  const sorted = sortLeaderboardEntries(entries);
+  // Ranked: 1600 (user 1), then 1500/20 matches (user 3).
+  // Provisional below all ranked, even the 1700-rated user 2;
+  // within provisional: rating desc, then matches desc.
+  assert.deepEqual(
+    sorted.map((e) => e.userId),
+    [1, 3, 2, 5, 4],
+  );
+  // Input array is not mutated.
+  assert.deepEqual(
+    entries.map((e) => e.userId),
+    [4, 2, 1, 5, 3],
+  );
+});
+
+test("leaderboard ties on rating+matches fall back to userId ascending", () => {
+  const sorted = sortLeaderboardEntries([
+    { userId: 9, rating: 1500, matches: 10 },
+    { userId: 4, rating: 1500, matches: 10 },
+  ]);
+  assert.deepEqual(
+    sorted.map((e) => e.userId),
+    [4, 9],
+  );
+  assert.ok(
+    compareLeaderboardEntries(
+      { userId: 4, rating: 1500, matches: 10 },
+      { userId: 9, rating: 1500, matches: 10 },
+    ) < 0,
+  );
+  assert.throws(
+    () =>
+      compareLeaderboardEntries(
+        { userId: 1, rating: Number.NaN, matches: 5 },
+        { userId: 2, rating: 1500, matches: 5 },
+      ),
+    /finite/,
   );
 });
