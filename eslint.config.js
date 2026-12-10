@@ -25,4 +25,10 @@ export default defineConfig([
       globals: globals.worker,
     },
   },
+  {
+    files: ["scripts/**/*.ts"],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 ]);
