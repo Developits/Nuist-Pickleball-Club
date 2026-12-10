@@ -19,6 +19,9 @@ import {
 export const RATING_BASELINE = 1500;
 export const RATING_K = 32;
 
+/** Matches in a category/season needed to be officially ranked (PRD §5). */
+export const PROVISIONAL_MATCH_THRESHOLD = 5;
+
 export interface RatingPlayerInput {
   userId: number;
   rating: number;
@@ -133,4 +136,61 @@ export function computeRatingUpdates(
     deltaTeam2,
     updates,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Provisional ranking (PRD §5): fewer than 5 matches in the category this
+// season means unranked/provisional, listed below ranked players regardless
+// of rating value.
+// ---------------------------------------------------------------------------
+
+export type RankingTier = "ranked" | "provisional";
+
+export function rankingTier(matches: number): RankingTier {
+  if (!Number.isInteger(matches) || matches < 0) {
+    throw new Error("matches must be a non-negative integer.");
+  }
+  return matches >= PROVISIONAL_MATCH_THRESHOLD ? "ranked" : "provisional";
+}
+
+export function isProvisional(matches: number): boolean {
+  return rankingTier(matches) === "provisional";
+}
+
+export interface LeaderboardEntryInput {
+  userId: number;
+  rating: number;
+  matches: number;
+}
+
+/**
+ * Leaderboard ordering: ranked tier before provisional; within a tier by
+ * rating descending, then matches descending (more proven first), then
+ * userId ascending so ordering is fully deterministic.
+ */
+export function compareLeaderboardEntries(
+  a: LeaderboardEntryInput,
+  b: LeaderboardEntryInput,
+): number {
+  if (!Number.isFinite(a.rating) || !Number.isFinite(b.rating)) {
+    throw new Error("Ratings must be finite numbers.");
+  }
+  const tierA = rankingTier(a.matches);
+  const tierB = rankingTier(b.matches);
+  if (tierA !== tierB) {
+    return tierA === "ranked" ? -1 : 1;
+  }
+  if (a.rating !== b.rating) {
+    return b.rating - a.rating;
+  }
+  if (a.matches !== b.matches) {
+    return b.matches - a.matches;
+  }
+  return a.userId - b.userId;
+}
+
+export function sortLeaderboardEntries(
+  entries: LeaderboardEntryInput[],
+): LeaderboardEntryInput[] {
+  return [...entries].sort(compareLeaderboardEntries);
 }
