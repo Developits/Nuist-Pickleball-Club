@@ -651,8 +651,92 @@ export async function removeTournamentEntry(
   );
 }
 
-// Referee roster + draw (Epic 6), fixture scoring (Epic 7) are added in
-// their respective sections below as those endpoints land.
+// Referee roster + draw (Epic 6)
+export interface RosterReferee {
+  id: number;
+  student_id: string;
+  name: string;
+  gender: string;
+  status: string;
+}
+
+export async function listReferees(
+  tournamentId: number,
+): Promise<RosterReferee[]> {
+  const data = await getJson(
+    `/api/supervisor/tournaments/${tournamentId}/referees`,
+    "Could not load the referee roster.",
+  );
+  return (data as { referees: RosterReferee[] }).referees;
+}
+
+export async function addReferee(
+  tournamentId: number,
+  studentId: string,
+): Promise<RosterReferee[]> {
+  const data = await postJson(
+    `/api/supervisor/tournaments/${tournamentId}/referees`,
+    { studentId },
+    "Could not add the referee.",
+  );
+  return (data as { referees: RosterReferee[] }).referees;
+}
+
+export async function removeReferee(
+  tournamentId: number,
+  studentId: string,
+): Promise<RosterReferee[]> {
+  const data = await postJson(
+    `/api/supervisor/tournaments/${tournamentId}/referees/remove`,
+    { studentId },
+    "Could not remove the referee.",
+  );
+  return (data as { referees: RosterReferee[] }).referees;
+}
+
+export async function generateDraw(
+  tournamentId: number,
+  seed?: number,
+): Promise<{ seed: number; fixtureCount: number }> {
+  return (await postJson(
+    `/api/supervisor/tournaments/${tournamentId}/draw/generate`,
+    seed === undefined ? {} : { seed },
+    "Could not generate the draw.",
+  )) as { seed: number; fixtureCount: number };
+}
+
+export async function publishDraw(
+  tournamentId: number,
+): Promise<TournamentDetail> {
+  return (await postJson(
+    `/api/supervisor/tournaments/${tournamentId}/draw/publish`,
+    {},
+    "Could not publish the draw.",
+  )) as TournamentDetail;
+}
+
+export async function voidDraw(
+  tournamentId: number,
+  reason: string,
+): Promise<TournamentDetail> {
+  return (await postJson(
+    `/api/supervisor/tournaments/${tournamentId}/draw/void`,
+    { reason },
+    "Could not void the draw.",
+  )) as TournamentDetail;
+}
+
+export async function overrideReferee(
+  tournamentId: number,
+  fixtureId: number,
+  studentId: string,
+): Promise<unknown> {
+  return postJson(
+    `/api/supervisor/tournaments/${tournamentId}/fixtures/${fixtureId}/referee`,
+    { studentId },
+    "Could not reassign the referee.",
+  );
+}
 export async function getTournamentLive(
   tournamentId: number,
 ): Promise<TournamentDetail> {
