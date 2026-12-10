@@ -11,7 +11,7 @@
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.functions.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
     "lint": "eslint .",
-    "test": "node --test src/lib/studentId.test.ts scripts/bootstrap-supervisor.test.ts tests/register.test.ts",
+    "test": "node --test src/lib/studentId.test.ts scripts/bootstrap-supervisor.test.ts tests/register.test.ts tests/auth.test.ts",
     "bootstrap:local": "node scripts/bootstrap-supervisor.ts",
     "bootstrap:remote": "node scripts/bootstrap-supervisor.ts --remote",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "jose": "^6.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
