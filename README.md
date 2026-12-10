@@ -112,6 +112,32 @@ npx wrangler pages secret put JWT_SECRET --project-name nuist-pickleball-club
 The app will fail closed on a missing/short `JWT_SECRET` (enforced in T-102);
 there is no fallback secret anywhere.
 
+### Rate limiting & security headers (T-802)
+
+`functions/_middleware.ts` rate-limits every request by fixed D1 windows
+(login 10/min and register 5/min per IP; other mutations 120/min; fixture
+rally/undo 600/min; reads 600/min) and sets `nosniff`, frame denial, a
+self-only CSP, referrer/permissions policies, and HSTS on every response.
+The limiter fails open (with an error log) if its store is unavailable.
+
+### Season rollover (T-804)
+
+The scheduled GitHub Actions workflow `season-rollover.yml` POSTs daily
+(00:05 Asia/Shanghai) to `/api/internal/season-rollover` with the
+`x-rollover-secret` header. Set the same generated value in both places
+(never commit it; Pages secrets bind at deployment time, so redeploy after
+setting a new one):
+
+```sh
+openssl rand -hex 32 | npx wrangler pages secret put ROLLOVER_SECRET --project-name nuist-pickleball-club
+gh secret set ROLLOVER_SECRET   # same value
+```
+
+Supervisors can also trigger it manually via
+`POST /api/supervisor/seasons/rollover`. Rollover archives the old
+season's ratings and activates the new period (also lazily on the first
+write of a new season); ordinary days are no-ops with no audit row.
+
 ## Layout
 
 ```

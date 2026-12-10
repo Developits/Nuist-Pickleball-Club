@@ -46,6 +46,6 @@ Instructions for any human or AI agent picking up work here. Read in order: **`P
 
 ## 6. Current status (update this section as work proceeds)
 
-- **Phase:** Epic 3 complete — T-301 challenge creation (active-limit default 5, provisional), T-302 notifications, T-303 acceptance gate + lazy expiry, T-304 match start/score/correction, T-305 ratings wiring, and T-306 supervisor void done 2026-12-11, including Challenges/Notifications UI. (Epic 8/9 hardening — rate limiting T-802, SSE transport T-803 — still outstanding by design.)
-- **Next step:** Epic 4 — T-401 public leaderboard (uses T-204 ordering), T-402 profiles/archives, T-403 player home; confirm provisional 1500 baseline before real rated play accumulates.
+- **Phase:** Epic 8 complete — T-801 audit log expansion, T-802 rate limiting + security headers, T-803 SSE realtime transport, and T-804 season rollover job done 2026-12-11 (Epics 1–7 already complete; Epic 9 QA/launch remains).
+- **Next step:** Epic 9 — T-901 permission-matrix tests, T-902 mobile courtside pass, T-903 accessibility pass, T-904 launch checklist + runbook + production season initialization.
 - **Build order:** See bottom of `TASKS.md` (everyday loop first: Epics 0–4; tournaments: Epics 5–7; hardening/QA throughout).

@@ -49,6 +49,18 @@ export function NotificationsView({
   }
 
   useEffect(() => {
+    if (typeof EventSource === "undefined") return;
+    const source = new EventSource("/api/events");
+    source.onmessage = () => {
+      void load();
+    };
+    source.onerror = () => {
+      // Polling via load() on actions remains the fallback.
+    };
+    return () => source.close();
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     listNotifications()
       .then((rows) => {
