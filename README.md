@@ -124,6 +124,28 @@ src/
 wrangler.toml             Pages + D1 configuration
 ```
 
+## API
+
+### `POST /api/auth/register` (T-101)
+
+Instant registration — no approval, no auto-login (sign-in is T-102), and
+`role`/`status` are never client-settable (unknown fields are rejected).
+
+Request JSON:
+
+```json
+{ "student_id": "202600000099", "name": "Local Player", "gender": "female", "password": "correct-horse-1" }
+```
+
+- `student_id`: 12 digits starting with a year 1900–2099, unique
+- `name`: 1–100 chars (trimmed) · `gender`: `male` | `female`
+- `password`: 8–72 chars, stored only as a bcrypt hash (cost 10 in-Worker)
+
+Responses: `201 {user:{id,student_id,name,gender,role:"player",status:"active"}}` ·
+`400 {error:"validation_error"}` · `409 {error:"conflict"}` for a duplicate
+`student_id` · `500 {error:"internal_error"}` (generic, no DB details).
+Registration form UI lands with the T-105 shell; rate limiting lands in T-802.
+
 ## Deploy
 
 CI lives in `.github/workflows/ci.yml` (T-003):
