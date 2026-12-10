@@ -7,7 +7,7 @@ import {
 } from "../api.ts";
 
 const inputClass =
-  "w-full min-h-11 rounded-lg border border-slate-300 px-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none";
+  "w-full min-h-11 rounded-lg border border-slate-300 px-3 text-base text-slate-900 placeholder:text-slate-500 focus:border-slate-900 focus:outline-none";
 const labelClass = "block text-sm font-medium text-slate-700";
 const primaryButtonClass =
   "min-h-11 w-full rounded-full bg-slate-900 px-5 text-base font-semibold text-white disabled:opacity-50";

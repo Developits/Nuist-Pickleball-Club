@@ -233,7 +233,7 @@ export default function App() {
           </button>
 
           {!sessionChecked ? (
-            <span className="text-sm text-slate-400" aria-label="Checking session">
+            <span className="text-sm text-slate-500" aria-label="Checking session">
               …
             </span>
           ) : user ? (

@@ -157,6 +157,7 @@ src/
                           until Epics 2/4/5 wire real data), how-it-works
   main.tsx, index.css
 wrangler.toml             Pages + D1 configuration
+docs/RUNBOOK.md           Supervisor operations & launch checklist
 ```
 
 ## API
