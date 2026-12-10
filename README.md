@@ -120,6 +120,7 @@ migrations/               D1 migrations (real schema from Epic 1)
 public/                   PWA manifest + icon
 src/
   lib/studentId.ts        Confirmed student_id format (pure, unit-tested)
+  lib/season.ts           Season periods (Fall/Spring, Asia/Shanghai, pure, unit-tested)
   api.ts                  Auth API client (register/login/logout/me, fake-fetch tested)
   components/AuthForms.tsx  Login + registration forms (T-105)
   App.tsx                 Public shell: header/session state, guest home with
