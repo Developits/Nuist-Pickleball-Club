@@ -1,0 +1,437 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { onRequestPost as acceptHandler } from "../functions/api/challenges/[id]/accept.ts";
+import { onRequestPost as declineHandler } from "../functions/api/challenges/[id]/decline.ts";
+import { onRequestGet as detailHandler } from "../functions/api/challenges/[id].ts";
+import {
+  onRequestPost as createHandler,
+  onRequestGet as listHandler,
+} from "../functions/api/challenges.ts";
+import { signSessionToken } from "../functions/lib/session.ts";
+import { createTestDb, TEST_SECRET, type SeededUser } from "./fakeD1.ts";
+
+type Handler = (ctx: unknown) => Promise<Response>;
+
+const sid = (n: number) => `2026${String(n).padStart(8, "0")}`;
+
+async function authed(
+  user: SeededUser,
+  init: RequestInit & { url?: string } = {},
+): Promise<Request> {
+  const token = await signSessionToken({ id: user.id, role: user.role }, TEST_SECRET);
+  return new Request(init.url ?? "http://localhost/api/challenges", {
+    method: init.method ?? "GET",
+    headers: { Cookie: `session=${token}`, ...(init.headers ?? {}) },
+    body: init.body,
+  });
+}
+
+async function call(
+  handlerFn: unknown,
+  db: ReturnType<typeof createTestDb>,
+  request: Request,
+): Promise<Response> {
+  const handler = handlerFn as Handler;
+  return handler({ request, env: { DB: db.DB, JWT_SECRET: TEST_SECRET }, params: {} });
+}
+
+async function callWithId(
+  handlerFn: unknown,
+  db: ReturnType<typeof createTestDb>,
+  request: Request,
+  id: number,
+): Promise<Response> {
+  const handler = handlerFn as Handler;
+  return handler({
+    request,
+    env: { DB: db.DB, JWT_SECRET: TEST_SECRET },
+    params: { id: String(id) },
+  });
+}
+
+function seedPlayers(db: ReturnType<typeof createTestDb>) {
+  return {
+    creator: db.seedUser({ studentId: sid(101), name: "Creator", gender: "male" }),
+    partner: db.seedUser({ studentId: sid(102), name: "Partner", gender: "male" }),
+    opp1: db.seedUser({ studentId: sid(103), name: "Opponent One", gender: "male" }),
+    opp2: db.seedUser({ studentId: sid(104), name: "Opponent Two", gender: "male" }),
+    referee: db.seedUser({ studentId: sid(201), name: "Referee", gender: "female" }),
+    outsider: db.seedUser({ studentId: sid(105), name: "Outsider", gender: "female" }),
+  };
+}
+
+function doublesBody(players: ReturnType<typeof seedPlayers>) {
+  return {
+    format: "doubles",
+    team1StudentIds: [players.creator.student_id, players.partner.student_id],
+    team2StudentIds: [players.opp1.student_id, players.opp2.student_id],
+    refereeStudentId: players.referee.student_id,
+  };
+}
+
+async function createDoubles(
+  db: ReturnType<typeof createTestDb>,
+  players: ReturnType<typeof seedPlayers>,
+) {
+  const response = await call(
+    createHandler,
+    db,
+    await authed(players.creator, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(doublesBody(players)),
+    }),
+  );
+  assert.equal(response.status, 201);
+  const body = (await response.json()) as {
+    challenge: {
+      id: number;
+      category: string;
+      status: string;
+      players: { id: number; accepted: boolean }[];
+      referee_accepted: boolean;
+    };
+  };
+  return body.challenge;
+}
+
+function notificationsFor(db: ReturnType<typeof createTestDb>, userId: number) {
+  return db.db
+    .prepare(
+      "SELECT type, data FROM notifications WHERE user_id = ? ORDER BY id ASC",
+    )
+    .all(userId) as unknown as { type: string; data: string }[];
+}
+
+test("create doubles: category derived, creator auto-accepted, others notified", async () => {
+  const db = createTestDb();
+  const players = seedPlayers(db);
+  const challenge = await createDoubles(db, players);
+
+  assert.equal(challenge.category, "mens_doubles");
+  assert.equal(challenge.status, "pending");
+  assert.equal(challenge.referee_accepted, false);
+  const byId = new Map(challenge.players.map((p) => [p.id, p.accepted]));
+  assert.equal(byId.get(players.creator.id), true);
+  assert.equal(byId.get(players.partner.id), false);
+
+  assert.equal(notificationsFor(db, players.creator.id).length, 0);
+  for (const user of [players.partner, players.opp1, players.opp2, players.referee]) {
+    const rows = notificationsFor(db, user.id);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].type, "challenge_received");
+  }
+});
+
+test("create singles with refereeSelf marks referee accepted immediately", async () => {
+  const db = createTestDb();
+  const players = seedPlayers(db);
+  const response = await call(
+    createHandler,
+    db,
+    await authed(players.referee, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        format: "singles",
+        team1StudentIds: [players.creator.student_id],
+        team2StudentIds: [players.partner.student_id],
+        refereeSelf: true,
+      }),
+    }),
+  );
+  assert.equal(response.status, 201);
+  const body = (await response.json()) as {
+    challenge: { category: string; referee_accepted: boolean };
+  };
+  assert.equal(body.challenge.category, "mens_singles");
+  assert.equal(body.challenge.referee_accepted, true);
+});
+
+test("create rejects: creator not playing, referee-as-player, unknown student, banned player, category mismatch", async () => {
+  const db = createTestDb();
+  const players = seedPlayers(db);
+  const post = async (user: SeededUser, body: unknown) =>
+    call(
+      createHandler,
+      db,
+      await authed(user, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+
+  // Outsider creates a match they are not part of (and does not referee).
+  assert.equal((await post(players.outsider, doublesBody(players))).status, 400);
+
+  // Referee is also an opponent.
+  assert.equal(
+    (
+      await post(players.creator, {
+        ...doublesBody(players),
+        refereeStudentId: players.opp1.student_id,
+      })
+    ).status,
+    400,
+  );
+
+  // Unknown student_id.
+  assert.equal(
+    (
+      await post(players.creator, {
+        format: "singles",
+        team1StudentIds: [players.creator.student_id],
+        team2StudentIds: [sid(999)],
+        refereeStudentId: players.referee.student_id,
+      })
+    ).status,
+    400,
+  );
+
+  // Banned opponent.
+  const banned = db.seedUser({
+    studentId: sid(106),
+    name: "Banned",
+    gender: "male",
+    status: "banned",
+  });
+  assert.equal(
+    (
+      await post(players.creator, {
+        format: "singles",
+        team1StudentIds: [players.creator.student_id],
+        team2StudentIds: [banned.student_id],
+        refereeStudentId: players.referee.student_id,
+      })
+    ).status,
+    400,
+  );
+
+  // Category mismatch: MM team vs MF team.
+  const female = db.seedUser({ studentId: sid(107), name: "F", gender: "female" });
+  assert.equal(
+    (
+      await post(players.creator, {
+        format: "doubles",
+        team1StudentIds: [players.creator.student_id, players.partner.student_id],
+        team2StudentIds: [players.opp1.student_id, female.student_id],
+        refereeStudentId: players.referee.student_id,
+      })
+    ).status,
+    400,
+  );
+});
+
+test("active challenge limit (5) blocks creation involving a saturated participant", async () => {
+  const db = createTestDb();
+  const players = seedPlayers(db);
+  // Five pending challenges already involving the partner (as opponent).
+  for (let i = 0; i < 5; i++) {
+    db.db
+      .prepare(
+        "INSERT INTO challenges (format, category, status, created_by, referee_id, expires_at, created_at, updated_at) " +
+          "VALUES ('singles', 'mens_singles', 'pending', ?, ?, '2999-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')",
+      )
+      .run(players.opp1.id, players.referee.id);
+    const row = db.db
+      .prepare("SELECT last_insert_rowid() AS id")
+      .get() as unknown as { id: number };
+    db.db
+      .prepare(
+        "INSERT INTO challenge_participants (challenge_id, user_id, team) VALUES (?, ?, 1)",
+      )
+      .run(row.id, players.partner.id);
+  }
+
+  const response = await call(
+    createHandler,
+    db,
+    await authed(players.creator, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(doublesBody(players)),
+    }),
+  );
+  assert.equal(response.status, 409);
+});
+
+test("acceptance flow: individual accepts, idempotent re-accept, ready transition, outsider rejected", async () => {
+  const db = createTestDb();
+  const players = seedPlayers(db);
+  const challenge = await createDoubles(db, players);
+  const accept = async (user: SeededUser) =>
+    callWithId(
+      acceptHandler,
+      db,
+      await authed(user, {
+        url: `http://localhost/api/challenges/${challenge.id}/accept`,
+        method: "POST",
+      }),
+      challenge.id,
+    );
+
+  // Outsider cannot accept.
+  assert.equal((await accept(players.outsider)).status, 403);
+
+  // Partner accepts -> still pending, creator gets challenge_accepted.
+  const partnerAccept = await accept(players.partner);
+  assert.equal(partnerAccept.status, 200);
+  assert.equal(
+    notificationsFor(db, players.creator.id).filter(
+      (n) => n.type === "challenge_accepted",
+    ).length,
+    1,
+  );
+
+  // Re-accept is idempotent, no extra notification.
+  assert.equal((await accept(players.partner)).status, 200);
+  assert.equal(
+    notificationsFor(db, players.creator.id).filter(
+      (n) => n.type === "challenge_accepted",
+    ).length,
+    1,
+  );
+
+  // Opponents accept.
+  assert.equal((await accept(players.opp1)).status, 200);
+  assert.equal((await accept(players.opp2)).status, 200);
+
+  // Referee accepts last -> accepted status + challenge_ready to creator.
+  const final = await accept(players.referee);
+  assert.equal(final.status, 200);
+  const body = (await final.json()) as { challenge: { status: string } };
+  assert.equal(body.challenge.status, "accepted");
+  assert.ok(
+    notificationsFor(db, players.creator.id).some(
+      (n) => n.type === "challenge_ready",
+    ),
+  );
+
+  // Further accepts conflict once accepted.
+  assert.equal((await accept(players.opp2)).status, 409);
+});
+
+test("decline cancels the challenge, notifies others, and blocks later accepts", async () => {
+  const db = createTestDb();
+  const players = seedPlayers(db);
+  const challenge = await createDoubles(db, players);
+
+  const declined = await callWithId(
+    declineHandler,
+    db,
+    await authed(players.opp1, {
+      url: `http://localhost/api/challenges/${challenge.id}/decline`,
+      method: "POST",
+    }),
+    challenge.id,
+  );
+  assert.equal(declined.status, 200);
+  const body = (await declined.json()) as { challenge: { status: string } };
+  assert.equal(body.challenge.status, "declined");
+  assert.ok(
+    notificationsFor(db, players.creator.id).some(
+      (n) => n.type === "challenge_declined",
+    ),
+  );
+
+  const lateAccept = await callWithId(
+    acceptHandler,
+    db,
+    await authed(players.opp2, {
+      url: `http://localhost/api/challenges/${challenge.id}/accept`,
+      method: "POST",
+    }),
+    challenge.id,
+  );
+  assert.equal(lateAccept.status, 409);
+});
+
+test("expired challenges transition lazily, notify once, and reject accepts", async () => {
+  const db = createTestDb();
+  const players = seedPlayers(db);
+  const challenge = await createDoubles(db, players);
+  db.db
+    .prepare("UPDATE challenges SET expires_at = ? WHERE id = ?")
+    .run(new Date(Date.now() - 1000).toISOString(), challenge.id);
+
+  const accept = await callWithId(
+    acceptHandler,
+    db,
+    await authed(players.partner, {
+      url: `http://localhost/api/challenges/${challenge.id}/accept`,
+      method: "POST",
+    }),
+    challenge.id,
+  );
+  assert.equal(accept.status, 409);
+
+  const row = db.db
+    .prepare("SELECT status FROM challenges WHERE id = ?")
+    .get(challenge.id) as unknown as { status: string };
+  assert.equal(row.status, "expired");
+  assert.ok(
+    notificationsFor(db, players.creator.id).some(
+      (n) => n.type === "challenge_expired",
+    ),
+  );
+
+  // Listing again does not re-notify.
+  const before = notificationsFor(db, players.creator.id).length;
+  await call(
+    listHandler,
+    db,
+    await authed(players.creator, {
+      url: "http://localhost/api/challenges",
+    }),
+  );
+  const after = notificationsFor(db, players.creator.id).length;
+  assert.equal(after, before);
+});
+
+test("list/detail visibility: involved users see it, outsiders are forbidden, missing is 404", async () => {
+  const db = createTestDb();
+  const players = seedPlayers(db);
+  const challenge = await createDoubles(db, players);
+
+  const creatorList = await call(
+    listHandler,
+    db,
+    await authed(players.creator, { url: "http://localhost/api/challenges" }),
+  );
+  const listBody = (await creatorList.json()) as {
+    challenges: { id: number }[];
+  };
+  assert.deepEqual(
+    listBody.challenges.map((c) => c.id),
+    [challenge.id],
+  );
+
+  const outsiderList = await call(
+    listHandler,
+    db,
+    await authed(players.outsider, { url: "http://localhost/api/challenges" }),
+  );
+  const outsiderBody = (await outsiderList.json()) as { challenges: unknown[] };
+  assert.equal(outsiderBody.challenges.length, 0);
+
+  const outsiderDetail = await callWithId(
+    detailHandler,
+    db,
+    await authed(players.outsider, {
+      url: `http://localhost/api/challenges/${challenge.id}`,
+    }),
+    challenge.id,
+  );
+  assert.equal(outsiderDetail.status, 403);
+
+  const missing = await callWithId(
+    detailHandler,
+    db,
+    await authed(players.creator, {
+      url: "http://localhost/api/challenges/99999",
+    }),
+    99999,
+  );
+  assert.equal(missing.status, 404);
+});

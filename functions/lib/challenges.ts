@@ -1,0 +1,743 @@
+import {
+  deriveCategory,
+  type Category,
+  type MatchFormat,
+} from "../../src/lib/category.ts";
+import { isValidStudentId } from "../../src/lib/studentId.ts";
+import {
+  requireAuthenticatedUser,
+  type AuthGuardEnv,
+  type AuthenticatedUser,
+} from "./authGuard.ts";
+import { createNotifications } from "./notifications.ts";
+
+/** Provisional default (PRD §10 tuning item): max simultaneous active
+ * challenges (pending/accepted/started) per involved student. */
+export const ACTIVE_CHALLENGE_LIMIT = 5;
+export const CHALLENGE_EXPIRY_MS = 3 * 24 * 60 * 60 * 1000;
+
+export interface ChallengeRow {
+  id: number;
+  format: string;
+  category: string;
+  status: string;
+  created_by: number;
+  referee_id: number;
+  referee_accepted_at: string | null;
+  declined_by: number | null;
+  expires_at: string;
+  match_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface UserSummary {
+  id: number;
+  student_id: string;
+  name: string;
+  gender: string;
+  role: string;
+  status: string;
+}
+
+const CHALLENGE_COLUMNS =
+  "id, format, category, status, created_by, referee_id, referee_accepted_at, declined_by, expires_at, match_id, created_at, updated_at";
+
+function jsonError(status: number, error: string, message: string): Response {
+  return Response.json(
+    { error, message },
+    { status, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+function jsonOk(body: unknown, status = 200): Response {
+  return Response.json(body, {
+    status,
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
+export function parseChallengeId(params: {
+  id?: string | string[];
+}): number | null {
+  const raw = params.id;
+  if (typeof raw !== "string" || !/^\d+$/.test(raw)) return null;
+  const id = Number(raw);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+export async function loadChallenge(
+  env: { DB: D1Database },
+  id: number,
+): Promise<ChallengeRow | null> {
+  return env.DB.prepare(
+    `SELECT ${CHALLENGE_COLUMNS} FROM challenges WHERE id = ?`,
+  )
+    .bind(id)
+    .first<ChallengeRow>();
+}
+
+async function participantIds(
+  env: { DB: D1Database },
+  challengeId: number,
+): Promise<number[]> {
+  const result = await env.DB.prepare(
+    "SELECT user_id FROM challenge_participants WHERE challenge_id = ?",
+  )
+    .bind(challengeId)
+    .all<{ user_id: number }>();
+  return result.results.map((r) => r.user_id);
+}
+
+export async function involvedUserIds(
+  env: { DB: D1Database },
+  challenge: ChallengeRow,
+): Promise<number[]> {
+  const participants = await participantIds(env, challenge.id);
+  return [...new Set([challenge.created_by, challenge.referee_id, ...participants])];
+}
+
+/**
+ * Lazily expire a pending/accepted challenge whose 3-day window passed.
+ * Only the caller winning the guarded UPDATE sends expiry notifications.
+ * Returns the (possibly updated) row.
+ */
+export async function expireChallengeIfStale(
+  env: { DB: D1Database },
+  challenge: ChallengeRow,
+  now: Date,
+): Promise<ChallengeRow> {
+  if (challenge.status !== "pending" && challenge.status !== "accepted") {
+    return challenge;
+  }
+  const nowIso = now.toISOString();
+  if (challenge.expires_at > nowIso) {
+    return challenge;
+  }
+  const result = await env.DB.prepare(
+    "UPDATE challenges SET status = 'expired', updated_at = ? WHERE id = ? AND status IN ('pending', 'accepted')",
+  )
+    .bind(nowIso, challenge.id)
+    .run();
+  if (result.meta.changes === 0) {
+    return challenge;
+  }
+  const expired: ChallengeRow = { ...challenge, status: "expired", updated_at: nowIso };
+  await createNotifications(
+    env,
+    await involvedUserIds(env, expired),
+    "challenge_expired",
+    { challengeId: expired.id, category: expired.category },
+  );
+  return expired;
+}
+
+export async function expireStaleChallenges(
+  env: { DB: D1Database },
+  now: Date,
+): Promise<void> {
+  const rows = (
+    await env.DB.prepare(
+      `SELECT ${CHALLENGE_COLUMNS} FROM challenges WHERE status IN ('pending', 'accepted') AND expires_at <= ? ORDER BY id ASC`,
+    )
+      .bind(now.toISOString())
+      .all<ChallengeRow>()
+  ).results;
+  for (const row of rows) {
+    await expireChallengeIfStale(env, row, now);
+  }
+}
+
+export async function serializeChallenge(
+  env: { DB: D1Database },
+  challenge: ChallengeRow,
+): Promise<Record<string, unknown>> {
+  const players = (
+    await env.DB.prepare(
+      "SELECT cp.team, cp.accepted_at, u.id, u.student_id, u.name, u.gender " +
+        "FROM challenge_participants cp JOIN users u ON u.id = cp.user_id " +
+        "WHERE cp.challenge_id = ? ORDER BY cp.team ASC, u.id ASC",
+    )
+      .bind(challenge.id)
+      .all<{
+        team: number;
+        accepted_at: string | null;
+        id: number;
+        student_id: string;
+        name: string;
+        gender: string;
+      }>()
+  ).results;
+
+  const referee = await env.DB.prepare(
+    "SELECT id, student_id, name, gender, role, status FROM users WHERE id = ?",
+  )
+    .bind(challenge.referee_id)
+    .first<UserSummary>();
+
+  let match: Record<string, unknown> | null = null;
+  if (challenge.match_id !== null) {
+    const matchRow = await env.DB.prepare(
+      "SELECT id, challenge_id, category, status, referee_id, correction_deadline, submitted_at, voided_at, voided_by, void_reason FROM matches WHERE id = ?",
+    )
+      .bind(challenge.match_id)
+      .first<Record<string, unknown>>();
+    if (matchRow) {
+      const game = await env.DB.prepare(
+        "SELECT team1_score, team2_score, winner_team, correction_count FROM game_records WHERE match_id = ? AND game_no = 1",
+      )
+        .bind(challenge.match_id)
+        .first<Record<string, unknown>>();
+      match = { ...matchRow, game: game ?? null };
+    }
+  }
+
+  return {
+    id: challenge.id,
+    format: challenge.format,
+    category: challenge.category,
+    status: challenge.status,
+    created_by: challenge.created_by,
+    referee: referee
+      ? {
+          id: referee.id,
+          student_id: referee.student_id,
+          name: referee.name,
+          gender: referee.gender,
+        }
+      : null,
+    referee_accepted: challenge.referee_accepted_at !== null,
+    players: players.map((p) => ({
+      id: p.id,
+      student_id: p.student_id,
+      name: p.name,
+      gender: p.gender,
+      team: p.team,
+      accepted: p.accepted_at !== null,
+    })),
+    expires_at: challenge.expires_at,
+    match_id: challenge.match_id,
+    match,
+    created_at: challenge.created_at,
+    updated_at: challenge.updated_at,
+  };
+}
+
+async function getUserByStudentId(
+  env: { DB: D1Database },
+  studentId: string,
+): Promise<UserSummary | null> {
+  return env.DB.prepare(
+    "SELECT id, student_id, name, gender, role, status FROM users WHERE student_id = ?",
+  )
+    .bind(studentId)
+    .first<UserSummary>();
+}
+
+async function countActiveChallenges(
+  env: { DB: D1Database },
+  userId: number,
+): Promise<number> {
+  const row = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM challenges c WHERE c.status IN ('pending', 'accepted', 'started') " +
+      "AND (c.created_by = ? OR c.referee_id = ? OR EXISTS (SELECT 1 FROM challenge_participants cp WHERE cp.challenge_id = c.id AND cp.user_id = ?))",
+  )
+    .bind(userId, userId, userId)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
+// ---------------------------------------------------------------------------
+// Create
+// ---------------------------------------------------------------------------
+
+export type CreateChallengeBody =
+  | {
+      ok: true;
+      format: MatchFormat;
+      team1StudentIds: string[];
+      team2StudentIds: string[];
+      refereeStudentId: string | null;
+      refereeSelf: boolean;
+    }
+  | { ok: false; message: string };
+
+export function parseCreateChallengeBody(
+  value: unknown,
+): CreateChallengeBody {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return { ok: false, message: "Request body must be a JSON object." };
+  }
+  const fields = value as Record<string, unknown>;
+  const allowed = new Set([
+    "format",
+    "team1StudentIds",
+    "team2StudentIds",
+    "refereeStudentId",
+    "refereeSelf",
+  ]);
+  const unexpected = Object.keys(fields).filter((k) => !allowed.has(k));
+  if (unexpected.length > 0) {
+    return {
+      ok: false,
+      message: `Unexpected field(s): ${unexpected.join(", ")}.`,
+    };
+  }
+
+  const { format, team1StudentIds, team2StudentIds, refereeStudentId, refereeSelf } =
+    fields;
+  if (format !== "singles" && format !== "doubles") {
+    return { ok: false, message: "format must be 'singles' or 'doubles'." };
+  }
+  const expectedSize = format === "singles" ? 1 : 2;
+  const readTeam = (team: unknown, label: string): string[] | string => {
+    if (!Array.isArray(team) || team.length !== expectedSize) {
+      return `${label} must list exactly ${expectedSize} player(s).`;
+    }
+    for (const studentId of team) {
+      if (typeof studentId !== "string" || !isValidStudentId(studentId)) {
+        return `${label} contains an invalid student_id.`;
+      }
+    }
+    return team as string[];
+  };
+  const team1 = readTeam(team1StudentIds, "team1");
+  if (typeof team1 === "string") return { ok: false, message: team1 };
+  const team2 = readTeam(team2StudentIds, "team2");
+  if (typeof team2 === "string") return { ok: false, message: team2 };
+
+  if (refereeSelf !== undefined && typeof refereeSelf !== "boolean") {
+    return { ok: false, message: "refereeSelf must be a boolean." };
+  }
+  const selfReferee = refereeSelf === true;
+  let refereeIdStudent: string | null = null;
+  if (refereeStudentId !== undefined && refereeStudentId !== null) {
+    if (typeof refereeStudentId !== "string" || !isValidStudentId(refereeStudentId)) {
+      return { ok: false, message: "refereeStudentId is invalid." };
+    }
+    refereeIdStudent = refereeStudentId;
+  }
+  if (selfReferee && refereeIdStudent !== null) {
+    return {
+      ok: false,
+      message: "Choose either refereeSelf or refereeStudentId, not both.",
+    };
+  }
+  if (!selfReferee && refereeIdStudent === null) {
+    return {
+      ok: false,
+      message: "Choose a referee or set refereeSelf.",
+    };
+  }
+
+  const allProvided = [
+    ...team1,
+    ...team2,
+    ...(refereeIdStudent ? [refereeIdStudent] : []),
+  ];
+  if (new Set(allProvided).size !== allProvided.length) {
+    return { ok: false, message: "Players and referee must be distinct students." };
+  }
+
+  return {
+    ok: true,
+    format,
+    team1StudentIds: team1,
+    team2StudentIds: team2,
+    refereeStudentId: refereeIdStudent,
+    refereeSelf: selfReferee,
+  };
+}
+
+export const onRequestCreateChallenge: PagesFunction<AuthGuardEnv> = async ({
+  request,
+  env,
+}) => {
+  const guard = await requireAuthenticatedUser(request, env);
+  if (!guard.ok) {
+    return guard.response;
+  }
+  const actor: AuthenticatedUser = guard.user;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError(400, "validation_error", "Request body must be valid JSON.");
+  }
+  const parsed = parseCreateChallengeBody(body);
+  if (!parsed.ok) {
+    return jsonError(400, "validation_error", parsed.message);
+  }
+
+  const now = new Date();
+  const nowIso = now.toISOString();
+  await expireStaleChallenges(env, now);
+
+  const resolveTeam = async (studentIds: string[]) => {
+    const users: UserSummary[] = [];
+    for (const studentId of studentIds) {
+      const user = await getUserByStudentId(env, studentId);
+      if (!user) return null;
+      users.push(user);
+    }
+    return users;
+  };
+
+  const team1Users = await resolveTeam(parsed.team1StudentIds);
+  const team2Users = await resolveTeam(parsed.team2StudentIds);
+  if (!team1Users || !team2Users) {
+    return jsonError(400, "validation_error", "A player student_id was not found.");
+  }
+
+  let referee: UserSummary;
+  if (parsed.refereeSelf) {
+    referee = {
+      id: actor.id,
+      student_id: actor.student_id,
+      name: actor.name,
+      gender: actor.gender,
+      role: actor.role,
+      status: actor.status,
+    };
+  } else {
+    const found = await getUserByStudentId(env, parsed.refereeStudentId!);
+    if (!found) {
+      return jsonError(400, "validation_error", "Referee student_id was not found.");
+    }
+    referee = found;
+  }
+
+  const playerIds = [...team1Users, ...team2Users].map((u) => u.id);
+  if (playerIds.includes(referee.id)) {
+    return jsonError(
+      400,
+      "validation_error",
+      "The referee cannot also be a player in the match.",
+    );
+  }
+  if (!parsed.refereeSelf && !playerIds.includes(actor.id)) {
+    return jsonError(
+      400,
+      "validation_error",
+      "You must be a player in the challenge you create, or referee it yourself.",
+    );
+  }
+
+  const involved = [...playerIds, referee.id];
+  const statusById = new Map(
+    [...team1Users, ...team2Users, referee].map((u) => [u.id, u.status]),
+  );
+  if (involved.some((id) => statusById.get(id) !== "active")) {
+    return jsonError(
+      400,
+      "validation_error",
+      "All players and the referee must have active accounts.",
+    );
+  }
+
+  const derived = deriveCategory({
+    format: parsed.format,
+    team1: team1Users.map((u) => ({ id: u.id, gender: u.gender as "male" | "female" })),
+    team2: team2Users.map((u) => ({ id: u.id, gender: u.gender as "male" | "female" })),
+  });
+  if (!derived.ok) {
+    return jsonError(400, "validation_error", derived.message);
+  }
+  const category: Category = derived.category;
+
+  for (const userId of involved) {
+    if ((await countActiveChallenges(env, userId)) >= ACTIVE_CHALLENGE_LIMIT) {
+      return jsonError(
+        409,
+        "conflict",
+        "A participant has reached the active challenge limit.",
+      );
+    }
+  }
+
+  const expiresAt = new Date(now.getTime() + CHALLENGE_EXPIRY_MS).toISOString();
+  const created = await env.DB.prepare(
+    "INSERT INTO challenges (format, category, status, created_by, referee_id, referee_accepted_at, expires_at, created_at, updated_at) " +
+      "VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?) RETURNING id",
+  )
+    .bind(
+      parsed.format,
+      category,
+      actor.id,
+      referee.id,
+      parsed.refereeSelf ? nowIso : null,
+      expiresAt,
+      nowIso,
+      nowIso,
+    )
+    .first<{ id: number }>();
+  if (!created) {
+    console.error("challenge_create_failed");
+    return jsonError(500, "internal_error", "Challenge creation failed. Please try again.");
+  }
+  const challengeId = created.id;
+
+  const participantStatements: D1PreparedStatement[] = [];
+  const addParticipants = (users: UserSummary[], team: 1 | 2) => {
+    for (const user of users) {
+      participantStatements.push(
+        env.DB.prepare(
+          "INSERT INTO challenge_participants (challenge_id, user_id, team, accepted_at) VALUES (?, ?, ?, ?)",
+        ).bind(challengeId, user.id, team, user.id === actor.id ? nowIso : null),
+      );
+    }
+  };
+  addParticipants(team1Users, 1);
+  addParticipants(team2Users, 2);
+  await env.DB.batch(participantStatements);
+
+  await createNotifications(
+    env,
+    involved.filter((id) => id !== actor.id),
+    "challenge_received",
+    { challengeId, category },
+  );
+
+  const row = await loadChallenge(env, challengeId);
+  return jsonOk({ challenge: await serializeChallenge(env, row!) }, 201);
+};
+
+// ---------------------------------------------------------------------------
+// List / detail
+// ---------------------------------------------------------------------------
+
+export const onRequestListChallenges: PagesFunction<AuthGuardEnv> = async ({
+  request,
+  env,
+}) => {
+  const guard = await requireAuthenticatedUser(request, env);
+  if (!guard.ok) {
+    return guard.response;
+  }
+  await expireStaleChallenges(env, new Date());
+  const rows = (
+    await env.DB.prepare(
+      "SELECT c.* FROM challenges c WHERE c.created_by = ? OR c.referee_id = ? " +
+        "OR EXISTS (SELECT 1 FROM challenge_participants cp WHERE cp.challenge_id = c.id AND cp.user_id = ?) " +
+        "ORDER BY c.created_at DESC, c.id DESC",
+    )
+      .bind(guard.user.id, guard.user.id, guard.user.id)
+      .all<ChallengeRow>()
+  ).results;
+
+  const challenges = [];
+  for (const row of rows) {
+    challenges.push(await serializeChallenge(env, row));
+  }
+  return jsonOk({ challenges });
+};
+
+async function loadVisibleChallenge(
+  env: AuthGuardEnv,
+  actor: AuthenticatedUser,
+  id: number,
+  now: Date,
+): Promise<
+  | { ok: true; challenge: ChallengeRow }
+  | { ok: false; response: Response }
+> {
+  const loaded = await loadChallenge(env, id);
+  if (!loaded) {
+    return {
+      ok: false,
+      response: jsonError(404, "not_found", "Challenge not found."),
+    };
+  }
+  const challenge = await expireChallengeIfStale(env, loaded, now);
+  const involved = await involvedUserIds(env, challenge);
+  if (!involved.includes(actor.id)) {
+    return {
+      ok: false,
+      response: jsonError(
+        403,
+        "forbidden",
+        "You are not part of this challenge.",
+      ),
+    };
+  }
+  return { ok: true, challenge };
+}
+
+export const onRequestGetChallenge: PagesFunction<AuthGuardEnv> = async ({
+  request,
+  env,
+  params,
+}) => {
+  const guard = await requireAuthenticatedUser(request, env);
+  if (!guard.ok) {
+    return guard.response;
+  }
+  const id = parseChallengeId(params);
+  if (id === null) {
+    return jsonError(404, "not_found", "Challenge not found.");
+  }
+  const loaded = await loadVisibleChallenge(env, guard.user, id, new Date());
+  if (!loaded.ok) {
+    return loaded.response;
+  }
+  return jsonOk({ challenge: await serializeChallenge(env, loaded.challenge) });
+};
+
+// ---------------------------------------------------------------------------
+// Accept / decline
+// ---------------------------------------------------------------------------
+
+export const onRequestAcceptChallenge: PagesFunction<AuthGuardEnv> = async ({
+  request,
+  env,
+  params,
+}) => {
+  const guard = await requireAuthenticatedUser(request, env);
+  if (!guard.ok) {
+    return guard.response;
+  }
+  const id = parseChallengeId(params);
+  if (id === null) {
+    return jsonError(404, "not_found", "Challenge not found.");
+  }
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const loaded = await loadVisibleChallenge(env, guard.user, id, now);
+  if (!loaded.ok) {
+    return loaded.response;
+  }
+  const challenge = loaded.challenge;
+  if (challenge.status === "expired") {
+    return jsonError(409, "conflict", "Challenge has expired.");
+  }
+  if (challenge.status !== "pending") {
+    return jsonError(
+      409,
+      "conflict",
+      "Challenge is no longer pending acceptance.",
+    );
+  }
+
+  const actor = guard.user;
+  const isReferee = actor.id === challenge.referee_id;
+  let alreadyAccepted: boolean;
+
+  if (isReferee) {
+    alreadyAccepted = challenge.referee_accepted_at !== null;
+    if (!alreadyAccepted) {
+      await env.DB.prepare(
+        "UPDATE challenges SET referee_accepted_at = ?, updated_at = ? WHERE id = ?",
+      )
+        .bind(nowIso, nowIso, challenge.id)
+        .run();
+    }
+  } else {
+    const participant = await env.DB.prepare(
+      "SELECT accepted_at FROM challenge_participants WHERE challenge_id = ? AND user_id = ?",
+    )
+      .bind(challenge.id, actor.id)
+      .first<{ accepted_at: string | null }>();
+    alreadyAccepted = participant?.accepted_at != null;
+    if (!alreadyAccepted) {
+      await env.DB.prepare(
+        "UPDATE challenge_participants SET accepted_at = ? WHERE challenge_id = ? AND user_id = ?",
+      )
+        .bind(nowIso, challenge.id, actor.id)
+        .run();
+    }
+  }
+
+  if (alreadyAccepted) {
+    const current = await loadChallenge(env, challenge.id);
+    return jsonOk({ challenge: await serializeChallenge(env, current!) });
+  }
+
+  const freshChallenge = (await loadChallenge(env, challenge.id))!;
+  const participants = (
+    await env.DB.prepare(
+      "SELECT user_id, accepted_at FROM challenge_participants WHERE challenge_id = ?",
+    )
+      .bind(challenge.id)
+      .all<{ user_id: number; accepted_at: string | null }>()
+  ).results;
+  const allAccepted =
+    freshChallenge.referee_accepted_at !== null &&
+    participants.every((p) => p.accepted_at !== null);
+
+  const involved = await involvedUserIds(env, freshChallenge);
+  if (allAccepted) {
+    await env.DB.prepare(
+      "UPDATE challenges SET status = 'accepted', updated_at = ? WHERE id = ?",
+    )
+      .bind(nowIso, challenge.id)
+      .run();
+    await createNotifications(
+      env,
+      involved.filter((uid) => uid !== actor.id),
+      "challenge_ready",
+      { challengeId: challenge.id, category: challenge.category },
+    );
+    const accepted = (await loadChallenge(env, challenge.id))!;
+    return jsonOk({ challenge: await serializeChallenge(env, accepted) });
+  }
+
+  if (actor.id !== freshChallenge.created_by) {
+    await createNotifications(
+      env,
+      [freshChallenge.created_by],
+      "challenge_accepted",
+      { challengeId: challenge.id, category: challenge.category },
+    );
+  }
+  return jsonOk({ challenge: await serializeChallenge(env, freshChallenge) });
+};
+
+export const onRequestDeclineChallenge: PagesFunction<AuthGuardEnv> = async ({
+  request,
+  env,
+  params,
+}) => {
+  const guard = await requireAuthenticatedUser(request, env);
+  if (!guard.ok) {
+    return guard.response;
+  }
+  const id = parseChallengeId(params);
+  if (id === null) {
+    return jsonError(404, "not_found", "Challenge not found.");
+  }
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const loaded = await loadVisibleChallenge(env, guard.user, id, now);
+  if (!loaded.ok) {
+    return loaded.response;
+  }
+  const challenge = loaded.challenge;
+  if (challenge.status === "expired") {
+    return jsonError(409, "conflict", "Challenge has expired.");
+  }
+  if (challenge.status !== "pending") {
+    return jsonError(
+      409,
+      "conflict",
+      "Challenge is no longer pending acceptance.",
+    );
+  }
+
+  await env.DB.prepare(
+    "UPDATE challenges SET status = 'declined', declined_by = ?, updated_at = ? WHERE id = ?",
+  )
+    .bind(guard.user.id, nowIso, challenge.id)
+    .run();
+
+  const involved = await involvedUserIds(env, challenge);
+  await createNotifications(
+    env,
+    involved.filter((uid) => uid !== guard.user.id),
+    "challenge_declined",
+    { challengeId: challenge.id, category: challenge.category },
+  );
+
+  const declined = (await loadChallenge(env, challenge.id))!;
+  return jsonOk({ challenge: await serializeChallenge(env, declined) });
+};
