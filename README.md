@@ -116,6 +116,7 @@ there is no fallback secret anywhere.
 
 ```
 functions/api/health.ts   Pages Function probe (GET /api/health)
+functions/lib/applyResult.ts  Transactional idempotent result application (library; referee submit endpoint in T-304)
 migrations/               D1 migrations (real schema from Epic 1)
 public/                   PWA manifest + icon
 src/
