@@ -46,6 +46,6 @@ Instructions for any human or AI agent picking up work here. Read in order: **`P
 
 ## 6. Current status (update this section as work proceeds)
 
-- **Phase:** Epic 0 complete — T-001 (stack), T-002 (scaffold + D1), T-003 (CI + live Pages deploy), and T-004 (first supervisor in production D1, owner-run bootstrap verified) done 2026-12-10.
-- **Next step:** Epic 1 — T-101 registration endpoint on the `users` table (schema landed in T-004), then T-102 login/cookie auth.
+- **Phase:** Epic 1 in progress — Epic 0 complete (T-001–T-004), and T-101 (registration API `POST /api/auth/register`, bcrypt cost 10 in-Worker, strict validation) done 2026-12-10.
+- **Next step:** T-102 login/logout with `httpOnly; Secure; SameSite` cookie + fail-closed JWT secret, then T-103 role guards.
 - **Build order:** See bottom of `TASKS.md` (everyday loop first: Epics 0–4; tournaments: Epics 5–7; hardening/QA throughout).

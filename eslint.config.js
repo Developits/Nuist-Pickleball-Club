@@ -31,4 +31,10 @@ export default defineConfig([
       globals: globals.node,
     },
   },
+  {
+    files: ["tests/**/*.ts"],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 ]);
