@@ -46,6 +46,6 @@ Instructions for any human or AI agent picking up work here. Read in order: **`P
 
 ## 6. Current status (update this section as work proceeds)
 
-- **Phase:** Epic 2 complete — T-201 seasons, T-202 categories, T-203 rating engine (K=32/no-margin/pair-average owner-approved; baseline 1500 provisional), T-204 provisional rule, and T-205 transactional result application done 2026-12-11. (Epic 8/9 hardening — rate limiting T-802, notifications realtime T-803 — still outstanding by design.)
-- **Next step:** Epic 3 — T-301 challenge creation (needs an active-challenge-limit default decision, PRD §10) and challenges/matches schema; then notifications/acceptance/referee submit wiring into T-205.
+- **Phase:** Epic 3 complete — T-301 challenge creation (active-limit default 5, provisional), T-302 notifications, T-303 acceptance gate + lazy expiry, T-304 match start/score/correction, T-305 ratings wiring, and T-306 supervisor void done 2026-12-11, including Challenges/Notifications UI. (Epic 8/9 hardening — rate limiting T-802, SSE transport T-803 — still outstanding by design.)
+- **Next step:** Epic 4 — T-401 public leaderboard (uses T-204 ordering), T-402 profiles/archives, T-403 player home; confirm provisional 1500 baseline before real rated play accumulates.
 - **Build order:** See bottom of `TASKS.md` (everyday loop first: Epics 0–4; tournaments: Epics 5–7; hardening/QA throughout).

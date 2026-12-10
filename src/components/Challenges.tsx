@@ -1,0 +1,483 @@
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  ApiError,
+  acceptChallenge,
+  correctScore,
+  createChallenge,
+  declineChallenge,
+  listChallenges,
+  startChallenge,
+  submitScore,
+  voidMatch,
+  type Challenge,
+  type PublicUser,
+} from "../api.ts";
+import { CATEGORY_LABELS, isCategory } from "../lib/category.ts";
+
+const inputClass =
+  "w-full min-h-11 rounded-lg border border-slate-300 px-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none";
+const labelClass = "block text-sm font-medium text-slate-700";
+const actionButtonClass =
+  "min-h-11 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50";
+const secondaryButtonClass =
+  "min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold text-slate-800 disabled:opacity-50";
+
+function errorText(error: unknown, fallback: string): string {
+  return error instanceof ApiError ? error.message : fallback;
+}
+
+function categoryLabel(category: string): string {
+  return isCategory(category) ? CATEGORY_LABELS[category] : category;
+}
+
+function TextField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className={labelClass}>
+        {label}
+      </label>
+      <input
+        id={id}
+        className={inputClass}
+        inputMode="numeric"
+        autoComplete="off"
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
+}
+
+function ChallengeCard({
+  challenge,
+  user,
+  nowMs,
+  onChanged,
+}: {
+  challenge: Challenge;
+  user: PublicUser;
+  nowMs: number;
+  onChanged: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [score1, setScore1] = useState("");
+  const [score2, setScore2] = useState("");
+  const [corr1, setCorr1] = useState("");
+  const [corr2, setCorr2] = useState("");
+  const [showVoid, setShowVoid] = useState(false);
+  const [voidReason, setVoidReason] = useState("");
+
+  const mePlayer = challenge.players.find((p) => p.id === user.id);
+  const isReferee = challenge.referee?.id === user.id;
+  const match = challenge.match;
+  const canAccept =
+    challenge.status === "pending" &&
+    ((mePlayer !== undefined && !mePlayer.accepted) ||
+      (isReferee && !challenge.referee_accepted));
+  const canStart = challenge.status === "accepted" && isReferee;
+  const canSubmit = isReferee && match?.status === "started";
+  const withinCorrection =
+    match?.status === "completed" &&
+    match.correction_deadline !== null &&
+    new Date(match.correction_deadline).getTime() > nowMs;
+  const canCorrect = isReferee && withinCorrection;
+  const canVoid = user.role === "supervisor" && match?.status === "completed";
+
+  async function run(key: string, action: () => Promise<unknown>) {
+    setBusy(key);
+    setError(null);
+    try {
+      await action();
+      await onChanged();
+    } catch (caught) {
+      setError(errorText(caught, "Something went wrong. Please try again."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function parseScores(a: string, b: string): { team1Score: number; team2Score: number } | null {
+    const team1Score = Number(a);
+    const team2Score = Number(b);
+    if (a.trim() === "" || b.trim() === "" || !Number.isInteger(team1Score) || !Number.isInteger(team2Score)) {
+      return null;
+    }
+    return { team1Score, team2Score };
+  }
+
+  const teamLine = (team: number) => (
+    <div>
+      <p className="text-sm font-semibold text-slate-500">Team {team}</p>
+      {challenge.players
+        .filter((p) => p.team === team)
+        .map((p) => (
+          <p key={p.id} className="text-base text-slate-800">
+            {p.name}{" "}
+            <span className="text-slate-400">({p.student_id})</span>{" "}
+            <span className={p.accepted ? "text-emerald-600" : "text-amber-600"}>
+              {p.accepted ? "Accepted" : "Waiting"}
+            </span>
+          </p>
+        ))}
+    </div>
+  );
+
+  return (
+    <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-lg font-semibold text-slate-900">
+          {categoryLabel(challenge.category)}
+        </h3>
+        <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700">
+          {challenge.status}
+        </span>
+      </div>
+      <p className="mt-1 text-sm text-slate-500">
+        Referee: {challenge.referee?.name ?? "—"} (
+        {challenge.referee_accepted ? "accepted" : "waiting"}) · Expires{" "}
+        {new Date(challenge.expires_at).toLocaleString()}
+      </p>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {teamLine(1)}
+        {teamLine(2)}
+      </div>
+
+      {match?.game ? (
+        <p className="mt-4 rounded-lg bg-slate-50 px-4 py-3 text-base text-slate-800">
+          Final score: <strong>{match.game.team1_score} – {match.game.team2_score}</strong>{" "}
+          (Team {match.game.winner_team} won)
+          {match.status === "voided" ? (
+            <span className="text-red-700"> · Voided: {match.void_reason}</span>
+          ) : null}
+        </p>
+      ) : null}
+
+      {error ? (
+        <p role="alert" className="mt-3 rounded-lg bg-red-50 px-4 py-2 text-base text-red-800">
+          {error}
+        </p>
+      ) : null}
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        {canAccept ? (
+          <button
+            type="button"
+            disabled={busy !== null}
+            className={actionButtonClass}
+            onClick={() => void run("accept", () => acceptChallenge(challenge.id))}
+          >
+            {busy === "accept" ? "Accepting…" : "Accept"}
+          </button>
+        ) : null}
+        {challenge.status === "pending" ? (
+          <button
+            type="button"
+            disabled={busy !== null}
+            className={secondaryButtonClass}
+            onClick={() => void run("decline", () => declineChallenge(challenge.id))}
+          >
+            {busy === "decline" ? "Declining…" : "Decline"}
+          </button>
+        ) : null}
+        {canStart ? (
+          <button
+            type="button"
+            disabled={busy !== null}
+            className={actionButtonClass}
+            onClick={() => void run("start", () => startChallenge(challenge.id))}
+          >
+            {busy === "start" ? "Starting…" : "Start match"}
+          </button>
+        ) : null}
+        {canVoid && !showVoid ? (
+          <button
+            type="button"
+            disabled={busy !== null}
+            className={secondaryButtonClass}
+            onClick={() => setShowVoid(true)}
+          >
+            Void result…
+          </button>
+        ) : null}
+      </div>
+
+      {canSubmit && match ? (
+        <form
+          className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            const score = parseScores(score1, score2);
+            if (!score) {
+              setError("Enter both scores as whole numbers.");
+              return;
+            }
+            void run("submit", () => submitScore(match.id, score));
+          }}
+        >
+          <TextField id={`s1-${challenge.id}`} label="Team 1 score" value={score1} onChange={setScore1} placeholder="11" />
+          <TextField id={`s2-${challenge.id}`} label="Team 2 score" value={score2} onChange={setScore2} placeholder="7" />
+          <button type="submit" disabled={busy !== null} className={actionButtonClass + " self-end"}>
+            {busy === "submit" ? "Submitting…" : "Submit result"}
+          </button>
+        </form>
+      ) : null}
+
+      {canCorrect && match ? (
+        <form
+          className="mt-4 grid gap-3 rounded-xl bg-amber-50 p-4 sm:grid-cols-[1fr_1fr_auto]"
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            const score = parseScores(corr1, corr2);
+            if (!score) {
+              setError("Enter both corrected scores as whole numbers.");
+              return;
+            }
+            void run("correct", () => correctScore(match.id, score));
+          }}
+        >
+          <TextField id={`c1-${challenge.id}`} label="Correct Team 1 score" value={corr1} onChange={setCorr1} />
+          <TextField id={`c2-${challenge.id}`} label="Correct Team 2 score" value={corr2} onChange={setCorr2} />
+          <button type="submit" disabled={busy !== null} className={actionButtonClass + " self-end"}>
+            {busy === "correct" ? "Correcting…" : "Correct score"}
+          </button>
+          <p className="text-sm text-amber-800 sm:col-span-3">
+            Correction window open until{" "}
+            {match.correction_deadline
+              ? new Date(match.correction_deadline).toLocaleString()
+              : ""}
+            .
+          </p>
+        </form>
+      ) : null}
+
+      {canVoid && showVoid && match ? (
+        <form
+          className="mt-4 grid gap-3 rounded-xl bg-red-50 p-4 sm:grid-cols-[1fr_auto_auto]"
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            void run("void", () => voidMatch(match.id, voidReason.trim()));
+          }}
+        >
+          <TextField id={`v-${challenge.id}`} label="Void reason (required)" value={voidReason} onChange={setVoidReason} placeholder="e.g. wrong players entered" />
+          <button type="submit" disabled={busy !== null || voidReason.trim() === ""} className="min-h-11 self-end rounded-full bg-red-700 px-4 text-sm font-semibold text-white disabled:opacity-50">
+            {busy === "void" ? "Voiding…" : "Confirm void"}
+          </button>
+          <button type="button" disabled={busy !== null} className={secondaryButtonClass + " self-end"} onClick={() => setShowVoid(false)}>
+            Cancel
+          </button>
+        </form>
+      ) : null}
+    </article>
+  );
+}
+
+export function ChallengesView({ user }: { user: PublicUser }) {
+  const [challenges, setChallenges] = useState<Challenge[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [nowMs, setNowMs] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [format, setFormat] = useState<"singles" | "doubles">("doubles");
+  const [selfRef, setSelfRef] = useState(false);
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [creating, setCreating] = useState(false);
+
+  const setField = (key: string) => (value: string) =>
+    setFields((prev) => ({ ...prev, [key]: value }));
+
+  async function load() {
+    try {
+      setChallenges(await listChallenges());
+      setNowMs(Date.now());
+      setError(null);
+    } catch (caught) {
+      setError(errorText(caught, "Could not load your challenges."));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    listChallenges()
+      .then((rows) => {
+        if (!cancelled) {
+          setChallenges(rows);
+          setNowMs(Date.now());
+          setError(null);
+        }
+      })
+      .catch((caught: unknown) => {
+        if (!cancelled) {
+          setError(errorText(caught, "Could not load your challenges."));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function onCreate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    const f = (key: string) => (fields[key] ?? "").trim();
+    let team1StudentIds: string[];
+    let team2StudentIds: string[];
+    if (selfRef) {
+      team1StudentIds = format === "singles" ? [f("selfA")] : [f("selfA"), f("selfB")];
+      team2StudentIds = format === "singles" ? [f("selfB")] : [f("selfC"), f("selfD")];
+    } else if (format === "singles") {
+      team1StudentIds = [user.student_id];
+      team2StudentIds = [f("opp")];
+    } else {
+      team1StudentIds = [user.student_id, f("partner")];
+      team2StudentIds = [f("opp1"), f("opp2")];
+    }
+    const allIds = [...team1StudentIds, ...team2StudentIds, ...(selfRef ? [] : [f("referee")])];
+    if (allIds.some((id) => id === "")) {
+      setError("Fill in every student ID.");
+      return;
+    }
+    setCreating(true);
+    try {
+      await createChallenge({
+        format,
+        team1StudentIds,
+        team2StudentIds,
+        ...(selfRef ? { refereeSelf: true } : { refereeStudentId: f("referee") }),
+      });
+      setFields({});
+      await load();
+    } catch (caught) {
+      setError(errorText(caught, "Could not create the challenge."));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 py-10">
+      <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+        Challenges
+      </h1>
+      <p className="mt-2 text-base text-slate-600">
+        Create a challenge by student ID, wait for everyone to accept, then
+        the referee starts the match and records the result.
+      </p>
+
+      {error ? (
+        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-base text-red-800">
+          {error}
+        </p>
+      ) : null}
+
+      <section className="mt-6 rounded-2xl border border-slate-200 p-5">
+        <h2 className="text-xl font-semibold text-slate-900">New challenge</h2>
+        <form onSubmit={onCreate} className="mt-4 grid gap-4" noValidate>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="challenge-format" className={labelClass}>
+              Format
+            </label>
+            <select
+              id="challenge-format"
+              className={inputClass}
+              value={format}
+              onChange={(e) => setFormat(e.target.value as "singles" | "doubles")}
+            >
+              <option value="singles">Singles (1v1)</option>
+              <option value="doubles">Doubles (2v2)</option>
+            </select>
+          </div>
+
+          {selfRef ? (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField id="selfA" label="Team 1 player 1 ID" value={fields.selfA ?? ""} onChange={setField("selfA")} />
+                {format === "doubles" ? (
+                  <TextField id="selfB" label="Team 1 player 2 ID" value={fields.selfB ?? ""} onChange={setField("selfB")} />
+                ) : null}
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField id={format === "singles" ? "selfB" : "selfC"} label={format === "singles" ? "Team 2 player ID" : "Team 2 player 1 ID"} value={fields[format === "singles" ? "selfB" : "selfC"] ?? ""} onChange={setField(format === "singles" ? "selfB" : "selfC")} />
+                {format === "doubles" ? (
+                  <TextField id="selfD" label="Team 2 player 2 ID" value={fields.selfD ?? ""} onChange={setField("selfD")} />
+                ) : null}
+              </div>
+            </>
+          ) : (
+            <>
+              {format === "doubles" ? (
+                <TextField id="partner" label="Partner student ID (your team)" value={fields.partner ?? ""} onChange={setField("partner")} />
+              ) : null}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField id="opp1" label={format === "singles" ? "Opponent student ID" : "Opponent 1 student ID"} value={fields[format === "singles" ? "opp" : "opp1"] ?? ""} onChange={setField(format === "singles" ? "opp" : "opp1")} />
+                {format === "doubles" ? (
+                  <TextField id="opp2" label="Opponent 2 student ID" value={fields.opp2 ?? ""} onChange={setField("opp2")} />
+                ) : null}
+              </div>
+            </>
+          )}
+
+          <label className="flex min-h-11 items-center gap-3 text-base text-slate-800">
+            <input
+              type="checkbox"
+              className="h-5 w-5"
+              checked={selfRef}
+              onChange={(e) => setSelfRef(e.target.checked)}
+            />
+            I will referee this match
+          </label>
+
+          {!selfRef ? (
+            <TextField id="referee" label="Referee student ID" value={fields.referee ?? ""} onChange={setField("referee")} />
+          ) : null}
+
+          <button type="submit" disabled={creating} className="min-h-12 rounded-full bg-slate-900 px-6 text-base font-semibold text-white disabled:opacity-50">
+            {creating ? "Sending…" : "Send challenge"}
+          </button>
+        </form>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-xl font-semibold text-slate-900">Your challenges</h2>
+        {loading ? (
+          <p className="mt-3 text-base text-slate-500">Loading…</p>
+        ) : challenges.length === 0 ? (
+          <p className="mt-3 text-base text-slate-600">
+            No challenges yet. Create one above — everyone needs to accept
+            before the referee can start.
+          </p>
+        ) : (
+          <div className="mt-4 grid gap-4">
+            {challenges.map((challenge) => (
+              <ChallengeCard
+                key={challenge.id}
+                challenge={challenge}
+                user={user}
+                nowMs={nowMs}
+                onChanged={load}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -203,6 +203,25 @@ Every actual state change writes an `audit_log` row (actor + target
 D1 batch as the mutation; idempotent no-ops write nothing. Unknown
 targets → `404`. There is no demote endpoint in V1.
 
+### Everyday challenges & matches (Epic 3)
+
+Authenticated (cookie) routes; category is always derived server-side:
+
+| Route | Who | What |
+|---|---|---|
+| `POST /api/challenges` | player/referee creator | `{format, team1StudentIds, team2StudentIds, refereeStudentId \| refereeSelf}` — active limit 5 (provisional) |
+| `GET /api/challenges`, `GET /api/challenges/:id` | involved users | list/detail incl. participants, acceptance, match + game |
+| `POST /api/challenges/:id/accept` / `decline` | involved users | last acceptance flips to `accepted`; decline cancels |
+| `POST /api/challenges/:id/start` | referee | only from `accepted`; creates the match |
+| `POST /api/matches/:id/score` | referee | final score to 11 win by 2; applies ratings exactly once (T-205) |
+| `POST /api/matches/:id/score/correction` | referee | within 10 minutes of submit; atomic reversal + reapply |
+| `POST /api/supervisor/matches/:id/void` | supervisor | `{reason}` mandatory; reverses net rating effect + audit |
+| `GET /api/notifications`, `POST /api/notifications/read` | account owner | own notifications; unread filter; mark one/all read |
+
+Unstarted challenges expire after 3 days (enforced lazily on the paths
+above). The Challenges UI (`src/components/Challenges.tsx`) drives all of
+the above; notifications have their own view with an unread badge.
+
 ## Deploy
 
 CI lives in `.github/workflows/ci.yml` (T-003):

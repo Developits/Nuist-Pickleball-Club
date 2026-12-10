@@ -120,3 +120,203 @@ export async function fetchCurrentUser(
   }
   return userFrom(data);
 }
+
+// ---------------------------------------------------------------------------
+// Everyday challenges, matches, notifications (Epic 3)
+// ---------------------------------------------------------------------------
+
+export interface ChallengePlayer {
+  id: number;
+  student_id: string;
+  name: string;
+  gender: string;
+  team: number;
+  accepted: boolean;
+}
+
+export interface ChallengeMatch {
+  id: number;
+  challenge_id: number;
+  category: string;
+  status: string;
+  referee_id: number;
+  correction_deadline: string | null;
+  submitted_at: string | null;
+  voided_at: string | null;
+  void_reason: string | null;
+  game: {
+    team1_score: number;
+    team2_score: number;
+    winner_team: number;
+    correction_count: number;
+  } | null;
+}
+
+export interface Challenge {
+  id: number;
+  format: string;
+  category: string;
+  status: string;
+  created_by: number;
+  referee: { id: number; student_id: string; name: string; gender: string } | null;
+  referee_accepted: boolean;
+  players: ChallengePlayer[];
+  expires_at: string;
+  match_id: number | null;
+  match: ChallengeMatch | null;
+  created_at: string;
+}
+
+export interface NotificationItem {
+  id: number;
+  type: string;
+  data: Record<string, unknown>;
+  read_at: string | null;
+  created_at: string;
+}
+
+async function getJson(path: string, fallback: string): Promise<unknown> {
+  const response = await fetch(path, {
+    method: "GET",
+    credentials: "same-origin",
+  });
+  const data = await parseJson(response);
+  if (!response.ok) {
+    throw new ApiError(response.status, errorMessage(data, fallback));
+  }
+  return data;
+}
+
+async function postJson(
+  path: string,
+  body: unknown,
+  fallback: string,
+): Promise<unknown> {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await parseJson(response);
+  if (!response.ok) {
+    throw new ApiError(response.status, errorMessage(data, fallback));
+  }
+  return data;
+}
+
+export interface CreateChallengeInput {
+  format: "singles" | "doubles";
+  team1StudentIds: string[];
+  team2StudentIds: string[];
+  refereeStudentId?: string;
+  refereeSelf?: boolean;
+}
+
+export async function createChallenge(
+  input: CreateChallengeInput,
+): Promise<Challenge> {
+  const data = await postJson(
+    "/api/challenges",
+    input,
+    "Could not create the challenge. Please try again.",
+  );
+  return (data as { challenge: Challenge }).challenge;
+}
+
+export async function listChallenges(): Promise<Challenge[]> {
+  const data = await getJson(
+    "/api/challenges",
+    "Could not load your challenges.",
+  );
+  return (data as { challenges: Challenge[] }).challenges;
+}
+
+export async function acceptChallenge(id: number): Promise<Challenge> {
+  const data = await postJson(
+    `/api/challenges/${id}/accept`,
+    undefined,
+    "Could not accept the challenge.",
+  );
+  return (data as { challenge: Challenge }).challenge;
+}
+
+export async function declineChallenge(id: number): Promise<Challenge> {
+  const data = await postJson(
+    `/api/challenges/${id}/decline`,
+    undefined,
+    "Could not decline the challenge.",
+  );
+  return (data as { challenge: Challenge }).challenge;
+}
+
+export async function startChallenge(id: number): Promise<Challenge> {
+  const data = await postJson(
+    `/api/challenges/${id}/start`,
+    undefined,
+    "Could not start the match.",
+  );
+  return (data as { challenge: Challenge }).challenge;
+}
+
+export async function submitScore(
+  matchId: number,
+  score: { team1Score: number; team2Score: number },
+): Promise<Challenge> {
+  const data = await postJson(
+    `/api/matches/${matchId}/score`,
+    score,
+    "Could not submit the score.",
+  );
+  return (data as { challenge: Challenge }).challenge;
+}
+
+export async function correctScore(
+  matchId: number,
+  score: { team1Score: number; team2Score: number },
+): Promise<Challenge> {
+  const data = await postJson(
+    `/api/matches/${matchId}/score/correction`,
+    score,
+    "Could not correct the score.",
+  );
+  return (data as { challenge: Challenge }).challenge;
+}
+
+export async function voidMatch(
+  matchId: number,
+  reason: string,
+): Promise<Challenge> {
+  const data = await postJson(
+    `/api/supervisor/matches/${matchId}/void`,
+    { reason },
+    "Could not void the result.",
+  );
+  return (data as { challenge: Challenge }).challenge;
+}
+
+export async function listNotifications(
+  unreadOnly = false,
+): Promise<NotificationItem[]> {
+  const data = await getJson(
+    unreadOnly ? "/api/notifications?unread=1&limit=100" : "/api/notifications",
+    "Could not load notifications.",
+  );
+  return (data as { notifications: NotificationItem[] }).notifications;
+}
+
+export async function markNotificationRead(id: number): Promise<void> {
+  await postJson(
+    "/api/notifications/read",
+    { id },
+    "Could not mark the notification read.",
+  );
+}
+
+export async function markAllNotificationsRead(): Promise<void> {
+  await postJson(
+    "/api/notifications/read",
+    { all: true },
+    "Could not mark notifications read.",
+  );
+}
