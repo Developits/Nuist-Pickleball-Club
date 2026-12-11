@@ -46,6 +46,7 @@ export function EverydayScoring({
   onFinished: () => Promise<void>;
 }) {
   const [scoring, setScoring] = useState<MatchScoringState | null>(null);
+  const [showSwitchModal, setShowSwitchModal] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -156,7 +157,15 @@ export function EverydayScoring({
     setBusy(true);
     setActionError(null);
     try {
-      setScoring(await action());
+      const next = await action();
+      // Remind the referee to physically swap courts the moment the switch
+      // at 6 happens (the system has already swapped sides). Resuming a
+      // game that already switched does not re-show the modal.
+      if (scoring !== null && !scoring.sidesSwitched && next.sidesSwitched) {
+        setShowSwitchModal(true);
+        navigator.vibrate?.(200);
+      }
+      setScoring(next);
     } catch (caught) {
       setActionError(errorText(caught, "Something went wrong. Please try again."));
     } finally {
@@ -231,7 +240,7 @@ export function EverydayScoring({
     return (
       <button
         type="button"
-        disabled={busy || scoring === null || scoring.complete}
+        disabled={busy || showSwitchModal || scoring === null || scoring.complete}
         onClick={() => void runAction(() => postMatchRally(matchId, team))}
         aria-label={`${teamName(team)} won the rally`}
         className={`flex min-h-40 flex-1 flex-col items-center justify-center gap-1 rounded-3xl px-3 py-4 text-center transition disabled:opacity-60 sm:min-h-56 ${
@@ -506,7 +515,7 @@ export function EverydayScoring({
                 </p>
                 <button
                   type="button"
-                  disabled={busy || scoring.rallyCount === 0}
+                  disabled={busy || showSwitchModal || scoring.rallyCount === 0}
                   onClick={() => void runAction(() => postMatchUndo(matchId))}
                   className="min-h-11 w-full rounded-full border border-slate-300 bg-white px-3 text-sm font-semibold disabled:opacity-50"
                 >
@@ -538,6 +547,45 @@ export function EverydayScoring({
           </div>
         )}
       </div>
+
+      {showSwitchModal && scoring?.teamOnLeft ? (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="switch-modal-title"
+        >
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-xl">
+            <div
+              aria-hidden="true"
+              className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-ball font-display text-3xl font-bold text-court-deep"
+            >
+              ⇄
+            </div>
+            <h2
+              id="switch-modal-title"
+              className="font-display mt-4 text-2xl font-bold text-ink"
+            >
+              Switch sides!
+            </h2>
+            <p className="mt-2 text-base text-slate-600">
+              A team reached 6 points — players swap courts now.
+            </p>
+            <p className="mt-3 text-base font-bold text-court">
+              {teamName(scoring.teamOnLeft)} move left ·{" "}
+              {teamName(otherTeam(scoring.teamOnLeft))} move right
+            </p>
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setShowSwitchModal(false)}
+              className="mt-5 min-h-14 w-full rounded-full bg-ball text-base font-bold text-court-deep"
+            >
+              Teams swapped — continue
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
