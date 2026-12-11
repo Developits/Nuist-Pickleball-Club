@@ -78,7 +78,7 @@ export function PlayerProfileView({
         <p className="mt-6 text-base text-slate-500">Loading…</p>
       ) : profile ? (
         <>
-          <h1 className="mt-6 text-3xl font-bold tracking-tight text-slate-900">
+          <h1 className="mt-6 font-display text-3xl font-bold tracking-tight text-ink">
             {profile.player.name}
           </h1>
           <p className="mt-1 text-base text-slate-500">
@@ -86,7 +86,7 @@ export function PlayerProfileView({
             {profile.player.gender === "male" ? "Male" : "Female"}
           </p>
 
-          <h2 className="mt-8 text-xl font-semibold text-slate-900">
+          <h2 className="mt-8 text-xl font-semibold text-ink">
             {profile.currentSeason.label} season
           </h2>
           {profile.categories.length === 0 ? (
@@ -98,12 +98,12 @@ export function PlayerProfileView({
               {profile.categories.map((c) => (
                 <div
                   key={c.category}
-                  className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
+                  className="rounded-2xl border border-slate-200 bg-white p-4"
                 >
-                  <p className="text-base font-semibold text-slate-900">
+                  <p className="text-base font-semibold text-ink">
                     {categoryLabel(c.category)}
                   </p>
-                  <p className="mt-2 text-3xl font-bold text-slate-900">
+                  <p className="mt-2 font-display text-3xl font-bold text-ink">
                     {Math.round(c.rating)}
                   </p>
                   <p className="mt-1 text-sm text-slate-600">
@@ -118,7 +118,7 @@ export function PlayerProfileView({
 
           {profile.archivedSeasons.length > 0 ? (
             <>
-              <h2 className="mt-10 text-xl font-semibold text-slate-900">
+              <h2 className="mt-10 text-xl font-semibold text-ink">
                 Archived seasons
               </h2>
               <div className="mt-3 grid gap-4">
@@ -127,7 +127,7 @@ export function PlayerProfileView({
                     key={archived.season.id ?? archived.season.label}
                     className="rounded-2xl border border-slate-200 p-4"
                   >
-                    <p className="text-base font-semibold text-slate-900">
+                    <p className="text-base font-semibold text-ink">
                       {archived.season.label}
                     </p>
                     {archived.categories.map((c) => (
@@ -143,7 +143,7 @@ export function PlayerProfileView({
             </>
           ) : null}
 
-          <h2 className="mt-10 text-xl font-semibold text-slate-900">
+          <h2 className="mt-10 text-xl font-semibold text-ink">
             Match history
           </h2>
           {profile.matches.length === 0 ? (
@@ -157,7 +157,7 @@ export function PlayerProfileView({
                   key={m.match_id}
                   className="rounded-xl border border-slate-200 px-4 py-3"
                 >
-                  <p className="text-base font-semibold text-slate-900">
+                  <p className="text-base font-semibold text-ink">
                     {categoryLabel(m.category)}{" "}
                     <span className="font-normal text-slate-500">
                       {m.status === "voided"
@@ -183,7 +183,7 @@ export function PlayerProfileView({
             </ul>
           )}
 
-          <h2 className="mt-10 text-xl font-semibold text-slate-900">
+          <h2 className="mt-10 text-xl font-semibold text-ink">
             Tournament trophies
           </h2>
           {profile.trophies.length === 0 ? (
@@ -198,7 +198,7 @@ export function PlayerProfileView({
                   key={`${trophy.tournamentId}-${trophy.category}-${i}`}
                   className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"
                 >
-                  <p className="text-base font-semibold text-slate-900">
+                  <p className="text-base font-semibold text-ink">
                     {trophy.placement === "champion"
                       ? "Champion"
                       : trophy.placement === "runner_up"

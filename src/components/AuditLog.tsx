@@ -57,7 +57,7 @@ export function AuditLogView() {
 
   return (
     <section className="mx-auto w-full max-w-3xl px-4 pb-10">
-      <h2 className="text-xl font-semibold text-slate-900">Audit log</h2>
+      <h2 className="text-xl font-semibold text-ink">Audit log</h2>
       <div className="mt-3 flex max-w-xs flex-col gap-1.5">
         <label htmlFor="audit-action" className="text-sm font-medium text-slate-700">
           Action
@@ -97,7 +97,7 @@ export function AuditLogView() {
               key={entry.id}
               className="rounded-xl border border-slate-200 px-4 py-3 text-base text-slate-700"
             >
-              <strong className="text-slate-900">{entry.action}</strong> by{" "}
+              <strong className="text-ink">{entry.action}</strong> by{" "}
               {entry.actor_student_id} → {entry.target_student_id}
               {entry.reason ? ` · ${entry.reason}` : ""}
               <span className="block text-sm text-slate-500">

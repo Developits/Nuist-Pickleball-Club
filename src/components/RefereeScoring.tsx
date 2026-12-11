@@ -67,7 +67,7 @@ export function RefereeScoring({
   }
 
   return (
-    <div className="mt-3 rounded-xl bg-slate-50 p-4">
+    <div className="mt-3 rounded-xl bg-white p-4">
       <p className="text-sm font-semibold tracking-wide text-slate-500 uppercase">
         Referee controls
       </p>
@@ -94,7 +94,7 @@ export function RefereeScoring({
             type="button"
             disabled={busy}
             onClick={() => void run(() => startFixture(fixture.id, firstServingTeam))}
-            className="min-h-12 rounded-full bg-slate-900 px-5 text-base font-semibold text-white disabled:opacity-50"
+            className="min-h-12 rounded-full bg-court px-5 text-base font-semibold text-white disabled:opacity-50"
           >
             {busy ? "Starting…" : "Start match"}
           </button>
@@ -102,11 +102,11 @@ export function RefereeScoring({
       ) : null}
 
       {state && currentGame ? (
-        <div className="mt-3" aria-live="polite">
-          <p className="text-center text-4xl font-bold text-slate-900">
+        <div className="mt-3 rounded-2xl bg-court-deep px-4 py-5 text-white" aria-live="polite">
+          <p className="text-center font-display text-5xl font-bold tabular-nums">
             {currentGame.scores[0]} – {currentGame.scores[1]}
           </p>
-          <p className="mt-1 text-center text-base text-slate-600">
+          <p className="mt-2 text-center text-base text-ball">
             {state.complete
               ? `Match won by Team ${state.winner}`
               : currentGame.winner !== null
@@ -121,7 +121,7 @@ export function RefereeScoring({
                   type="button"
                   disabled={busy}
                   onClick={() => void run(() => recordRally(fixture.id, 1))}
-                  className="min-h-24 rounded-2xl bg-slate-900 px-4 text-xl font-bold text-white disabled:opacity-50"
+                  className="min-h-24 rounded-2xl bg-court px-4 text-xl font-bold text-white disabled:opacity-50"
                 >
                   Team 1 rally
                   <span className="block text-sm font-medium text-slate-300">
@@ -132,7 +132,7 @@ export function RefereeScoring({
                   type="button"
                   disabled={busy}
                   onClick={() => void run(() => recordRally(fixture.id, 2))}
-                  className="min-h-24 rounded-2xl border-2 border-slate-900 bg-white px-4 text-xl font-bold text-slate-900 disabled:opacity-50"
+                  className="min-h-24 rounded-2xl border-2 border-court bg-white px-4 text-xl font-bold text-ink disabled:opacity-50"
                 >
                   Team 2 rally
                   <span className="block text-sm font-medium text-slate-500">

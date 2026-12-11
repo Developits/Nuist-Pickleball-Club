@@ -1,27 +1,26 @@
 import { useEffect, useState } from "react";
 import {
   fetchCurrentUser,
+  listChallenges,
   listNotifications,
   logoutUser,
   type PublicUser,
 } from "./api.ts";
 import { LoginForm, RegisterForm } from "./components/AuthForms.tsx";
 import { ChallengesView } from "./components/Challenges.tsx";
-import {
-  LeaderboardHighlights,
-  LeaderboardView,
-  RecentResultsHighlights,
-} from "./components/Leaderboard.tsx";
+import { LeaderboardView } from "./components/Leaderboard.tsx";
 import { NotificationsView } from "./components/Notifications.tsx";
 import { AuditLogView } from "./components/AuditLog.tsx";
+import { LogoLockup } from "./components/Logo.tsx";
 import { PlayerHome } from "./components/PlayerHome.tsx";
 import { PlayerProfileView } from "./components/Profile.tsx";
 import { SupervisorTournamentsView } from "./components/SupervisorTournaments.tsx";
 import {
   TournamentDetailView,
-  TournamentsListSection,
   TournamentsView,
 } from "./components/Tournaments.tsx";
+import { PublicHomeView } from "./components/PublicHome.tsx";
+import { NoticesManagerView } from "./components/NoticesManager.tsx";
 
 type View =
   | "home"
@@ -35,95 +34,76 @@ type View =
   | "tournament"
   | "supervisor";
 
-function HomeView({
-  user,
-  onCreateAccount,
-  onSignIn,
-  onViewChallenges,
-  onOpenLeaderboard,
-  onSelectPlayer,
-  onOpenTournament,
-}: {
-  user: PublicUser | null;
-  onCreateAccount: () => void;
-  onSignIn: () => void;
-  onViewChallenges: () => void;
-  onOpenLeaderboard: () => void;
-  onSelectPlayer: (userId: number) => void;
-  onOpenTournament: (id: number) => void;
-}) {
+function NavIcon({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-10">
-      <h1 className="text-4xl font-bold tracking-tight text-slate-900">
-        Play pickleball. Climb the rankings.
-      </h1>
-      <p className="mt-3 max-w-xl text-lg text-slate-600">
-        Record everyday matches with friends, build your season rating in
-        five categories, and follow supervisor-run tournaments with live
-        scores — all for NUIST students.
-      </p>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-6 w-6"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
 
-      {user ? (
-        <div className="mt-6 rounded-2xl bg-emerald-50 px-5 py-4">
-          <p className="text-base text-emerald-900">
-            Signed in as <strong>{user.name}</strong>. Create a challenge,
-            accept invitations, and track results.
-          </p>
-          <button
-            type="button"
-            onClick={onViewChallenges}
-            className="mt-3 min-h-11 shrink-0 whitespace-nowrap rounded-full bg-slate-900 px-5 text-base font-semibold text-white"
-          >
-            View challenges
-          </button>
-        </div>
-      ) : (
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={onCreateAccount}
-            className="min-h-12 flex-1 rounded-full bg-slate-900 px-6 text-base font-semibold text-white"
-          >
-            Create account
-          </button>
-          <button
-            type="button"
-            onClick={onSignIn}
-            className="min-h-12 flex-1 rounded-full border border-slate-300 px-6 text-base font-semibold text-slate-900"
-          >
-            Sign in
-          </button>
-        </div>
-      )}
+function HomeIcon() {
+  return (
+    <NavIcon>
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9.5V21h14V9.5" />
+      <path d="M9 21v-6h6v6" />
+    </NavIcon>
+  );
+}
 
-      <div className="mt-10 grid gap-4">
-        <TournamentsListSection onOpen={onOpenTournament} />
-        <LeaderboardHighlights
-          onOpen={onOpenLeaderboard}
-          onSelectPlayer={onSelectPlayer}
-        />
-        <RecentResultsHighlights />
-      </div>
+function TrophyIcon() {
+  return (
+    <NavIcon>
+      <path d="M8 21h8M12 17v4" />
+      <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+      <path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1" />
+    </NavIcon>
+  );
+}
 
-      <section className="mt-10">
-        <h2 className="text-xl font-semibold text-slate-900">How it works</h2>
-        <ol className="mt-3 grid gap-3 text-base text-slate-600 sm:grid-cols-3">
-          <li className="rounded-2xl border border-slate-200 p-4">
-            <strong className="block text-slate-900">1. Create a challenge</strong>
-            Pick singles or doubles, your partner and opponents, and a
-            referee.
-          </li>
-          <li className="rounded-2xl border border-slate-200 p-4">
-            <strong className="block text-slate-900">2. Everyone accepts</strong>
-            Players and the referee accept before the match can start.
-          </li>
-          <li className="rounded-2xl border border-slate-200 p-4">
-            <strong className="block text-slate-900">3. Referee records it</strong>
-            The referee enters the result and season ratings update.
-          </li>
-        </ol>
-      </section>
-    </div>
+function ChartIcon() {
+  return (
+    <NavIcon>
+      <path d="M5 20v-8M12 20V5M19 20v-5" />
+    </NavIcon>
+  );
+}
+
+function TargetIcon() {
+  return (
+    <NavIcon>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="4.5" />
+      <circle cx="12" cy="12" r="0.5" fill="currentColor" />
+    </NavIcon>
+  );
+}
+
+function UserIcon() {
+  return (
+    <NavIcon>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6" />
+    </NavIcon>
+  );
+}
+
+function BellIcon() {
+  return (
+    <NavIcon>
+      <path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15L6 16Z" />
+      <path d="M10 21a2 2 0 0 0 4 0" />
+    </NavIcon>
   );
 }
 
@@ -134,6 +114,7 @@ export default function App() {
   const [prefillStudentId, setPrefillStudentId] = useState("");
   const [loginNotice, setLoginNotice] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [pendingCount, setPendingCount] = useState(0);
   const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
   const [selectedTournamentId, setSelectedTournamentId] = useState<number | null>(
     null,
@@ -159,25 +140,51 @@ export default function App() {
   async function refreshUnreadCount() {
     if (!user) {
       setUnreadCount(0);
+      setPendingCount(0);
       return;
     }
-    try {
-      const unread = await listNotifications(true);
-      setUnreadCount(unread.length);
-    } catch {
-      setUnreadCount(0);
+    const [unreadResult, challengesResult] = await Promise.allSettled([
+      listNotifications(true),
+      listChallenges(),
+    ]);
+    if (unreadResult.status === "fulfilled") {
+      setUnreadCount(unreadResult.value.length);
+    }
+    if (challengesResult.status === "fulfilled") {
+      setPendingCount(
+        challengesResult.value.filter((c) => {
+          if (c.status !== "pending") return false;
+          const me = c.players.find((p) => p.id === user.id);
+          return (
+            (me !== undefined && !me.accepted) ||
+            (c.referee?.id === user.id && !c.referee_accepted)
+          );
+        }).length,
+      );
     }
   }
 
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    listNotifications(true)
-      .then((unread) => {
-        if (!cancelled) setUnreadCount(unread.length);
-      })
-      .catch(() => {
-        if (!cancelled) setUnreadCount(0);
+    Promise.allSettled([listNotifications(true), listChallenges()])
+      .then(([unreadResult, challengesResult]) => {
+        if (cancelled) return;
+        if (unreadResult.status === "fulfilled") {
+          setUnreadCount(unreadResult.value.length);
+        }
+        if (challengesResult.status === "fulfilled") {
+          setPendingCount(
+            challengesResult.value.filter((c) => {
+              if (c.status !== "pending") return false;
+              const me = c.players.find((p) => p.id === user.id);
+              return (
+                (me !== undefined && !me.accepted) ||
+                (c.referee?.id === user.id && !c.referee_accepted)
+              );
+            }).length,
+          );
+        }
       });
     return () => {
       cancelled = true;
@@ -220,105 +227,127 @@ export default function App() {
     setView("tournament");
   }
 
+  const navClass = (active: boolean) =>
+    `min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-sm font-semibold ${active ? "bg-white/15 text-ball" : "text-white hover:bg-white/10"}`;
+
+  const bottomTabs = user
+    ? [
+        { label: "Home", icon: <HomeIcon />, active: view === "home", onClick: goHome, badge: 0 },
+        { label: "Challenges", icon: <TargetIcon />, active: view === "challenges", onClick: () => setView("challenges"), badge: pendingCount },
+        { label: "Tournaments", icon: <TrophyIcon />, active: view === "tournaments" || view === "tournament", onClick: () => setView("tournaments"), badge: 0 },
+        { label: "Leaderboard", icon: <ChartIcon />, active: view === "leaderboard", onClick: () => setView("leaderboard"), badge: 0 },
+        {
+          label: "Profile",
+          icon: <UserIcon />,
+          active: view === "profile",
+          onClick: () => {
+            if (user.id !== undefined) openPlayer(user.id);
+          },
+          badge: 0,
+        },
+      ]
+    : [];
+
   return (
-    <div className="min-h-dvh bg-white text-slate-900">
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex min-h-16 w-full max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 sm:flex-nowrap sm:py-0">
+    <div className={`min-h-dvh bg-paper text-ink ${user ? "pb-[72px] sm:pb-0" : ""}`}>
+      <header className="sticky top-0 z-40 bg-court-deep text-white shadow-md">
+        <div className="mx-auto flex min-h-16 w-full max-w-5xl items-center justify-between gap-3 px-4">
           <button
             type="button"
             onClick={goHome}
-            className="min-h-11 shrink-0 whitespace-nowrap text-left text-sm font-bold tracking-tight sm:text-base"
+            aria-label="NUIST Pickleball Club home"
+            className="min-h-11 shrink-0 text-left"
           >
-            NUIST Pickleball Club
+            <LogoLockup />
           </button>
 
           {!sessionChecked ? (
-            <span className="text-sm text-slate-500" aria-label="Checking session">
+            <span className="text-sm text-white/70" aria-label="Checking session">
               …
             </span>
           ) : user ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setView("tournaments")}
-                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-slate-700"
-              >
-                Tournaments
-              </button>
-              {user.role === "supervisor" ? (
+            <>
+              <nav aria-label="Primary" className="hidden items-center gap-1 sm:flex">
                 <button
                   type="button"
-                  onClick={() => setView("supervisor")}
-                  className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-slate-700"
+                  onClick={() => setView("tournaments")}
+                  aria-current={view === "tournaments" || view === "tournament" ? "page" : undefined}
+                  className={navClass(view === "tournaments" || view === "tournament")}
                 >
-                  Supervisor
+                  Tournaments
                 </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => setView("leaderboard")}
-                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-slate-700"
-              >
-                Leaderboard
-              </button>
-              <button
-                type="button"
-                onClick={() => setView("challenges")}
-                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-slate-700"
-              >
-                Challenges
-              </button>
-              <button
-                type="button"
-                onClick={() => setView("notifications")}
-                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-slate-700"
-                aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
-              >
-                Notifications{unreadCount > 0 ? ` (${unreadCount})` : ""}
-              </button>
-              <span className="hidden max-w-32 truncate text-sm font-medium text-slate-700 lg:block">
-                {user.name}
-              </span>
-              <button
-                type="button"
-                onClick={onLogout}
-                className="min-h-11 shrink-0 whitespace-nowrap rounded-full border border-slate-300 px-4 text-sm font-semibold"
-              >
-                Sign out
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => setView("leaderboard")}
+                  aria-current={view === "leaderboard" ? "page" : undefined}
+                  className={navClass(view === "leaderboard")}
+                >
+                  Leaderboard
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView("challenges")}
+                  aria-current={view === "challenges" ? "page" : undefined}
+                  className={navClass(view === "challenges")}
+                >
+                  Challenges
+                </button>
+                {user.role === "supervisor" ? (
+                  <button
+                    type="button"
+                    onClick={() => setView("supervisor")}
+                    aria-current={view === "supervisor" ? "page" : undefined}
+                    className={navClass(view === "supervisor")}
+                  >
+                    Supervisor
+                  </button>
+                ) : null}
+              </nav>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setView("notifications")}
+                  aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
+                  className="relative flex min-h-11 min-w-11 items-center justify-center rounded-full text-white hover:bg-white/10"
+                >
+                  <BellIcon />
+                  {unreadCount > 0 ? (
+                    <span className="absolute top-0.5 right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-ball px-1 text-xs font-bold text-court-deep">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                  ) : null}
+                </button>
+                <span className="hidden max-w-32 truncate text-sm font-medium text-white/85 lg:block">
+                  {user.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="min-h-11 shrink-0 whitespace-nowrap rounded-full border border-white/40 px-4 text-sm font-semibold text-white"
+                >
+                  Sign out
+                </button>
+              </div>
+            </>
           ) : (
-            <nav aria-label="Account" className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setView("tournaments")}
-                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-slate-700"
-              >
-                Tournaments
-              </button>
-              <button
-                type="button"
-                onClick={() => setView("leaderboard")}
-                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-slate-700"
-              >
-                Leaderboard
-              </button>
+            <nav aria-label="Account" className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setLoginNotice(null);
                   setView("login");
                 }}
-                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-slate-700"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-white"
               >
                 Sign in
               </button>
               <button
                 type="button"
                 onClick={() => setView("register")}
-                className="min-h-11 shrink-0 whitespace-nowrap rounded-full bg-slate-900 px-4 text-sm font-semibold text-white"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full bg-ball px-4 text-sm font-bold text-court-deep"
               >
-                Create account
+                <span className="sm:hidden">Join</span>
+                <span className="hidden sm:inline">Create account</span>
               </button>
             </nav>
           )}
@@ -333,23 +362,18 @@ export default function App() {
               onViewChallenges={() => setView("challenges")}
             />
           ) : (
-            <HomeView
-              user={null}
+            <PublicHomeView
               onCreateAccount={() => setView("register")}
               onSignIn={() => {
                 setLoginNotice(null);
                 setView("login");
               }}
-              onViewChallenges={() => setView("challenges")}
-              onOpenLeaderboard={() => setView("leaderboard")}
-              onSelectPlayer={openPlayer}
-              onOpenTournament={openTournament}
             />
           ))}
-        {view === "leaderboard" && (
+        {view === "leaderboard" && user && (
           <LeaderboardView onSelectPlayer={openPlayer} />
         )}
-        {view === "profile" && selectedPlayerId !== null && (
+        {view === "profile" && user && selectedPlayerId !== null && (
           <PlayerProfileView
             userId={selectedPlayerId}
             onBack={() => setView("leaderboard")}
@@ -375,10 +399,10 @@ export default function App() {
             }}
           />
         )}
-        {view === "tournaments" && (
+        {view === "tournaments" && user && (
           <TournamentsView onOpen={openTournament} />
         )}
-        {view === "tournament" && selectedTournamentId !== null && (
+        {view === "tournament" && user && selectedTournamentId !== null && (
           <TournamentDetailView
             tournamentId={selectedTournamentId}
             user={user}
@@ -388,16 +412,84 @@ export default function App() {
         {view === "supervisor" && user?.role === "supervisor" && (
           <>
             <SupervisorTournamentsView onOpenTournament={openTournament} />
+            <NoticesManagerView />
             <AuditLogView />
           </>
         )}
       </main>
 
-      <footer className="border-t border-slate-200 py-6">
-        <p className="px-4 text-center text-sm text-slate-500">
-          NUIST Pickleball Club · Everyday matches, season rankings, and
-          tournaments for NUIST students
-        </p>
+      {user ? (
+        <nav
+          aria-label="Mobile"
+          className="fixed inset-x-0 bottom-0 z-40 bg-court-deep text-white shadow-[0_-2px_12px_rgba(0,0,0,0.25)] sm:hidden"
+          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        >
+          <div className="mx-auto grid max-w-lg grid-cols-5">
+            {bottomTabs.map((tab) => (
+              <button
+                key={tab.label}
+                type="button"
+                onClick={tab.onClick}
+                aria-current={tab.active ? "page" : undefined}
+                className={`relative flex min-h-[60px] flex-col items-center justify-center gap-0.5 px-1 py-2 ${tab.active ? "text-ball" : "text-white/70"}`}
+              >
+                <span className="relative">
+                  {tab.icon}
+                  {tab.badge > 0 ? (
+                    <span className="absolute -top-1.5 -right-3 flex h-5 min-w-5 items-center justify-center rounded-full bg-ball px-1 text-[11px] font-bold text-court-deep">
+                      {tab.badge > 99 ? "99+" : tab.badge}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="text-[11px] leading-none font-semibold whitespace-nowrap">
+                  {tab.label}
+                </span>
+              </button>
+            ))}
+          </div>
+        </nav>
+      ) : null}
+
+      <footer className="bg-court-deep text-white">
+        <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-4 px-4 py-10 text-center">
+          <LogoLockup />
+          <p className="max-w-md text-sm text-white/75">
+            Everyday matches, season rankings, and tournaments for NUIST
+            students.
+          </p>
+          {user ? (
+            <nav aria-label="Footer" className="flex flex-wrap justify-center gap-2">
+              <button type="button" onClick={() => setView("tournaments")} className="min-h-11 rounded-full px-4 text-sm font-semibold text-white hover:bg-white/10">
+                Tournaments
+              </button>
+              <button type="button" onClick={() => setView("leaderboard")} className="min-h-11 rounded-full px-4 text-sm font-semibold text-white hover:bg-white/10">
+                Leaderboard
+              </button>
+              <button type="button" onClick={() => setView("challenges")} className="min-h-11 rounded-full px-4 text-sm font-semibold text-white hover:bg-white/10">
+                Challenges
+              </button>
+            </nav>
+          ) : (
+            <nav aria-label="Footer" className="flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginNotice(null);
+                  setView("login");
+                }}
+                className="min-h-11 rounded-full px-4 text-sm font-semibold text-white hover:bg-white/10"
+              >
+                Sign in
+              </button>
+              <button type="button" onClick={() => setView("register")} className="min-h-11 rounded-full bg-ball px-4 text-sm font-bold text-court-deep">
+                Create account
+              </button>
+            </nav>
+          )}
+          <p className="text-sm text-white/50">
+            NUIST Pickleball Club · Fall &amp; Spring seasons
+          </p>
+        </div>
       </footer>
     </div>
   );

@@ -118,7 +118,7 @@ export function PlayerHome({
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
-      <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+      <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
         Welcome, {user.name}
       </h1>
 
@@ -133,7 +133,7 @@ export function PlayerHome({
       ) : (
         <>
           <section className="mt-8">
-            <h2 className="text-xl font-semibold text-slate-900">
+            <h2 className="text-xl font-semibold text-ink">
               Needs your acceptance
             </h2>
             {needsAcceptance.length === 0 ? (
@@ -147,7 +147,7 @@ export function PlayerHome({
                     key={c.id}
                     className="rounded-2xl border border-amber-200 bg-amber-50 p-4"
                   >
-                    <p className="text-base font-semibold text-slate-900">
+                    <p className="text-base font-semibold text-ink">
                       {categoryLabel(c.category)} — {teamNames(c, 1)} vs{" "}
                       {teamNames(c, 2)}
                     </p>
@@ -160,7 +160,7 @@ export function PlayerHome({
                         type="button"
                         disabled={busyId === c.id}
                         onClick={() => void act(c.id, acceptChallenge)}
-                        className="min-h-11 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+                        className="min-h-11 rounded-full bg-court px-4 text-sm font-semibold text-white disabled:opacity-50"
                       >
                         {busyId === c.id ? "Working…" : "Accept"}
                       </button>
@@ -180,7 +180,7 @@ export function PlayerHome({
           </section>
 
           <section className="mt-10">
-            <h2 className="text-xl font-semibold text-slate-900">
+            <h2 className="text-xl font-semibold text-ink">
               Up next & live
             </h2>
             {upNext.length === 0 ? (
@@ -195,11 +195,16 @@ export function PlayerHome({
                     className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 p-4"
                   >
                     <div>
-                      <p className="text-base font-semibold text-slate-900">
+                      <p className="text-base font-semibold text-ink">
                         {categoryLabel(c.category)} — {teamNames(c, 1)} vs{" "}
                         {teamNames(c, 2)}
                       </p>
-                      <p className="mt-1 text-sm text-slate-600">
+                      <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                        {c.status === "started" ? (
+                          <span className="animate-pulse rounded-full bg-ball px-2.5 py-0.5 text-xs font-bold tracking-wide text-court-deep uppercase">
+                            Live
+                          </span>
+                        ) : null}
                         {c.status === "started"
                           ? "Live now"
                           : "Ready to start"}
@@ -222,14 +227,14 @@ export function PlayerHome({
             <button
               type="button"
               onClick={onViewChallenges}
-              className="mt-4 min-h-11 rounded-full bg-slate-900 px-5 text-sm font-semibold text-white"
+              className="mt-4 min-h-11 rounded-full bg-court px-5 text-sm font-semibold text-white"
             >
               View all challenges
             </button>
           </section>
 
           <section className="mt-10">
-            <h2 className="text-xl font-semibold text-slate-900">
+            <h2 className="text-xl font-semibold text-ink">
               Your rankings
               {profile ? ` — ${profile.currentSeason.label}` : ""}
             </h2>
@@ -243,12 +248,12 @@ export function PlayerHome({
                 {profile.categories.map((c) => (
                   <div
                     key={c.category}
-                    className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
+                    className="rounded-2xl border border-slate-200 bg-white p-4"
                   >
-                    <p className="text-base font-semibold text-slate-900">
+                    <p className="text-base font-semibold text-ink">
                       {categoryLabel(c.category)}
                     </p>
-                    <p className="mt-2 text-3xl font-bold text-slate-900">
+                    <p className="mt-2 font-display text-3xl font-bold text-ink tabular-nums">
                       {Math.round(c.rating)}
                     </p>
                     <p className="mt-1 text-sm text-slate-600">
@@ -263,7 +268,7 @@ export function PlayerHome({
           </section>
 
           <section className="mt-10">
-            <h2 className="text-xl font-semibold text-slate-900">
+            <h2 className="text-xl font-semibold text-ink">
               Recent results
             </h2>
             {!profile || profile.matches.length === 0 ? (
@@ -277,7 +282,7 @@ export function PlayerHome({
                     key={m.match_id}
                     className="rounded-xl border border-slate-200 px-4 py-3"
                   >
-                    <p className="text-base font-semibold text-slate-900">
+                    <p className="text-base font-semibold text-ink">
                       {categoryLabel(m.category)}{" "}
                       <span className="font-normal text-slate-500">
                         {m.status === "voided"
