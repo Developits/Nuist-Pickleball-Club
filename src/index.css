@@ -12,6 +12,10 @@
 }
 
 @layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     overflow-x: clip;
   }

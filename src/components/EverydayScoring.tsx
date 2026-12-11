@@ -260,20 +260,22 @@ export function EverydayScoring({
         <span className="text-sm">
           {players.map((p) => p.name).join(" + ")}
         </span>
-        {serving && scoring ? (
-          <span className="mt-1 rounded-full bg-ball px-3 py-1 text-sm font-bold text-court-deep">
-            ● SERVING · {playerName(scoring.servingPlayerId ?? -1)}
-            {players.length > 1 ? ` · Server ${scoring.serverNumber}` : ""}
-          </span>
-        ) : scoring?.complete ? (
-          scoring.winnerTeam === team ? (
-            <span className="mt-1 rounded-full bg-ball px-3 py-1 text-sm font-bold text-court-deep">
-              WINNER
+        <span className="mt-1 flex h-8 items-center justify-center">
+          {serving && scoring ? (
+            <span className="rounded-full bg-ball px-3 py-1 text-sm font-bold text-court-deep">
+              ● SERVING · {playerName(scoring.servingPlayerId ?? -1)}
+              {players.length > 1 ? ` · Server ${scoring.serverNumber}` : ""}
             </span>
-          ) : null
-        ) : (
-          <span className="mt-1 text-sm font-medium opacity-60">Receiving</span>
-        )}
+          ) : scoring?.complete ? (
+            scoring.winnerTeam === team ? (
+              <span className="rounded-full bg-ball px-3 py-1 text-sm font-bold text-court-deep">
+                WINNER
+              </span>
+            ) : null
+          ) : (
+            <span className="text-sm font-medium opacity-60">Receiving</span>
+          )}
+        </span>
       </button>
     );
   }
