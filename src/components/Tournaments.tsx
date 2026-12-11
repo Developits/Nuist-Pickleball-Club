@@ -30,6 +30,16 @@ function statusText(status: string): string {
   return status.replaceAll("_", " ");
 }
 
+const STATUS_STYLES: Record<string, string> = {
+  registration_open: "bg-ball text-court-deep",
+  published: "bg-blue-100 text-blue-900",
+  live: "bg-ball text-court-deep font-bold",
+  completed: "bg-emerald-100 text-emerald-900",
+  closed: "bg-amber-100 text-amber-900",
+  draft: "bg-slate-100 text-slate-600",
+  voided: "bg-red-100 text-red-900",
+};
+
 function TournamentCards({
   items,
   onOpen,
@@ -53,10 +63,12 @@ function TournamentCards({
           className="rounded-2xl border border-slate-200 bg-white p-4"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-lg font-semibold text-slate-900">
+            <h3 className="text-lg font-semibold text-ink">
               {item.tournament.title}
             </h3>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium capitalize text-slate-700">
+            <span
+              className={`rounded-full px-3 py-1 text-sm font-semibold capitalize ${STATUS_STYLES[item.tournament.status] ?? "bg-slate-100 text-slate-700"}`}
+            >
               {statusText(item.tournament.status)}
             </span>
           </div>
@@ -107,9 +119,9 @@ export function TournamentsListSection({
   return (
     <section
       id="tournaments"
-      className="scroll-mt-24 rounded-2xl border border-slate-200 bg-slate-50 p-5"
+      className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5"
     >
-      <h2 className="text-xl font-semibold text-slate-900">Tournaments</h2>
+      <h2 className="text-xl font-semibold text-ink">Tournaments</h2>
       <TournamentCards items={items} onOpen={onOpen} />
     </section>
   );
@@ -148,7 +160,7 @@ export function TournamentsView({
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
-      <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+      <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
         Tournaments
       </h1>
       <p className="mt-2 text-base text-slate-600">
@@ -332,7 +344,7 @@ export function TournamentDetailView({
         <p className="mt-6 text-base text-slate-500">Loading…</p>
       ) : detail ? (
         <>
-          <h1 className="mt-6 text-3xl font-bold tracking-tight text-slate-900">
+          <h1 className="mt-6 font-display text-3xl font-bold tracking-tight text-ink">
             {detail.tournament.title}
           </h1>
           <p className="mt-1 text-base text-slate-600">
@@ -341,19 +353,19 @@ export function TournamentDetailView({
             Status: {statusText(detail.tournament.status)}
           </p>
           {detail.tournament.announcement ? (
-            <p className="mt-4 whitespace-pre-line rounded-2xl bg-slate-50 p-4 text-base text-slate-700">
+            <p className="mt-4 whitespace-pre-line rounded-2xl bg-white p-4 text-base text-slate-700">
               {detail.tournament.announcement}
             </p>
           ) : null}
 
-          <h2 className="mt-8 text-xl font-semibold text-slate-900">Categories</h2>
+          <h2 className="mt-8 text-xl font-semibold text-ink">Categories</h2>
           <div className="mt-3 grid gap-3">
             {detail.categories.map((c) => (
               <div
                 key={c.category}
                 className="rounded-2xl border border-slate-200 p-4"
               >
-                <p className="text-base font-semibold text-slate-900">
+                <p className="text-base font-semibold text-ink">
                   {categoryLabel(c.category)}
                 </p>
                 <p className="mt-1 text-sm text-slate-600">
@@ -371,7 +383,7 @@ export function TournamentDetailView({
 
           {user && openCategories.length > 0 ? (
             <section className="mt-8 rounded-2xl border border-slate-200 p-5">
-              <h2 className="text-xl font-semibold text-slate-900">Register</h2>
+              <h2 className="text-xl font-semibold text-ink">Register</h2>
               {notice ? (
                 <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-4 py-3 text-base text-emerald-800">
                   {notice}
@@ -422,7 +434,7 @@ export function TournamentDetailView({
                 <button
                   type="submit"
                   disabled={regBusy}
-                  className="min-h-12 rounded-full bg-slate-900 px-6 text-base font-semibold text-white disabled:opacity-50"
+                  className="min-h-12 rounded-full bg-court px-6 text-base font-semibold text-white disabled:opacity-50"
                 >
                   {regBusy ? "Registering…" : "Register"}
                 </button>
@@ -432,7 +444,7 @@ export function TournamentDetailView({
 
           {user && detail.myEntries.length > 0 ? (
             <section className="mt-8">
-              <h2 className="text-xl font-semibold text-slate-900">Your entries</h2>
+              <h2 className="text-xl font-semibold text-ink">Your entries</h2>
               <div className="mt-3 grid gap-3">
                 {detail.myEntries.map((entry) => (
                   <div
@@ -440,7 +452,7 @@ export function TournamentDetailView({
                     className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 p-4"
                   >
                     <div>
-                      <p className="text-base font-semibold text-slate-900">
+                      <p className="text-base font-semibold text-ink">
                         {categoryLabel(entry.category)}
                       </p>
                       <p className="mt-1 text-sm text-slate-600">
@@ -471,7 +483,7 @@ export function TournamentDetailView({
 
           {detail.fixtures.length > 0 ? (
             <section className="mt-8">
-              <h2 className="text-xl font-semibold text-slate-900">
+              <h2 className="text-xl font-semibold text-ink">
                 Bracket & fixtures
               </h2>
               <div className="mt-3 grid gap-2">
@@ -488,7 +500,7 @@ export function TournamentDetailView({
                       key={fixture.id}
                       className="rounded-xl border border-slate-200 px-4 py-3"
                     >
-                      <p className="text-base font-semibold text-slate-900">
+                      <p className="text-base font-semibold text-ink">
                         {fixture.round_label} · {categoryLabel(fixture.category)}
                         {fixture.is_third_place ? " (3rd place)" : ""}
                       </p>

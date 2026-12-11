@@ -1,6 +1,6 @@
 # DESIGN — UI/UX Redesign Proposal
 
-**Status:** Decisions made by owner Q&A on 2026-12-11 (§9). Ready for implementation planning (§8 phases); no redesign code yet.
+**Status:** Implemented 2026-12-11 on branch `feat/epic10-ui-redesign` (Epic 10, TASKS.md T-1001–T-1005): PRD gating amendment, notices/search/teaser backends, brand tokens + logo, bottom-tab shell, public home, logged-in restyle, and QA screenshots (`docs/design/redesign/`). Local Lighthouse after redesign: Accessibility 100, SEO 100, Best Practices 96 (sole deduction is the pre-existing guest `/api/me` 401 console probe, unchanged by the redesign). Remaining owner inputs: real court facts/photos for the About/Gallery placeholders.
 **Evidence:** Playwright MCP Pixel 5 audit screenshots (local dev server, `docs/design/audit/`), the owner's Honor 90 Pro screen recording (T-902), and the production Lighthouse audit (Accessibility 100, Best Practices 100, SEO 100).
 
 Screenshots referenced below: [`player-home-top.png`](docs/design/audit/player-home-top.png) · [`player-home-bottom.png`](docs/design/audit/player-home-bottom.png) · [`challenges.png`](docs/design/audit/challenges.png) · [`tournaments.png`](docs/design/audit/tournaments.png) · [`leaderboard.png`](docs/design/audit/leaderboard.png)

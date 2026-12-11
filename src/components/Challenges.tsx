@@ -9,18 +9,41 @@ import {
   startChallenge,
   submitScore,
   voidMatch,
+  searchPlayers,
   type Challenge,
   type PublicUser,
+  type SearchedPlayer,
 } from "../api.ts";
 import { CATEGORY_LABELS, isCategory } from "../lib/category.ts";
 
 const inputClass =
-  "w-full min-h-11 rounded-lg border border-slate-300 px-3 text-base text-slate-900 placeholder:text-slate-500 focus:border-slate-900 focus:outline-none";
+  "w-full min-h-11 rounded-lg border border-slate-300 px-3 text-base text-ink placeholder:text-slate-500 focus:border-court focus:outline-none";
 const labelClass = "block text-sm font-medium text-slate-700";
 const actionButtonClass =
-  "min-h-11 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50";
+  "min-h-11 rounded-full bg-court px-4 text-sm font-semibold text-white disabled:opacity-50";
 const secondaryButtonClass =
   "min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold text-slate-800 disabled:opacity-50";
+
+
+const STATUS_STYLES: Record<string, string> = {
+  pending: "bg-amber-100 text-amber-900",
+  accepted: "bg-blue-100 text-blue-900",
+  started: "bg-ball text-court-deep",
+  completed: "bg-emerald-100 text-emerald-900",
+  declined: "bg-slate-100 text-slate-600",
+  expired: "bg-slate-100 text-slate-600",
+  voided: "bg-red-100 text-red-900",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: "Pending",
+  accepted: "Accepted",
+  started: "Started",
+  completed: "Completed",
+  declined: "Declined",
+  expired: "Expired",
+  voided: "Voided",
+};
 
 function errorText(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
@@ -57,6 +80,87 @@ function TextField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
+    </div>
+  );
+}
+
+
+function PlayerIdField({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [suggestions, setSuggestions] = useState<SearchedPlayer[]>([]);
+  const [selectedName, setSelectedName] = useState<string | null>(null);
+
+  useEffect(() => {
+    const query = value.trim();
+    if (query.length < 2 || /^\d{12}$/.test(query)) {
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      searchPlayers(query)
+        .then((players) => {
+          if (!cancelled) setSuggestions(players);
+        })
+        .catch(() => {
+          if (!cancelled) setSuggestions([]);
+        });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [value]);
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className={labelClass}>
+        {label}
+      </label>
+      <input
+        id={id}
+        className={inputClass}
+        autoComplete="off"
+        placeholder="Name or student ID"
+        value={value}
+        onChange={(e) => {
+          setSelectedName(null);
+          onChange(e.target.value);
+        }}
+      />
+      {selectedName ? (
+        <p className="text-sm font-medium text-emerald-700">✓ {selectedName}</p>
+      ) : null}
+      {suggestions.length > 0 &&
+      value.trim().length >= 2 &&
+      !/^\d{12}$/.test(value.trim()) ? (
+        <ul className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+          {suggestions.map((player) => (
+            <li key={player.id}>
+              <button
+                type="button"
+                className="min-h-11 w-full px-3 py-2 text-left text-base text-ink hover:bg-paper"
+                onClick={() => {
+                  setSelectedName(player.name);
+                  setSuggestions([]);
+                  onChange(player.student_id);
+                }}
+              >
+                {player.name}{" "}
+                <span className="text-slate-500">({player.student_id})</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }
@@ -120,7 +224,7 @@ function ChallengeCard({
   }
 
   const teamLine = (team: number) => (
-    <div>
+    <div className="rounded-xl bg-paper p-3">
       <p className="text-sm font-semibold text-slate-500">Team {team}</p>
       {challenge.players
         .filter((p) => p.team === team)
@@ -139,11 +243,13 @@ function ChallengeCard({
   return (
     <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-lg font-semibold text-slate-900">
+        <h3 className="text-lg font-semibold text-ink">
           {categoryLabel(challenge.category)}
         </h3>
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700">
-          {challenge.status}
+        <span
+          className={`rounded-full px-3 py-1 text-sm font-bold ${STATUS_STYLES[challenge.status] ?? "bg-slate-100 text-slate-700"}`}
+        >
+          {STATUS_LABELS[challenge.status] ?? challenge.status}
         </span>
       </div>
       <p className="mt-1 text-sm text-slate-500">
@@ -158,7 +264,7 @@ function ChallengeCard({
       </div>
 
       {match?.game ? (
-        <p className="mt-4 rounded-lg bg-slate-50 px-4 py-3 text-base text-slate-800">
+        <p className="mt-4 rounded-lg bg-white px-4 py-3 text-base text-slate-800">
           Final score: <strong>{match.game.team1_score} – {match.game.team2_score}</strong>{" "}
           (Team {match.game.winner_team} won)
           {match.status === "voided" ? (
@@ -374,12 +480,12 @@ export function ChallengesView({ user }: { user: PublicUser }) {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
-      <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+      <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
         Challenges
       </h1>
       <p className="mt-2 text-base text-slate-600">
-        Create a challenge by student ID, wait for everyone to accept, then
-        the referee starts the match and records the result.
+        Search players by name or student ID, wait for everyone to accept,
+        then the referee starts the match and records the result.
       </p>
 
       {error ? (
@@ -389,7 +495,7 @@ export function ChallengesView({ user }: { user: PublicUser }) {
       ) : null}
 
       <section className="mt-6 rounded-2xl border border-slate-200 p-5">
-        <h2 className="text-xl font-semibold text-slate-900">New challenge</h2>
+        <h2 className="text-xl font-semibold text-ink">New challenge</h2>
         <form onSubmit={onCreate} className="mt-4 grid gap-4" noValidate>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="challenge-format" className={labelClass}>
@@ -409,27 +515,27 @@ export function ChallengesView({ user }: { user: PublicUser }) {
           {selfRef ? (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
-                <TextField id="selfA" label="Team 1 player 1 ID" value={fields.selfA ?? ""} onChange={setField("selfA")} />
+                <PlayerIdField id="selfA" label="Team 1 player 1 ID" value={fields.selfA ?? ""} onChange={setField("selfA")} />
                 {format === "doubles" ? (
-                  <TextField id="selfB" label="Team 1 player 2 ID" value={fields.selfB ?? ""} onChange={setField("selfB")} />
+                  <PlayerIdField id="selfB" label="Player 2 ID" value={fields.selfB ?? ""} onChange={setField("selfB")} />
                 ) : null}
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <TextField id={format === "singles" ? "selfB" : "selfC"} label={format === "singles" ? "Team 2 player ID" : "Team 2 player 1 ID"} value={fields[format === "singles" ? "selfB" : "selfC"] ?? ""} onChange={setField(format === "singles" ? "selfB" : "selfC")} />
+                <PlayerIdField id={format === "singles" ? "selfB" : "selfC"} label={format === "singles" ? "Opponent ID" : "Opponent 1 ID"} value={fields[format === "singles" ? "selfB" : "selfC"] ?? ""} onChange={setField(format === "singles" ? "selfB" : "selfC")} />
                 {format === "doubles" ? (
-                  <TextField id="selfD" label="Team 2 player 2 ID" value={fields.selfD ?? ""} onChange={setField("selfD")} />
+                  <PlayerIdField id="selfD" label="Opponent 2 ID" value={fields.selfD ?? ""} onChange={setField("selfD")} />
                 ) : null}
               </div>
             </>
           ) : (
             <>
               {format === "doubles" ? (
-                <TextField id="partner" label="Partner student ID (your team)" value={fields.partner ?? ""} onChange={setField("partner")} />
+                <PlayerIdField id="partner" label="Partner (your team)" value={fields.partner ?? ""} onChange={setField("partner")} />
               ) : null}
               <div className="grid gap-4 sm:grid-cols-2">
-                <TextField id="opp1" label={format === "singles" ? "Opponent student ID" : "Opponent 1 student ID"} value={fields[format === "singles" ? "opp" : "opp1"] ?? ""} onChange={setField(format === "singles" ? "opp" : "opp1")} />
+                <PlayerIdField id="opp1" label={format === "singles" ? "Opponent" : "Opponent 1"} value={fields[format === "singles" ? "opp" : "opp1"] ?? ""} onChange={setField(format === "singles" ? "opp" : "opp1")} />
                 {format === "doubles" ? (
-                  <TextField id="opp2" label="Opponent 2 student ID" value={fields.opp2 ?? ""} onChange={setField("opp2")} />
+                  <PlayerIdField id="opp2" label="Opponent 2" value={fields.opp2 ?? ""} onChange={setField("opp2")} />
                 ) : null}
               </div>
             </>
@@ -446,17 +552,17 @@ export function ChallengesView({ user }: { user: PublicUser }) {
           </label>
 
           {!selfRef ? (
-            <TextField id="referee" label="Referee student ID" value={fields.referee ?? ""} onChange={setField("referee")} />
+            <PlayerIdField id="referee" label="Referee" value={fields.referee ?? ""} onChange={setField("referee")} />
           ) : null}
 
-          <button type="submit" disabled={creating} className="min-h-12 rounded-full bg-slate-900 px-6 text-base font-semibold text-white disabled:opacity-50">
+          <button type="submit" disabled={creating} className="min-h-12 rounded-full bg-court px-6 text-base font-semibold text-white disabled:opacity-50">
             {creating ? "Sending…" : "Send challenge"}
           </button>
         </form>
       </section>
 
       <section className="mt-10">
-        <h2 className="text-xl font-semibold text-slate-900">Your challenges</h2>
+        <h2 className="text-xl font-semibold text-ink">Your challenges</h2>
         {loading ? (
           <p className="mt-3 text-base text-slate-500">Loading…</p>
         ) : challenges.length === 0 ? (

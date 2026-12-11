@@ -9,6 +9,10 @@ import {
   type RankingTier,
 } from "../../src/lib/rating.ts";
 import { seasonPeriodForInstant } from "../../src/lib/season.ts";
+import {
+  requireAuthenticatedUser,
+  type AuthGuardEnv,
+} from "./authGuard.ts";
 import { getSeasonById, getSeasonByStart, type SeasonRow } from "./seasons.ts";
 
 export interface LeaderboardSeasonRef {
@@ -149,10 +153,14 @@ function jsonError(status: number, error: string, message: string): Response {
   );
 }
 
-export const onRequestLeaderboard: PagesFunction<{ DB: D1Database }> = async ({
+export const onRequestLeaderboard: PagesFunction<AuthGuardEnv> = async ({
   request,
   env,
 }) => {
+  const guard = await requireAuthenticatedUser(request, env);
+  if (!guard.ok) {
+    return guard.response;
+  }
   const params = new URL(request.url).searchParams;
 
   const categoryRaw = params.get("category") ?? "mens_singles";

@@ -91,10 +91,11 @@ test("permission matrix: public reads, session, and supervisor gates", async () 
   const db = createTestDb();
   const p = seedAll(db);
 
-  // Public leaderboard: everyone, including guests and banned accounts.
+  // Leaderboard is login-only since the Epic 10 gating decision (DESIGN.md §9):
+  // guests 401, banned accounts 403, members 200.
   assert.equal(
     (await call(leaderboardHandler, db, new Request("http://localhost/api/leaderboard"))).status,
-    200,
+    401,
     "guest leaderboard",
   );
   assert.equal(
@@ -105,8 +106,19 @@ test("permission matrix: public reads, session, and supervisor gates", async () 
         await authed(p.banned, { url: "http://localhost/api/leaderboard" }),
       )
     ).status,
+    403,
+    "banned leaderboard",
+  );
+  assert.equal(
+    (
+      await call(
+        leaderboardHandler,
+        db,
+        await authed(p.a, { url: "http://localhost/api/leaderboard" }),
+      )
+    ).status,
     200,
-    "banned public leaderboard",
+    "member leaderboard",
   );
 
   // /api/me: guest 401, player/referee/supervisor 200, banned 403.

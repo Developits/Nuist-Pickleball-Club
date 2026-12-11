@@ -98,13 +98,28 @@ test("notification events reject anonymous callers with JSON 401", async () => {
   assert.equal(response.status, 401);
 });
 
-test("live-events for an unknown tournament is a JSON 404, not a stream", async () => {
+test("live-events requires auth; unknown tournament is a JSON 404 for members", async () => {
   const db = createTestDb();
   const handler = liveEventsHandler as unknown as (
     ctx: unknown,
   ) => Promise<Response>;
-  const response = await handler({
+  const guest = await handler({
     request: new Request("http://localhost/api/tournaments/99999/live-events"),
+    env: { DB: db.DB, JWT_SECRET: TEST_SECRET },
+    params: { id: "99999" },
+  });
+  assert.equal(guest.status, 401);
+
+  const user = db.seedUser({
+    studentId: "202600000101",
+    name: "Viewer",
+    gender: "male",
+  });
+  const token = await signSessionToken({ id: user.id, role: user.role }, TEST_SECRET);
+  const response = await handler({
+    request: new Request("http://localhost/api/tournaments/99999/live-events", {
+      headers: { Cookie: `session=${token}` },
+    }),
     env: { DB: db.DB, JWT_SECRET: TEST_SECRET },
     params: { id: "99999" },
   });

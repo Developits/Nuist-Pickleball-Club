@@ -27,7 +27,7 @@ Two **separate** use cases:
 - Make rankings fair (opponent-strength-aware) and tamper-resistant (neutral referee, consent before start).
 - Give every student a personal record: rating per category, W/L, win-rate, history, trophies.
 - Let supervisors run a complete tournament (announce → register → draw → schedule → live scores → champion) with minimal manual work.
-- Public hype: leaderboards, profiles, and live tournament pages visible without an account.
+- Public hype: a public home page (club/court info, notices, gallery, past tournaments, and tournament teasers) visible without an account; leaderboards, profiles, and live tournament pages are for signed-in members (amended 2026-12-11, DESIGN.md §9).
 
 **Non-goals (V1)**
 - No court booking for everyday games; no scheduled times for challenges.
@@ -41,7 +41,7 @@ Two **separate** use cases:
 
 | Role | Who | Powers |
 |---|---|---|
-| **Guest (public)** | Anyone, no account | View season leaderboards, player profiles, season archives, tournament announcements, fixtures, live scores |
+| **Guest (public)** | Anyone, no account | View the public home (about the courts/club, notices, gallery, past tournaments, upcoming-tournament teasers). Leaderboards, profiles, archives, and full tournament pages require sign-in (amended 2026-12-11) |
 | **Player** | Registered NUIST student | Create/accept challenges, referee everyday matches when chosen, register for tournaments, view own stats/notifications |
 | **Referee** *(task, not a role)* | Any registered student assigned to a specific match | Start match, control pace/no-show grace (tournaments), enter scores point-by-point (tournaments) or final score (everyday). Final authority on the result. |
 | **Supervisor** *(top role)* | Appointed by setup/promotion from another supervisor | Everything: create/publish tournaments, set categories/entry rules, manage referee list + assignments, generate/publish draws, auto-schedule, void matches for fraud, ban/remove users, promote supervisors, season settings |
@@ -122,14 +122,14 @@ In-app live notifications only (bell + realtime refresh; no email/SMS/push in V1
 
 | Screen | Contents / primary actions |
 |---|---|
-| Home (guest) | Live/upcoming tournaments, current season leaderboard highlights, recent results |
+| Home (guest) | Club/court info, notices, next-tournament teaser, past tournaments, gallery, how-it-works |
 | Player home (login) | **Pending accepts + active/next matches first (big buttons)**, own season rank cards, recent results |
 | Create challenge | Format → tap players (partner/opponents labelled) → referee pick or "I'll referee" → Send |
 | Challenge/match page | Participants, format/category, accept status, referee **Start**, score entry |
 | Referee live scoring (tournament) | Huge rally-winner taps (+ Undo), current score/games, end-submit |
-| Leaderboard (public) | Season + category tabs, rating/rank/W-L/win%; provisional section |
-| Player profile (public) | Per-category season cards, archived seasons, history, trophies |
-| Tournament page (public) | Announcement, categories, registration state, bracket, fixtures by court/time, live scores |
+| Leaderboard (members) | Season + category tabs, rating/rank/W-L/win%; provisional section. Requires sign-in (amended 2026-12-11) |
+| Player profile (members) | Per-category season cards, archived seasons, history, trophies. Requires sign-in (amended 2026-12-11) |
+| Tournament page (members) | Announcement, categories, registration state, bracket, fixtures by court/time, live scores. Requires sign-in; guests see only the teaser card on the public home (amended 2026-12-11) |
 | Supervisor dashboard | Create tournament wizard, registrations list, referee roster, draw, schedule board, live matches, users, void/ban actions |
 
 ## 9. Acceptance Criteria (core)
@@ -156,3 +156,5 @@ Instant registration · Supervisor is top role (no Admin) · Fresh-equal season 
 **Confirmed 2026-12-10 (post-brainstorm, owner-approved):** Stack confirmed as proposed in `ARCHITECTURE.md` §2 (React + Vite + Tailwind mobile-first PWA, Cloudflare Pages Functions + D1, JWT in `httpOnly; Secure; SameSite` cookie, SSE + polling fallback) · UI language English only (V1) · Season/deadline timezone `Asia/Shanghai` · `student_id` strict format: exactly 12 digits, first 4 a year `1900–2099` (e.g. `202353080159`) · Elo numbers (baseline/K/margin/doubles) to be proposed with worked examples for owner approval in T-203 before UI wiring · GitHub (`Developits/Nuist-Pickleball-Club`) + Cloudflare ready (T-001/T-002).
 
 **Confirmed 2026-12-11 (T-203, owner-approved with worked examples):** Elo `E=1/(1+10^(−Δ/400))`, `delta=K·(score−E)` · K=32 fixed for all matches/categories · no margin effect (win/loss only) · doubles = pair-average team expectation with the same team delta applied individually per player · baseline 1500 (owner-confirmed 2026-12-11; single `RATING_BASELINE` constant in `src/lib/rating.ts`).
+
+**Confirmed 2026-12-11 (Design phase, owner Q&A in DESIGN.md §9):** Public access is narrowed — the guest home page shows club/court information, notices, a photo gallery, past tournaments, and upcoming-tournament teasers; **leaderboards, player profiles, season archives, recent results, and full tournament pages (including live scores) require sign-in** (UI and APIs). This supersedes the earlier "visible without login" decisions for those surfaces. Brand direction: Court Green + Lime palette, ball-and-paddle logo, bottom-tab mobile navigation for logged-in users.

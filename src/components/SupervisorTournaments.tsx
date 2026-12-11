@@ -31,7 +31,7 @@ function errorText(error: unknown, fallback: string): string {
 }
 
 const inputClass =
-  "w-full min-h-11 rounded-lg border border-slate-300 px-3 text-base text-slate-900 focus:border-slate-900 focus:outline-none";
+  "w-full min-h-11 rounded-lg border border-slate-300 px-3 text-base text-ink focus:border-court focus:outline-none";
 const labelClass = "block text-sm font-medium text-slate-700";
 
 interface CategoryDraft {
@@ -330,7 +330,7 @@ export function SupervisorTournamentsView({
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
-      <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+      <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
         Supervisor — Tournaments
       </h1>
 
@@ -341,7 +341,7 @@ export function SupervisorTournamentsView({
       ) : null}
 
       <section className="mt-6 rounded-2xl border border-slate-200 p-5">
-        <h2 className="text-xl font-semibold text-slate-900">Create tournament</h2>
+        <h2 className="text-xl font-semibold text-ink">Create tournament</h2>
         <form onSubmit={onCreate} className="mt-4 grid gap-4" noValidate>
           {field("t-title", "Title", title, setTitle)}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -436,7 +436,7 @@ export function SupervisorTournamentsView({
           <button
             type="submit"
             disabled={busy}
-            className="min-h-12 rounded-full bg-slate-900 px-6 text-base font-semibold text-white disabled:opacity-50"
+            className="min-h-12 rounded-full bg-court px-6 text-base font-semibold text-white disabled:opacity-50"
           >
             {busy ? "Creating…" : "Create tournament (draft)"}
           </button>
@@ -444,7 +444,7 @@ export function SupervisorTournamentsView({
       </section>
 
       <section className="mt-10">
-        <h2 className="text-xl font-semibold text-slate-900">Tournaments</h2>
+        <h2 className="text-xl font-semibold text-ink">Tournaments</h2>
         {loading ? (
           <p className="mt-3 text-base text-slate-500">Loading…</p>
         ) : tournaments.length === 0 ? (
@@ -459,7 +459,7 @@ export function SupervisorTournamentsView({
                 className="rounded-2xl border border-slate-200 p-4"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="text-lg font-semibold text-slate-900">
+                  <h3 className="text-lg font-semibold text-ink">
                     {item.tournament.title}
                   </h3>
                   <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium capitalize text-slate-700">
@@ -476,7 +476,7 @@ export function SupervisorTournamentsView({
                       type="button"
                       disabled={busy}
                       onClick={() => void onTransition(item.tournament.id, "open")}
-                      className="min-h-11 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+                      className="min-h-11 rounded-full bg-court px-4 text-sm font-semibold text-white disabled:opacity-50"
                     >
                       Open registration
                     </button>
@@ -510,8 +510,8 @@ export function SupervisorTournamentsView({
                 {entriesFor?.id === item.tournament.id && entries ? (
                   <div className="mt-4 grid gap-3">
                     {entries.categories.map((cat) => (
-                      <div key={cat.category} className="rounded-xl bg-slate-50 p-3">
-                        <p className="text-base font-semibold text-slate-900">
+                      <div key={cat.category} className="rounded-xl bg-white p-3">
+                        <p className="text-base font-semibold text-ink">
                           {CATEGORY_LABELS[cat.category as Category] ?? cat.category} (
                           {cat.entry_count} entries)
                         </p>
@@ -557,8 +557,8 @@ export function SupervisorTournamentsView({
                       </div>
                     ))}
 
-                    <div className="rounded-xl bg-slate-50 p-3">
-                      <p className="text-base font-semibold text-slate-900">
+                    <div className="rounded-xl bg-white p-3">
+                      <p className="text-base font-semibold text-ink">
                         Referee roster
                       </p>
                       {roster.length === 0 ? (
@@ -600,15 +600,15 @@ export function SupervisorTournamentsView({
                           type="button"
                           disabled={busy || newRefereeId.trim() === ""}
                           onClick={() => void onAddReferee(item.tournament.id)}
-                          className="min-h-11 shrink-0 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+                          className="min-h-11 shrink-0 rounded-full bg-court px-4 text-sm font-semibold text-white disabled:opacity-50"
                         >
                           Add
                         </button>
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-slate-50 p-3">
-                      <p className="text-base font-semibold text-slate-900">
+                    <div className="rounded-xl bg-white p-3">
+                      <p className="text-base font-semibold text-ink">
                         Draw & schedule
                       </p>
                       <p className="mt-1 text-sm text-slate-600">
@@ -632,7 +632,7 @@ export function SupervisorTournamentsView({
                             type="button"
                             disabled={busy}
                             onClick={() => void onGenerateDraw(item.tournament.id)}
-                            className="min-h-11 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+                            className="min-h-11 rounded-full bg-court px-4 text-sm font-semibold text-white disabled:opacity-50"
                           >
                             {item.tournament.status === "drawn"
                               ? "Regenerate draw"
@@ -645,7 +645,7 @@ export function SupervisorTournamentsView({
                           type="button"
                           disabled={busy}
                           onClick={() => void onPublishDraw(item.tournament.id)}
-                          className="mt-3 min-h-11 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+                          className="mt-3 min-h-11 rounded-full bg-court px-4 text-sm font-semibold text-white disabled:opacity-50"
                         >
                           Publish draw & schedule
                         </button>
@@ -689,7 +689,7 @@ export function SupervisorTournamentsView({
                                 key={fixture.id}
                                 className="rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700"
                               >
-                                <p className="font-semibold text-slate-900">
+                                <p className="font-semibold text-ink">
                                   {fixture.round_label} ·{" "}
                                   {CATEGORY_LABELS[fixture.category as Category] ??
                                     fixture.category}

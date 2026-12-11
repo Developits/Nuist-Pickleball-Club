@@ -7,10 +7,10 @@ import {
 } from "../api.ts";
 
 const inputClass =
-  "w-full min-h-11 rounded-lg border border-slate-300 px-3 text-base text-slate-900 placeholder:text-slate-500 focus:border-slate-900 focus:outline-none";
+  "w-full min-h-11 rounded-lg border border-slate-300 px-3 text-base text-ink placeholder:text-slate-500 focus:border-court focus:outline-none";
 const labelClass = "block text-sm font-medium text-slate-700";
 const primaryButtonClass =
-  "min-h-11 w-full rounded-full bg-slate-900 px-5 text-base font-semibold text-white disabled:opacity-50";
+  "min-h-11 w-full rounded-full bg-court px-5 text-base font-semibold text-white disabled:opacity-50";
 
 function Field({
   id,
@@ -54,7 +54,7 @@ function FormShell({
 }) {
   return (
     <section className="mx-auto w-full max-w-md px-4 py-10">
-      <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+      <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
         {title}
       </h1>
       <p className="mt-2 text-base text-slate-600">{intro}</p>

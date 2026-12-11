@@ -175,10 +175,17 @@ test("create: supervisor-only, validation, audit, draft hidden from public", asy
 
   const id = await createTournament(db, players.supervisor);
 
-  const publicDraft = await call(
+  const guestDraft = await call(
     publicDetailHandler,
     db,
     new Request(`http://localhost/api/tournaments/${id}`),
+    { id: String(id) },
+  );
+  assert.equal(guestDraft.status, 401);
+  const publicDraft = await call(
+    publicDetailHandler,
+    db,
+    await authed(players.m1, { url: `http://localhost/api/tournaments/${id}` }),
     { id: String(id) },
   );
   assert.equal(publicDraft.status, 404);
@@ -282,7 +289,7 @@ test("registration flow: open gate, eligibility, partner rules, duplicates, cap,
   const detail = await call(
     publicDetailHandler,
     db,
-    new Request(`http://localhost/api/tournaments/${id}`),
+    await authed(players.m1, { url: `http://localhost/api/tournaments/${id}` }),
     { id: String(id) },
   );
   assert.equal(detail.status, 200);

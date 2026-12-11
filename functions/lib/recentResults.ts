@@ -1,7 +1,16 @@
-export const onRequestRecentResults: PagesFunction<{ DB: D1Database }> = async ({
+import {
+  requireAuthenticatedUser,
+  type AuthGuardEnv,
+} from "./authGuard.ts";
+
+export const onRequestRecentResults: PagesFunction<AuthGuardEnv> = async ({
   request,
   env,
 }) => {
+  const guard = await requireAuthenticatedUser(request, env);
+  if (!guard.ok) {
+    return guard.response;
+  }
   const limitRaw = new URL(request.url).searchParams.get("limit");
   let limit = 10;
   if (limitRaw !== null) {

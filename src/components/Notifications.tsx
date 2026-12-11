@@ -117,7 +117,7 @@ export function NotificationsView({
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
           Notifications
         </h1>
         {hasUnread ? (
@@ -153,15 +153,15 @@ export function NotificationsView({
               className={
                 "flex items-center justify-between gap-3 rounded-2xl border p-4 " +
                 (notification.read_at === null
-                  ? "border-slate-300 bg-slate-50"
+                  ? "border-slate-300 bg-white"
                   : "border-slate-200 bg-white")
               }
             >
               <div>
-                <p className="text-base font-semibold text-slate-900">
+                <p className="text-base font-semibold text-ink">
                   {labelFor(notification.type)}
                   {notification.read_at === null ? (
-                    <span className="ml-2 rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white">
+                    <span className="ml-2 rounded-full bg-court px-2 py-0.5 text-xs font-semibold text-white">
                       New
                     </span>
                   ) : null}

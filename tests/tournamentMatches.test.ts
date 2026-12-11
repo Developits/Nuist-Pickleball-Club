@@ -477,7 +477,7 @@ test("walkover advances the winner; double walkover auto-advances the opponent a
   assert.equal(ratings.n, 0);
 });
 
-test("public live endpoint exposes scoreboard state without auth", async () => {
+test("live endpoint exposes scoreboard state to members and rejects guests", async () => {
   const db = createTestDb();
   const players = seedAll(db);
   const { tournamentId, sf1 } = seedTournament(db, players);
@@ -486,10 +486,19 @@ test("public live endpoint exposes scoreboard state without auth", async () => {
   });
   await rallyTimes(db, players.ref1, sf1, 1, 3);
 
-  const response = await call(
+  const guestResponse = await call(
     liveHandler,
     db,
     new Request(`http://localhost/api/tournaments/${tournamentId}/live`),
+    { id: String(tournamentId) },
+  );
+  assert.equal(guestResponse.status, 401);
+  const response = await call(
+    liveHandler,
+    db,
+    await authed(players.a, {
+      url: `http://localhost/api/tournaments/${tournamentId}/live`,
+    }),
     { id: String(tournamentId) },
   );
   assert.equal(response.status, 200);

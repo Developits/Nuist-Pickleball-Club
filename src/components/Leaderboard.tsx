@@ -27,9 +27,19 @@ function Row({
   row: LeaderboardRow;
   onSelectPlayer: (userId: number) => void;
 }) {
+  const medal =
+    row.rank === 1
+      ? "border-amber-300 bg-amber-100 text-amber-800"
+      : row.rank === 2
+        ? "border-slate-300 bg-slate-100 text-slate-700"
+        : row.rank === 3
+          ? "border-orange-200 bg-orange-50 text-orange-800"
+          : "border-transparent text-slate-500";
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
-      <span className="w-10 shrink-0 text-center text-base font-bold text-slate-500">
+    <li className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <span
+        className={`flex h-9 w-10 shrink-0 items-center justify-center rounded-full border text-base font-bold tabular-nums ${medal}`}
+      >
         {row.rank !== null ? `#${row.rank}` : "—"}
       </span>
       <button
@@ -37,7 +47,7 @@ function Row({
         onClick={() => onSelectPlayer(row.user_id)}
         className="min-h-11 min-w-0 flex-1 text-left"
       >
-        <span className="block truncate text-base font-semibold text-slate-900">
+        <span className="block truncate text-base font-semibold text-ink">
           {row.name}
         </span>
         <span className="block text-sm text-slate-500">
@@ -46,7 +56,7 @@ function Row({
         </span>
       </button>
       <span className="shrink-0 text-right">
-        <span className="block text-base font-bold text-slate-900">
+        <span className="block text-base font-bold text-ink tabular-nums">
           {Math.round(row.rating)}
         </span>
         <span className="block text-sm text-slate-500">
@@ -108,7 +118,7 @@ export function LeaderboardView({
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
-      <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+      <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
         Leaderboard
       </h1>
       <p className="mt-2 text-base text-slate-600">
@@ -153,7 +163,7 @@ export function LeaderboardView({
             className={
               "min-h-11 rounded-full px-4 text-sm font-semibold " +
               (category === c
-                ? "bg-slate-900 text-white"
+                ? "bg-court text-white"
                 : "border border-slate-300 text-slate-700")
             }
           >
@@ -176,7 +186,7 @@ export function LeaderboardView({
         </p>
       ) : data ? (
         <>
-          <h2 className="mt-8 text-xl font-semibold text-slate-900">
+          <h2 className="mt-8 text-xl font-semibold text-ink">
             {CATEGORY_LABELS[category]} — Ranked
           </h2>
           {data.ranked.length === 0 ? (
@@ -191,7 +201,7 @@ export function LeaderboardView({
             </ol>
           )}
 
-          <h2 className="mt-8 text-xl font-semibold text-slate-900">
+          <h2 className="mt-8 text-xl font-semibold text-ink">
             Provisional (fewer than 5 matches)
           </h2>
           {data.provisional.length === 0 ? (
@@ -239,9 +249,9 @@ export function LeaderboardHighlights({
   return (
     <section
       id="leaderboard"
-      className="scroll-mt-24 rounded-2xl border border-slate-200 bg-slate-50 p-5"
+      className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5"
     >
-      <h2 className="text-xl font-semibold text-slate-900">
+      <h2 className="text-xl font-semibold text-ink">
         Season leaderboard highlights
       </h2>
       {top.length === 0 ? (
@@ -294,9 +304,9 @@ export function RecentResultsHighlights() {
   return (
     <section
       id="recent-results"
-      className="scroll-mt-24 rounded-2xl border border-slate-200 bg-slate-50 p-5"
+      className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5"
     >
-      <h2 className="text-xl font-semibold text-slate-900">Recent results</h2>
+      <h2 className="text-xl font-semibold text-ink">Recent results</h2>
       {results.length === 0 ? (
         <p className="mt-2 text-base text-slate-600">
           Completed match results will appear here once matches are
@@ -309,7 +319,7 @@ export function RecentResultsHighlights() {
               key={r.match_id}
               className="rounded-xl border border-slate-200 bg-white px-4 py-3"
             >
-              <p className="text-base font-semibold text-slate-900">
+              <p className="text-base font-semibold text-ink">
                 {isCategory(r.category) ? CATEGORY_LABELS[r.category] : r.category}
                 {r.status === "voided" ? " · Voided" : ""}
               </p>

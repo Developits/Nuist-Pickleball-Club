@@ -3,8 +3,8 @@
   "short_name": "Pickleball",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#0f172a",
+  "background_color": "#06231b",
+  "theme_color": "#06231b",
   "icons": [
     {
       "src": "/icon.svg",

@@ -832,3 +832,99 @@ export async function declareWalkover(
     "Could not declare the walkover.",
   );
 }
+
+// ---------------------------------------------------------------------------
+// Public home, notices, player search (Epic 10 redesign)
+// ---------------------------------------------------------------------------
+
+export interface Notice {
+  id: number;
+  title: string;
+  body: string;
+  pinned: boolean;
+  created_by: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function listNotices(): Promise<Notice[]> {
+  const data = await getJson("/api/notices", "Could not load notices.");
+  return (data as { notices: Notice[] }).notices;
+}
+
+export async function createNotice(input: {
+  title: string;
+  body: string;
+  pinned?: boolean;
+}): Promise<Notice> {
+  const data = await postJson(
+    "/api/supervisor/notices",
+    input,
+    "Could not publish the notice.",
+  );
+  return (data as { notice: Notice }).notice;
+}
+
+export async function pinNotice(id: number, pinned: boolean): Promise<Notice> {
+  const data = await postJson(
+    "/api/supervisor/notices/pin",
+    { id, pinned },
+    "Could not update the notice.",
+  );
+  return (data as { notice: Notice }).notice;
+}
+
+export async function deleteNotice(id: number): Promise<void> {
+  await postJson(
+    "/api/supervisor/notices/delete",
+    { id },
+    "Could not delete the notice.",
+  );
+}
+
+export interface SearchedPlayer {
+  id: number;
+  student_id: string;
+  name: string;
+  gender: string;
+}
+
+export async function searchPlayers(query: string): Promise<SearchedPlayer[]> {
+  const data = await getJson(
+    `/api/players/search?q=${encodeURIComponent(query)}`,
+    "Could not search players.",
+  );
+  return (data as { players: SearchedPlayer[] }).players;
+}
+
+export interface TournamentChampion {
+  category: string;
+  champion: string;
+  runnerUp: string;
+  thirdPlace: string | null;
+}
+
+export interface TournamentTeaser {
+  id: number;
+  title: string;
+  starts_on: string;
+  ends_on: string;
+  venue: string;
+  status: string;
+  announcement: string;
+  categories: string[];
+  champions: TournamentChampion[];
+}
+
+export interface PublicTeasers {
+  upcoming: TournamentTeaser[];
+  past: TournamentTeaser[];
+}
+
+export async function listPublicTeasers(): Promise<PublicTeasers> {
+  const data = await getJson(
+    "/api/public/tournaments",
+    "Could not load tournaments.",
+  );
+  return data as PublicTeasers;
+}
