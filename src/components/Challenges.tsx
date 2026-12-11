@@ -110,6 +110,7 @@ function PlayerIdField({
   onChange,
   recent = [],
   nextId,
+  onSelectedName,
 }: {
   id: string;
   label: string;
@@ -117,6 +118,7 @@ function PlayerIdField({
   onChange: (value: string) => void;
   recent?: SearchedPlayer[];
   nextId?: string;
+  onSelectedName?: (name: string | null) => void;
 }) {
   const [suggestions, setSuggestions] = useState<SearchedPlayer[]>([]);
   const [selectedName, setSelectedName] = useState<string | null>(null);
@@ -159,6 +161,7 @@ function PlayerIdField({
 
   function pick(player: SearchedPlayer) {
     setSelectedName(player.name);
+    onSelectedName?.(player.name);
     setSuggestions([]);
     setActiveIndex(-1);
     onChange(player.student_id);
@@ -184,6 +187,7 @@ function PlayerIdField({
         onBlur={() => setTimeout(() => setFocused(false), 120)}
         onChange={(e) => {
           setSelectedName(null);
+          onSelectedName?.(null);
           setActiveIndex(-1);
           onChange(e.target.value);
         }}
@@ -605,6 +609,7 @@ export function ChallengesView({ user }: { user: PublicUser }) {
   const format = CATEGORY_FORMAT[category];
   const [selfRef, setSelfRef] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
+  const [pickedNames, setPickedNames] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [stepKey, setStepKey] = useState<
@@ -613,6 +618,16 @@ export function ChallengesView({ user }: { user: PublicUser }) {
 
   const setField = (key: string) => (value: string) =>
     setFields((prev) => ({ ...prev, [key]: value }));
+
+  const setPickedName = (key: string) => (name: string | null) =>
+    setPickedNames((prev) => {
+      if (name === null) {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      }
+      return { ...prev, [key]: name };
+    });
 
   function applyPage(
     page: Awaited<ReturnType<typeof listChallenges>>,
@@ -796,7 +811,8 @@ export function ChallengesView({ user }: { user: PublicUser }) {
   const stepIndex = Math.max(0, wizardSteps.indexOf(stepKey));
   const currentStep = wizardSteps[stepIndex];
   const fieldVal = (key: string) => (fields[key] ?? "").trim();
-  const filled = (key: string) => fieldVal(key) !== "";
+  const filled = (key: string) => /^\d{12}$/.test(fieldVal(key));
+  const displayVal = (key: string) => pickedNames[key] ?? fieldVal(key);
   const canContinue =
     currentStep === "role" || currentStep === "category" || currentStep === "review"
       ? true
@@ -827,16 +843,16 @@ export function ChallengesView({ user }: { user: PublicUser }) {
   }
 
   const reviewTeam1 = selfRef
-    ? [fieldVal("selfA"), ...(format === "doubles" ? [fieldVal("selfB")] : [])].filter(Boolean)
-    : [user.name, ...(format === "doubles" ? [fieldVal("partner")] : [])].filter(Boolean);
+    ? [displayVal("selfA"), ...(format === "doubles" ? [displayVal("selfB")] : [])].filter(Boolean)
+    : [user.name, ...(format === "doubles" ? [displayVal("partner")] : [])].filter(Boolean);
   const reviewTeam2 = selfRef
     ? [
-        fieldVal(format === "singles" ? "selfB" : "selfC"),
-        ...(format === "doubles" ? [fieldVal("selfD")] : []),
+        displayVal(format === "singles" ? "selfB" : "selfC"),
+        ...(format === "doubles" ? [displayVal("selfD")] : []),
       ].filter(Boolean)
     : [
-        fieldVal(format === "singles" ? "opp" : "opp1"),
-        ...(format === "doubles" ? [fieldVal("opp2")] : []),
+        displayVal(format === "singles" ? "opp" : "opp1"),
+        ...(format === "doubles" ? [displayVal("opp2")] : []),
       ].filter(Boolean);
 
   const groups =
@@ -981,9 +997,9 @@ export function ChallengesView({ user }: { user: PublicUser }) {
             <>
               <h3 className="text-lg font-bold text-ink">Team 1 players</h3>
               <div className="grid gap-4 sm:grid-cols-2">
-                <PlayerIdField id="selfA" label="Player 1" value={fields.selfA ?? ""} onChange={setField("selfA")} recent={recentPlayers} nextId="selfB" />
+                <PlayerIdField id="selfA" label="Player 1" value={fields.selfA ?? ""} onChange={setField("selfA")} onSelectedName={setPickedName("selfA")} recent={recentPlayers} nextId="selfB" />
                 {format === "doubles" ? (
-                  <PlayerIdField id="selfB" label="Player 2" value={fields.selfB ?? ""} onChange={setField("selfB")} recent={recentPlayers} nextId="selfC" />
+                  <PlayerIdField id="selfB" label="Player 2" value={fields.selfB ?? ""} onChange={setField("selfB")} onSelectedName={setPickedName("selfB")} recent={recentPlayers} nextId="selfC" />
                 ) : null}
               </div>
             </>
@@ -991,31 +1007,31 @@ export function ChallengesView({ user }: { user: PublicUser }) {
             <>
               <h3 className="text-lg font-bold text-ink">Team 2 players</h3>
               <div className="grid gap-4 sm:grid-cols-2">
-                <PlayerIdField id={format === "singles" ? "selfB" : "selfC"} label={format === "singles" ? "Opponent" : "Opponent 1"} value={fields[format === "singles" ? "selfB" : "selfC"] ?? ""} onChange={setField(format === "singles" ? "selfB" : "selfC")} recent={recentPlayers} nextId="selfD" />
+                <PlayerIdField id={format === "singles" ? "selfB" : "selfC"} label={format === "singles" ? "Opponent" : "Opponent 1"} value={fields[format === "singles" ? "selfB" : "selfC"] ?? ""} onChange={setField(format === "singles" ? "selfB" : "selfC")} onSelectedName={setPickedName(format === "singles" ? "selfB" : "selfC")} recent={recentPlayers} nextId="selfD" />
                 {format === "doubles" ? (
-                  <PlayerIdField id="selfD" label="Opponent 2" value={fields.selfD ?? ""} onChange={setField("selfD")} recent={recentPlayers} />
+                  <PlayerIdField id="selfD" label="Opponent 2" value={fields.selfD ?? ""} onChange={setField("selfD")} onSelectedName={setPickedName("selfD")} recent={recentPlayers} />
                 ) : null}
               </div>
             </>
           ) : !selfRef && currentStep === "team1" ? (
             <>
               <h3 className="text-lg font-bold text-ink">Your partner</h3>
-              <PlayerIdField id="partner" label="Partner" value={fields.partner ?? ""} onChange={setField("partner")} recent={recentPlayers} nextId="opp1" />
+              <PlayerIdField id="partner" label="Partner" value={fields.partner ?? ""} onChange={setField("partner")} onSelectedName={setPickedName("partner")} recent={recentPlayers} nextId="opp1" />
             </>
           ) : !selfRef && currentStep === "opponents" ? (
             <>
               <h3 className="text-lg font-bold text-ink">Opponents</h3>
               <div className="grid gap-4 sm:grid-cols-2">
-                <PlayerIdField id="opp1" label={format === "singles" ? "Opponent" : "Opponent 1"} value={fields[format === "singles" ? "opp" : "opp1"] ?? ""} onChange={setField(format === "singles" ? "opp" : "opp1")} recent={recentPlayers} nextId={format === "singles" ? "referee" : "opp2"} />
+                <PlayerIdField id="opp1" label={format === "singles" ? "Opponent" : "Opponent 1"} value={fields[format === "singles" ? "opp" : "opp1"] ?? ""} onChange={setField(format === "singles" ? "opp" : "opp1")} onSelectedName={setPickedName(format === "singles" ? "opp" : "opp1")} recent={recentPlayers} nextId={format === "singles" ? "referee" : "opp2"} />
                 {format === "doubles" ? (
-                  <PlayerIdField id="opp2" label="Opponent 2" value={fields.opp2 ?? ""} onChange={setField("opp2")} recent={recentPlayers} nextId="referee" />
+                  <PlayerIdField id="opp2" label="Opponent 2" value={fields.opp2 ?? ""} onChange={setField("opp2")} onSelectedName={setPickedName("opp2")} recent={recentPlayers} nextId="referee" />
                 ) : null}
               </div>
             </>
           ) : !selfRef && currentStep === "referee" ? (
             <>
               <h3 className="text-lg font-bold text-ink">Referee</h3>
-              <PlayerIdField id="referee" label="Referee" value={fields.referee ?? ""} onChange={setField("referee")} recent={recentReferees} />
+              <PlayerIdField id="referee" label="Referee" value={fields.referee ?? ""} onChange={setField("referee")} onSelectedName={setPickedName("referee")} recent={recentReferees} />
             </>
           ) : currentStep === "review" ? (
             <>
@@ -1031,7 +1047,7 @@ export function ChallengesView({ user }: { user: PublicUser }) {
                 <p>
                   Team 2: {reviewTeam2.join(" + ") || "—"}
                 </p>
-                {!selfRef ? <p>Referee: {fieldVal("referee") || "—"}</p> : null}
+                {!selfRef ? <p>Referee: {displayVal("referee") || "—"}</p> : null}
               </div>
             </>
           ) : null}
