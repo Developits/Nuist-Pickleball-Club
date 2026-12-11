@@ -776,28 +776,24 @@ export function ChallengesView({
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
-      <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
-        Challenges
-      </h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
+          Challenges
+        </h1>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setFormOpen(true)}
+          className="min-h-11 shrink-0 rounded-full bg-ball px-4 text-sm font-bold text-court-deep"
+        >
+          + New
+        </button>
+      </div>
       {error ? (
         <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-base text-red-800">
           {error}
         </p>
       ) : null}
-
-      <section className="mt-6 rounded-2xl border border-slate-200 p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold text-ink">New challenge</h2>
-          <button
-            type="button"
-            aria-expanded={formOpen}
-            onClick={() => setFormOpen(true)}
-            className="min-h-11 shrink-0 rounded-full bg-court px-4 text-sm font-semibold text-white"
-          >
-            New challenge
-          </button>
-        </div>
-      </section>
       {formOpen ? (
       <div
         className="fixed inset-0 z-50 overflow-y-auto bg-paper"
@@ -989,16 +985,20 @@ export function ChallengesView({
       </div>
       ) : null}
 
-      <section className="mt-10">
-        <div role="group" aria-label="Challenge lists" className="flex gap-2">
+      <section className="mt-6">
+        <div
+          role="group"
+          aria-label="Challenge lists"
+          className="flex rounded-full bg-slate-100 p-1"
+        >
           <button
             type="button"
             aria-pressed={tab === "active"}
             onClick={() => switchTab("active")}
-            className={`min-h-11 min-w-[8.5rem] rounded-full px-4 text-center text-sm font-semibold tabular-nums ${
+            className={`min-h-11 flex-1 rounded-full px-4 text-sm font-semibold tabular-nums ${
               tab === "active"
-                ? "bg-court text-white"
-                : "border border-slate-300 bg-white text-ink"
+                ? "bg-court text-white shadow-sm"
+                : "text-slate-600"
             }`}
           >
             Active ({counts.active})
@@ -1007,10 +1007,10 @@ export function ChallengesView({
             type="button"
             aria-pressed={tab === "completed"}
             onClick={() => switchTab("completed")}
-            className={`min-h-11 min-w-[8.5rem] rounded-full px-4 text-center text-sm font-semibold tabular-nums ${
+            className={`min-h-11 flex-1 rounded-full px-4 text-sm font-semibold tabular-nums ${
               tab === "completed"
-                ? "bg-court text-white"
-                : "border border-slate-300 bg-white text-ink"
+                ? "bg-court text-white shadow-sm"
+                : "text-slate-600"
             }`}
           >
             Completed ({counts.completed})
@@ -1028,11 +1028,13 @@ export function ChallengesView({
             ))}
           </div>
         ) : challenges.length === 0 ? (
-          <p className="mt-4 text-base text-slate-600">
-            {tab === "active"
-              ? "No active challenges."
-              : "No completed matches yet."}
-          </p>
+          <div className="flex min-h-[180px] items-center justify-center">
+            <p className="text-base text-slate-500">
+              {tab === "active"
+                ? "No active challenges."
+                : "No completed matches yet."}
+            </p>
+          </div>
         ) : (
           <>
             {groups.map((group) => (
