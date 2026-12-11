@@ -18,6 +18,8 @@ import {
   type AuthGuardEnv,
 } from "./authGuard.ts";
 import { createNotifications } from "./notifications.ts";
+import { replayMatchScoring } from "./everydayScoring.ts";
+import { currentGame } from "../../src/lib/scoring.ts";
 
 export const CORRECTION_WINDOW_MS = 10 * 60 * 1000;
 
@@ -29,6 +31,7 @@ export interface MatchRow {
   referee_id: number;
   correction_deadline: string | null;
   submitted_at: string | null;
+  setup_json: string | null;
   voided_at: string | null;
   voided_by: number | null;
   void_reason: string | null;
@@ -92,7 +95,7 @@ export async function loadMatch(
   id: number,
 ): Promise<MatchRow | null> {
   return env.DB.prepare(
-    "SELECT id, challenge_id, category, status, referee_id, correction_deadline, submitted_at, voided_at, voided_by, void_reason, created_at, updated_at FROM matches WHERE id = ?",
+    "SELECT id, challenge_id, category, status, referee_id, setup_json, correction_deadline, submitted_at, voided_at, voided_by, void_reason, created_at, updated_at FROM matches WHERE id = ?",
   )
     .bind(id)
     .first<MatchRow>();
@@ -329,6 +332,27 @@ export const onRequestSubmitScore: PagesFunction<AuthGuardEnv> = async ({
   const validated = validateFinalScore(parsed.team1Score, parsed.team2Score);
   if (!validated.ok) {
     return jsonError(400, "validation_error", validated.message);
+  }
+
+  // Live-scored matches (Epic 11): the submitted score must match the
+  // rally-replayed final score.
+  const replayed = await replayMatchScoring(env, match);
+  if (replayed) {
+    if (!replayed.state.complete) {
+      return jsonError(
+        409,
+        "conflict",
+        "Finish the game in live scoring before submitting.",
+      );
+    }
+    const [s1, s2] = currentGame(replayed.state).scores;
+    if (s1 !== parsed.team1Score || s2 !== parsed.team2Score) {
+      return jsonError(
+        400,
+        "validation_error",
+        `Score does not match live scoring (${s1}-${s2}).`,
+      );
+    }
   }
 
   const participants = await loadParticipants(env, matchId);

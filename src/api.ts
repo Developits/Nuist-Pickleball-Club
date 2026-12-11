@@ -922,6 +922,74 @@ export interface PublicTeasers {
   past: TournamentTeaser[];
 }
 
+export interface MatchSetupInput {
+  tossCallTeam: 1 | 2;
+  tossResult: "heads" | "tails";
+  tossWinnerTeam: 1 | 2;
+  winnerChoice: "serve" | "side";
+  firstServingTeam: 1 | 2;
+  team1Side: "left" | "right";
+  team1FirstServerId: number;
+  team2FirstServerId: number;
+}
+
+export interface MatchScoringState {
+  matchId: number;
+  matchStatus: string;
+  setup: MatchSetupInput | null;
+  scores: [number, number];
+  servingTeam: 1 | 2 | null;
+  servingPlayerId: number | null;
+  serverNumber: number | null;
+  announcement: number[];
+  complete: boolean;
+  winnerTeam: 1 | 2 | null;
+  sidesSwitched: boolean;
+  teamOnLeft: 1 | 2 | null;
+  rallyCount: number;
+}
+
+export async function getMatchScoring(matchId: number): Promise<MatchScoringState> {
+  const data = await getJson(
+    `/api/matches/${matchId}/scoring`,
+    "Could not load live scoring.",
+  );
+  return (data as { scoring: MatchScoringState }).scoring;
+}
+
+export async function postMatchSetup(
+  matchId: number,
+  setup: MatchSetupInput,
+): Promise<MatchScoringState> {
+  const data = await postJson(
+    `/api/matches/${matchId}/scoring/setup`,
+    setup,
+    "Could not save the toss setup.",
+  );
+  return (data as { scoring: MatchScoringState }).scoring;
+}
+
+export async function postMatchRally(
+  matchId: number,
+  winnerTeam: 1 | 2,
+): Promise<MatchScoringState> {
+  const data = await postJson(
+    `/api/matches/${matchId}/scoring/rally`,
+    { winnerTeam },
+    "Could not record the rally.",
+  );
+  return (data as { scoring: MatchScoringState }).scoring;
+}
+
+export async function postMatchUndo(matchId: number): Promise<MatchScoringState> {
+  const data = await postJson(
+    `/api/matches/${matchId}/scoring/undo`,
+    undefined,
+    "Could not undo the rally.",
+  );
+  return (data as { scoring: MatchScoringState }).scoring;
+}
+
 export async function listPublicTeasers(): Promise<PublicTeasers> {
   const data = await getJson(
     "/api/public/tournaments",
