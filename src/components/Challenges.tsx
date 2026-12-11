@@ -606,6 +606,10 @@ export function ChallengesView({ user }: { user: PublicUser }) {
   const [selfRef, setSelfRef] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [stepKey, setStepKey] = useState<
+    "role" | "category" | "team1" | "opponents" | "referee" | "review"
+  >("role");
 
   const setField = (key: string) => (value: string) =>
     setFields((prev) => ({ ...prev, [key]: value }));
@@ -720,6 +724,8 @@ export function ChallengesView({ user }: { user: PublicUser }) {
         ...(selfRef ? { refereeSelf: true } : { refereeStudentId: f("referee") }),
       });
       setFields({});
+      setFormOpen(false);
+      setStepKey("role");
       await load();
     } catch (caught) {
       setError(errorText(caught, "Could not create the challenge."));
@@ -775,6 +781,64 @@ export function ChallengesView({ user }: { user: PublicUser }) {
     }
   }
 
+  type WizardStep =
+    | "role"
+    | "category"
+    | "team1"
+    | "opponents"
+    | "referee"
+    | "review";
+  const wizardSteps: WizardStep[] = selfRef
+    ? ["role", "category", "team1", "opponents", "review"]
+    : format === "doubles"
+      ? ["role", "category", "team1", "opponents", "referee", "review"]
+      : ["role", "category", "opponents", "referee", "review"];
+  const stepIndex = Math.max(0, wizardSteps.indexOf(stepKey));
+  const currentStep = wizardSteps[stepIndex];
+  const fieldVal = (key: string) => (fields[key] ?? "").trim();
+  const filled = (key: string) => fieldVal(key) !== "";
+  const canContinue =
+    currentStep === "role" || currentStep === "category" || currentStep === "review"
+      ? true
+      : currentStep === "team1"
+        ? selfRef
+          ? filled("selfA") && (format === "singles" || filled("selfB"))
+          : filled("partner")
+        : currentStep === "opponents"
+          ? selfRef
+            ? filled(format === "singles" ? "selfB" : "selfC") &&
+              (format === "singles" || filled("selfD"))
+            : filled(format === "singles" ? "opp" : "opp1") &&
+              (format === "singles" || filled("opp2"))
+          : currentStep === "referee"
+            ? filled("referee")
+            : false;
+
+  function goNext() {
+    if (stepIndex < wizardSteps.length - 1) {
+      setStepKey(wizardSteps[stepIndex + 1]);
+    }
+  }
+
+  function goBack() {
+    if (stepIndex > 0) {
+      setStepKey(wizardSteps[stepIndex - 1]);
+    }
+  }
+
+  const reviewTeam1 = selfRef
+    ? [fieldVal("selfA"), ...(format === "doubles" ? [fieldVal("selfB")] : [])].filter(Boolean)
+    : [user.name, ...(format === "doubles" ? [fieldVal("partner")] : [])].filter(Boolean);
+  const reviewTeam2 = selfRef
+    ? [
+        fieldVal(format === "singles" ? "selfB" : "selfC"),
+        ...(format === "doubles" ? [fieldVal("selfD")] : []),
+      ].filter(Boolean)
+    : [
+        fieldVal(format === "singles" ? "opp" : "opp1"),
+        ...(format === "doubles" ? [fieldVal("opp2")] : []),
+      ].filter(Boolean);
+
   const groups =
     tab === "active"
       ? [
@@ -820,8 +884,33 @@ export function ChallengesView({ user }: { user: PublicUser }) {
       ) : null}
 
       <section className="mt-6 rounded-2xl border border-slate-200 p-5">
-        <h2 className="text-xl font-semibold text-ink">New challenge</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold text-ink">New challenge</h2>
+          <button
+            type="button"
+            aria-expanded={formOpen}
+            onClick={() => setFormOpen((value) => !value)}
+            className="min-h-11 shrink-0 rounded-full bg-court px-4 text-sm font-semibold text-white"
+          >
+            {formOpen ? "Close" : "New challenge"}
+          </button>
+        </div>
+        {formOpen ? (
         <form onSubmit={onCreate} className="mt-4 grid gap-4" noValidate>
+          <div>
+            <p className="text-sm font-medium text-slate-500">
+              Step {stepIndex + 1} of {wizardSteps.length}
+            </p>
+            <div className="mt-2 flex gap-1" aria-hidden="true">
+              {wizardSteps.map((stepOption, i) => (
+                <span
+                  key={stepOption}
+                  className={`h-1.5 flex-1 rounded-full ${i <= stepIndex ? "bg-ball" : "bg-slate-200"}`}
+                />
+              ))}
+            </div>
+          </div>
+          {currentStep === "role" ? (
           <div className="flex flex-col gap-1.5">
             <span className={labelClass} id="challenge-role-label">
               You are
@@ -857,6 +946,8 @@ export function ChallengesView({ user }: { user: PublicUser }) {
               </button>
             </div>
           </div>
+          ) : null}
+          {currentStep === "category" ? (
           <div className="flex flex-col gap-1.5">
             <span className={labelClass} id="challenge-category-label">
               Category
@@ -884,33 +975,36 @@ export function ChallengesView({ user }: { user: PublicUser }) {
             </div>
             <p className="text-sm text-slate-500">{CATEGORY_HINTS[category]}</p>
           </div>
+          ) : null}
 
-          {selfRef ? (
+          {selfRef && currentStep === "team1" ? (
             <>
-              <p className="text-xs font-bold tracking-widest text-slate-400 uppercase">Team 1</p>
+              <h3 className="text-lg font-bold text-ink">Team 1 players</h3>
               <div className="grid gap-4 sm:grid-cols-2">
-                <PlayerIdField id="selfA" label="Player 1 ID" value={fields.selfA ?? ""} onChange={setField("selfA")} recent={recentPlayers} nextId="selfB" />
+                <PlayerIdField id="selfA" label="Player 1" value={fields.selfA ?? ""} onChange={setField("selfA")} recent={recentPlayers} nextId="selfB" />
                 {format === "doubles" ? (
-                  <PlayerIdField id="selfB" label="Player 2 ID" value={fields.selfB ?? ""} onChange={setField("selfB")} recent={recentPlayers} nextId="selfC" />
-                ) : null}
-              </div>
-              <p className="text-xs font-bold tracking-widest text-slate-400 uppercase">Team 2</p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <PlayerIdField id={format === "singles" ? "selfB" : "selfC"} label={format === "singles" ? "Opponent ID" : "Opponent 1 ID"} value={fields[format === "singles" ? "selfB" : "selfC"] ?? ""} onChange={setField(format === "singles" ? "selfB" : "selfC")} recent={recentPlayers} nextId="selfD" />
-                {format === "doubles" ? (
-                  <PlayerIdField id="selfD" label="Opponent 2 ID" value={fields.selfD ?? ""} onChange={setField("selfD")} recent={recentPlayers} />
+                  <PlayerIdField id="selfB" label="Player 2" value={fields.selfB ?? ""} onChange={setField("selfB")} recent={recentPlayers} nextId="selfC" />
                 ) : null}
               </div>
             </>
-          ) : (
+          ) : selfRef && currentStep === "opponents" ? (
             <>
-              {format === "doubles" ? (
-                <>
-                  <p className="text-xs font-bold tracking-widest text-slate-400 uppercase">Your team</p>
-                  <PlayerIdField id="partner" label="Partner" value={fields.partner ?? ""} onChange={setField("partner")} recent={recentPlayers} nextId="opp1" />
-                </>
-              ) : null}
-              <p className="text-xs font-bold tracking-widest text-slate-400 uppercase">Opponents</p>
+              <h3 className="text-lg font-bold text-ink">Team 2 players</h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <PlayerIdField id={format === "singles" ? "selfB" : "selfC"} label={format === "singles" ? "Opponent" : "Opponent 1"} value={fields[format === "singles" ? "selfB" : "selfC"] ?? ""} onChange={setField(format === "singles" ? "selfB" : "selfC")} recent={recentPlayers} nextId="selfD" />
+                {format === "doubles" ? (
+                  <PlayerIdField id="selfD" label="Opponent 2" value={fields.selfD ?? ""} onChange={setField("selfD")} recent={recentPlayers} />
+                ) : null}
+              </div>
+            </>
+          ) : !selfRef && currentStep === "team1" ? (
+            <>
+              <h3 className="text-lg font-bold text-ink">Your partner</h3>
+              <PlayerIdField id="partner" label="Partner" value={fields.partner ?? ""} onChange={setField("partner")} recent={recentPlayers} nextId="opp1" />
+            </>
+          ) : !selfRef && currentStep === "opponents" ? (
+            <>
+              <h3 className="text-lg font-bold text-ink">Opponents</h3>
               <div className="grid gap-4 sm:grid-cols-2">
                 <PlayerIdField id="opp1" label={format === "singles" ? "Opponent" : "Opponent 1"} value={fields[format === "singles" ? "opp" : "opp1"] ?? ""} onChange={setField(format === "singles" ? "opp" : "opp1")} recent={recentPlayers} nextId={format === "singles" ? "referee" : "opp2"} />
                 {format === "doubles" ? (
@@ -918,16 +1012,57 @@ export function ChallengesView({ user }: { user: PublicUser }) {
                 ) : null}
               </div>
             </>
-          )}
-
-          {!selfRef ? (
-            <PlayerIdField id="referee" label="Referee" value={fields.referee ?? ""} onChange={setField("referee")} recent={recentReferees} />
+          ) : !selfRef && currentStep === "referee" ? (
+            <>
+              <h3 className="text-lg font-bold text-ink">Referee</h3>
+              <PlayerIdField id="referee" label="Referee" value={fields.referee ?? ""} onChange={setField("referee")} recent={recentReferees} />
+            </>
+          ) : currentStep === "review" ? (
+            <>
+              <h3 className="text-lg font-bold text-ink">Review &amp; send</h3>
+              <div className="rounded-xl bg-paper p-4 text-base text-slate-700">
+                <p>
+                  <strong className="text-ink">{CATEGORY_LABELS[category]}</strong>
+                  {selfRef ? " · you referee" : " · you play"}
+                </p>
+                <p className="mt-2">
+                  Team 1: {reviewTeam1.join(" + ") || "—"}
+                </p>
+                <p>
+                  Team 2: {reviewTeam2.join(" + ") || "—"}
+                </p>
+                {!selfRef ? <p>Referee: {fieldVal("referee") || "—"}</p> : null}
+              </div>
+            </>
           ) : null}
 
-          <button type="submit" disabled={creating} className="min-h-12 rounded-full bg-court px-6 text-base font-semibold text-white disabled:opacity-50">
-            {creating ? "Sending…" : "Send challenge"}
-          </button>
+          <div className="flex gap-2">
+            {stepIndex > 0 ? (
+              <button
+                type="button"
+                onClick={goBack}
+                className="min-h-12 rounded-full border border-slate-300 px-5 text-base font-semibold text-ink"
+              >
+                Back
+              </button>
+            ) : null}
+            {currentStep === "review" ? (
+              <button type="submit" disabled={creating} className="min-h-12 flex-1 rounded-full bg-ball px-6 text-base font-bold text-court-deep disabled:opacity-50">
+                {creating ? "Sending…" : "Send challenge"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={!canContinue}
+                onClick={goNext}
+                className="min-h-12 flex-1 rounded-full bg-court px-6 text-base font-semibold text-white disabled:opacity-50"
+              >
+                Continue
+              </button>
+            )}
+          </div>
         </form>
+        ) : null}
       </section>
 
       <section className="mt-10">
