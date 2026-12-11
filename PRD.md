@@ -142,7 +142,7 @@ In-app live notifications only (bell + realtime refresh; no email/SMS/push in V1
 
 ## 10. Open Tuning Items (not yet decided — resolve in ARCHITECTURE/TASKS, not blockers for structure)
 
-- Exact Elo formula: K-factor, baseline value, whether score margin matters, doubles pair-expectation method — **Resolved 2026-12-11 (T-203):** K=32 fixed, no margin effect, doubles pair-average (owner-approved); baseline 1500 provisional — owner left the baseline question unanswered, so the schema-default 1500 stands behind the single `RATING_BASELINE` constant until explicitly confirmed/changed (see §11)
+- Exact Elo formula: K-factor, baseline value, whether score margin matters, doubles pair-expectation method — **Resolved 2026-12-11 (T-203):** K=32 fixed, no margin effect, doubles pair-average (owner-approved); baseline 1500 (owner-confirmed 2026-12-11; single `RATING_BASELINE` constant, see §11)
 - Active-challenge limit default; correction-window exact minutes
 - Season timezone handling; `student_id` format validation rules — **Resolved 2026-12-10:** `Asia/Shanghai`; `student_id` = 12 digits, first 4 a year (`1900–2099`, e.g. `202353080159`) (see §11)
 - Referee-assignment balancing/conflict rules in detail
@@ -155,4 +155,4 @@ Instant registration · Supervisor is top role (no Admin) · Fresh-equal season 
 
 **Confirmed 2026-12-10 (post-brainstorm, owner-approved):** Stack confirmed as proposed in `ARCHITECTURE.md` §2 (React + Vite + Tailwind mobile-first PWA, Cloudflare Pages Functions + D1, JWT in `httpOnly; Secure; SameSite` cookie, SSE + polling fallback) · UI language English only (V1) · Season/deadline timezone `Asia/Shanghai` · `student_id` strict format: exactly 12 digits, first 4 a year `1900–2099` (e.g. `202353080159`) · Elo numbers (baseline/K/margin/doubles) to be proposed with worked examples for owner approval in T-203 before UI wiring · GitHub (`Developits/Nuist-Pickleball-Club`) + Cloudflare ready (T-001/T-002).
 
-**Confirmed 2026-12-11 (T-203, owner-approved with worked examples):** Elo `E=1/(1+10^(−Δ/400))`, `delta=K·(score−E)` · K=32 fixed for all matches/categories · no margin effect (win/loss only) · doubles = pair-average team expectation with the same team delta applied individually per player · baseline 1500 **provisional** (owner unanswered; long-standing schema default, single `RATING_BASELINE` constant in `src/lib/rating.ts` — change before T-205 wires result application if a different baseline is wanted).
+**Confirmed 2026-12-11 (T-203, owner-approved with worked examples):** Elo `E=1/(1+10^(−Δ/400))`, `delta=K·(score−E)` · K=32 fixed for all matches/categories · no margin effect (win/loss only) · doubles = pair-average team expectation with the same team delta applied individually per player · baseline 1500 (owner-confirmed 2026-12-11; single `RATING_BASELINE` constant in `src/lib/rating.ts`).

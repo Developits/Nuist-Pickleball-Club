@@ -24,7 +24,7 @@ function close(actual: number, expected: number): void {
 const UPSET_DELTA = 24.311901652734655; // 32 * (1 - E(1400,1600))
 const FAVOURITE_DELTA = 7.688098347265349; // 32 * (1 - E(1600,1400))
 
-test("approved constants: baseline 1500 (provisional), K=32 fixed", () => {
+test("approved constants: baseline 1500 (owner-confirmed), K=32 fixed", () => {
   assert.equal(RATING_BASELINE, 1500);
   assert.equal(RATING_K, 32);
 });

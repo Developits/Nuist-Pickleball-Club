@@ -29,8 +29,8 @@ npm run build && npx wrangler pages deploy dist --project-name nuist-pickleball-
   Supervisor view has no button — call
   `POST /api/supervisor/seasons/rollover` with the supervisor cookie, or
   the internal endpoint with the `x-rollover-secret` header.
-- Ratings start fresh at the baseline each season (see the provisional
-  1500 baseline note in `PRD.md` §11 — confirm before first rated play).
+- Ratings start fresh at the baseline each season (owner-confirmed
+  baseline 1500, `PRD.md` §11).
 
 ## Running a tournament (the happy path)
 
@@ -119,11 +119,12 @@ migrations are forward-only, so prefer rolling code back over schema.
       `2026–2027 Fall` (2026-09-01 → 2027-02-28) is current — see `/api/seasons`
 - [x] Remote migrations applied through `0011`
 - [x] This runbook
-- [ ] **Owner**: confirm the provisional 1500 rating baseline
-      (`PRD.md` §11) before the first rated matches are recorded
+- [x] **Owner**: confirmed the 1500 rating baseline (2026-12-11,
+      `PRD.md` §11) — no recorded ratings existed at confirmation time
 - [x] **Owner**: real-phone courtside pass — Honor 90 Pro recording
       (2026-12-11, Android 15 / Chrome 158) reviewed frame-by-frame:
       home, sign-in, and challenge creation work at phone width; the
       recording exposed header overflow (clipped nav + horizontal pan),
-      fixed in the mobile-header-overflow follow-up. One last visual
-      re-check of the header on device after deploy is recommended.
+      fixed in the mobile-header-overflow follow-up. Owner re-checked
+      the header on device after that deploy and verified it fixed
+      (2026-12-11).

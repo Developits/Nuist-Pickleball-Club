@@ -9,9 +9,8 @@ import {
  *
  * Numbers approved by the owner 2026-12-11 (T-203): fixed K=32, no margin
  * effect (win/loss only), doubles use pair-average expectation with the
- * same team delta applied individually. Baseline is 1500 — the owner left
- * that question unanswered, so it stays the long-standing schema default
- * behind this single constant until explicitly confirmed or changed.
+ * same team delta applied individually. Baseline is 1500, confirmed by
+ * the owner on 2026-12-11 (single RATING_BASELINE constant below).
  *
  * E(a,b) = 1 / (1 + 10^(-(a-b)/400)); delta = K * (score - E).
  * Ratings are stored fractional (REAL); display rounding is a UI concern.
