@@ -400,7 +400,10 @@ export default function App() {
             />
           ))}
         {view === "leaderboard" && user && (
-          <LeaderboardView onSelectPlayer={openPlayer} />
+          <LeaderboardView
+            onSelectPlayer={openPlayer}
+            currentUserId={user?.id}
+          />
         )}
         {view === "profile" && user && selectedPlayerId !== null && (
           <PlayerProfileView
