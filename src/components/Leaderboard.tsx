@@ -2,17 +2,14 @@ import { useEffect, useState } from "react";
 import {
   ApiError,
   getLeaderboard,
-  getRecentResults,
   getSeasons,
   type LeaderboardResponse,
   type LeaderboardRow,
-  type RecentResult,
   type SeasonSummary,
 } from "../api.ts";
 import {
   CATEGORIES,
   CATEGORY_LABELS,
-  isCategory,
   type Category,
 } from "../lib/category.ts";
 
@@ -218,120 +215,5 @@ export function LeaderboardView({
         </>
       ) : null}
     </div>
-  );
-}
-
-export function LeaderboardHighlights({
-  onOpen,
-  onSelectPlayer,
-}: {
-  onOpen: () => void;
-  onSelectPlayer: (userId: number) => void;
-}) {
-  const [data, setData] = useState<LeaderboardResponse | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    getLeaderboard("mens_singles")
-      .then((result) => {
-        if (!cancelled) setData(result);
-      })
-      .catch(() => {
-        if (!cancelled) setData(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const top = data?.ranked.slice(0, 3) ?? [];
-
-  return (
-    <section
-      id="leaderboard"
-      className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5"
-    >
-      <h2 className="text-xl font-semibold text-ink">
-        Season leaderboard highlights
-      </h2>
-      {top.length === 0 ? (
-        <p className="mt-2 text-base text-slate-600">
-          The leaderboard will fill up as soon as the first season matches
-          are recorded. Rankings are per category and opponent-strength
-          aware.
-        </p>
-      ) : (
-        <ol className="mt-3 grid gap-2">
-          {top.map((row) => (
-            <Row key={row.user_id} row={row} onSelectPlayer={onSelectPlayer} />
-          ))}
-        </ol>
-      )}
-      <button
-        type="button"
-        onClick={onOpen}
-        className="mt-4 min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold text-slate-800"
-      >
-        View full leaderboard
-      </button>
-    </section>
-  );
-}
-
-export function RecentResultsHighlights() {
-  const [results, setResults] = useState<RecentResult[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    getRecentResults(5)
-      .then((rows) => {
-        if (!cancelled) setResults(rows);
-      })
-      .catch(() => {
-        if (!cancelled) setResults([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const teamNames = (r: RecentResult, team: number) =>
-    r.players
-      .filter((p) => p.team === team)
-      .map((p) => p.name)
-      .join(" + ");
-
-  return (
-    <section
-      id="recent-results"
-      className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5"
-    >
-      <h2 className="text-xl font-semibold text-ink">Recent</h2>
-      {results.length === 0 ? (
-        <p className="mt-2 text-base text-slate-600">
-          None yet.
-        </p>
-      ) : (
-        <ul className="mt-3 grid gap-2">
-          {results.map((r) => (
-            <li
-              key={r.match_id}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-3"
-            >
-              <p className="text-base font-semibold text-ink">
-                {isCategory(r.category) ? CATEGORY_LABELS[r.category] : r.category}
-                {r.status === "voided" ? " · Voided" : ""}
-              </p>
-              <p className="mt-1 text-base text-slate-600">
-                {teamNames(r, 1)} vs {teamNames(r, 2)}
-                {r.team1_score !== null && r.team2_score !== null
-                  ? ` — ${r.team1_score}–${r.team2_score}`
-                  : ""}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }

@@ -3,74 +3,107 @@ import {
   ApiError,
   acceptChallenge,
   declineChallenge,
-  getPublicProfile,
+  getMatchScoring,
   listChallenges,
+  startChallenge,
   type Challenge,
-  type PublicProfile,
+  type MatchScoringState,
   type PublicUser,
 } from "../api.ts";
-import { CATEGORY_LABELS, isCategory, type Category } from "../lib/category.ts";
+import { EverydayScoring } from "./EverydayScoring.tsx";
+import { CATEGORY_LABELS, isCategory } from "../lib/category.ts";
 
 function categoryLabel(category: string): string {
-  return isCategory(category) ? CATEGORY_LABELS[category as Category] : category;
+  return isCategory(category) ? CATEGORY_LABELS[category] : category;
 }
 
 function errorText(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
 }
 
+function teamNames(challenge: Challenge, team: number): string {
+  return challenge.players
+    .filter((p) => p.team === team)
+    .map((p) => p.name)
+    .join(" + ");
+}
+
+function LiveRow({
+  challenge,
+  onOpen,
+}: {
+  challenge: Challenge;
+  onOpen: () => void;
+}) {
+  const [state, setState] = useState<MatchScoringState | null>(null);
+  const matchId = challenge.match?.id ?? null;
+
+  useEffect(() => {
+    if (matchId === null) return;
+    let cancelled = false;
+    const load = () => {
+      getMatchScoring(matchId)
+        .then((next) => {
+          if (!cancelled) setState(next);
+        })
+        .catch(() => undefined);
+    };
+    load();
+    const timer = setInterval(load, 5000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [matchId]);
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left shadow-sm"
+    >
+      <span className="shrink-0 animate-pulse rounded-full bg-ball px-2.5 py-1 text-xs font-bold text-court-deep">
+        LIVE
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-semibold text-ink">
+          {categoryLabel(challenge.category)} · {teamNames(challenge, 1)} vs{" "}
+          {teamNames(challenge, 2)}
+        </span>
+        <span className="block text-sm text-slate-500">
+          {state?.setup
+            ? `${state.scores[0]}–${state.scores[1]}${state.servingPlayerId !== null ? ` · Serving ${challenge.players.find((p) => p.id === state.servingPlayerId)?.name ?? ""}` : ""}`
+            : "Started"}
+        </span>
+      </span>
+    </button>
+  );
+}
+
 export function PlayerHome({
   user,
-  onViewChallenges,
+  onOpenChallenge,
 }: {
   user: PublicUser;
-  onViewChallenges: () => void;
+  onOpenChallenge: (challengeId: number) => void;
 }) {
   const [challenges, setChallenges] = useState<Challenge[]>([]);
-  const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
-
-  async function load() {
-    const [challengesResult, profileResult] = await Promise.allSettled([
-      listChallenges({ status: "active", limit: 50 }),
-      getPublicProfile(user.id!),
-    ]);
-    if (challengesResult.status === "fulfilled") {
-      setChallenges(challengesResult.value.challenges);
-    }
-    if (profileResult.status === "fulfilled") {
-      setProfile(profileResult.value);
-    }
-    if (
-      challengesResult.status === "rejected" &&
-      profileResult.status === "rejected"
-    ) {
-      setError("Could not load your home. Please try again.");
-    } else {
-      setError(null);
-    }
-    setLoading(false);
-  }
+  const [scoringMatchId, setScoringMatchId] = useState<number | null>(null);
+  const [scoringChallenge, setScoringChallenge] = useState<Challenge | null>(
+    null,
+  );
 
   useEffect(() => {
     let cancelled = false;
-    Promise.allSettled([listChallenges({ status: "active", limit: 50 }), getPublicProfile(user.id!)])
-      .then(([challengesResult, profileResult]) => {
-        if (cancelled) return;
-        if (challengesResult.status === "fulfilled") {
-          setChallenges(challengesResult.value.challenges);
-        }
-        if (profileResult.status === "fulfilled") {
-          setProfile(profileResult.value);
-        }
-        if (
-          challengesResult.status === "rejected" &&
-          profileResult.status === "rejected"
-        ) {
-          setError("Could not load your home. Please try again.");
-        }
+    listChallenges({ status: "active", limit: 50 })
+      .then((page) => {
+        if (!cancelled) setChallenges(page.challenges);
+      })
+      .catch(() => {
+        if (!cancelled) setError("Could not load your matches.");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -78,9 +111,20 @@ export function PlayerHome({
     return () => {
       cancelled = true;
     };
-    // user.id is stable for a signed-in session.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function load() {
+    try {
+      setChallenges(
+        (await listChallenges({ status: "active", limit: 50 })).challenges,
+      );
+      setError(null);
+    } catch (caught) {
+      setError(errorText(caught, "Could not load your matches."));
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function act(
     challengeId: number,
@@ -98,23 +142,38 @@ export function PlayerHome({
     }
   }
 
-  const needsAcceptance = challenges.filter((c) => {
-    if (c.status !== "pending") return false;
-    const me = c.players.find((p) => p.id === user.id);
-    return (
-      (me !== undefined && !me.accepted) ||
-      (c.referee?.id === user.id && !c.referee_accepted)
-    );
-  });
-  const upNext = challenges.filter(
-    (c) => c.status === "accepted" || c.status === "started",
-  );
+  async function startAndScore(challenge: Challenge) {
+    setBusyId(challenge.id);
+    setError(null);
+    try {
+      const updated = await startChallenge(challenge.id);
+      await load();
+      if (updated.match_id !== null) {
+        setScoringChallenge(updated);
+        setScoringMatchId(updated.match_id);
+      }
+    } catch (caught) {
+      setError(errorText(caught, "Could not start the match."));
+    } finally {
+      setBusyId(null);
+    }
+  }
 
-  const teamNames = (c: Challenge, team: number) =>
-    c.players
-      .filter((p) => p.team === team)
-      .map((p) => p.name)
-      .join(" + ");
+  const needsYou = challenges.filter((c) => {
+    const me = c.players.find((p) => p.id === user.id);
+    const isRef = c.referee?.id === user.id;
+    if (c.status === "pending") {
+      return (
+        (me !== undefined && !me.accepted) ||
+        (isRef && !c.referee_accepted)
+      );
+    }
+    if (c.status === "accepted" || c.status === "started") return isRef;
+    return false;
+  });
+  const live = challenges.filter(
+    (c) => c.status === "started" && c.referee?.id !== user.id,
+  );
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
@@ -128,183 +187,96 @@ export function PlayerHome({
         </p>
       ) : null}
 
+      <h2 className="mt-8 text-xl font-semibold text-ink">Needs you</h2>
       {loading ? (
-        <p className="mt-6 text-base text-slate-500">Loading…</p>
+        <p className="mt-3 text-base text-slate-500">Loading…</p>
+      ) : needsYou.length === 0 ? (
+        <p className="mt-3 text-base text-slate-600">None.</p>
       ) : (
-        <>
-          <section className="mt-8">
-            <h2 className="text-xl font-semibold text-ink">
-              Needs you
-            </h2>
-            {needsAcceptance.length === 0 ? (
-              <p className="mt-2 text-base text-slate-600">
-                None.
+        <div className="mt-3 grid gap-3">
+          {needsYou.map((c) => (
+            <div
+              key={c.id}
+              className="rounded-2xl border border-amber-200 bg-amber-50 p-4"
+            >
+              <p className="text-base font-semibold text-ink">
+                {categoryLabel(c.category)} — {teamNames(c, 1)} vs{" "}
+                {teamNames(c, 2)}
               </p>
-            ) : (
-              <div className="mt-3 grid gap-3">
-                {needsAcceptance.map((c) => (
-                  <div
-                    key={c.id}
-                    className="rounded-2xl border border-amber-200 bg-amber-50 p-4"
-                  >
-                    <p className="text-base font-semibold text-ink">
-                      {categoryLabel(c.category)} — {teamNames(c, 1)} vs{" "}
-                      {teamNames(c, 2)}
-                    </p>
-                    <p className="mt-1 text-sm text-slate-600">
-                      Referee: {c.referee?.name ?? "—"} · Expires{" "}
-                      {new Date(c.expires_at).toLocaleString()}
-                    </p>
-                    <div className="mt-3 flex gap-2">
-                      <button
-                        type="button"
-                        disabled={busyId === c.id}
-                        onClick={() => void act(c.id, acceptChallenge)}
-                        className="min-h-11 rounded-full bg-court px-4 text-sm font-semibold text-white disabled:opacity-50"
-                      >
-                        {busyId === c.id ? "Working…" : "Accept"}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyId === c.id}
-                        onClick={() => void act(c.id, declineChallenge)}
-                        className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold disabled:opacity-50"
-                      >
-                        Decline
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="mt-10">
-            <h2 className="text-xl font-semibold text-ink">
-              Up next
-            </h2>
-            {upNext.length === 0 ? (
-              <p className="mt-2 text-base text-slate-600">
-                None.
-              </p>
-            ) : (
-              <div className="mt-3 grid gap-3">
-                {upNext.map((c) => (
-                  <div
-                    key={c.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 p-4"
-                  >
-                    <div>
-                      <p className="text-base font-semibold text-ink">
-                        {categoryLabel(c.category)} — {teamNames(c, 1)} vs{" "}
-                        {teamNames(c, 2)}
-                      </p>
-                      <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
-                        {c.status === "started" ? (
-                          <span className="animate-pulse rounded-full bg-ball px-2.5 py-0.5 text-xs font-bold tracking-wide text-court-deep uppercase">
-                            Live
-                          </span>
-                        ) : null}
-                        {c.status === "started"
-                          ? "Live now"
-                          : "Ready to start"}
-                        {c.referee?.id === user.id
-                          ? " · You are the referee"
-                          : ""}
-                      </p>
-                    </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {c.status === "pending" ? (
+                  <>
                     <button
                       type="button"
-                      onClick={onViewChallenges}
-                      className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold"
+                      disabled={busyId === c.id}
+                      onClick={() => void act(c.id, acceptChallenge)}
+                      className="min-h-11 rounded-full bg-court px-4 text-sm font-semibold text-white disabled:opacity-50"
                     >
-                      Open
+                      {busyId === c.id ? "Working…" : "Accept"}
                     </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="mt-10">
-            <h2 className="text-xl font-semibold text-ink">
-              Your rankings
-              {profile ? ` — ${profile.currentSeason.label}` : ""}
-            </h2>
-            {!profile || profile.categories.length === 0 ? (
-              <p className="mt-2 text-base text-slate-600">
-                No rated matches yet.
-              </p>
-            ) : (
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                {profile.categories.map((c) => (
-                  <div
-                    key={c.category}
-                    className="rounded-2xl border border-slate-200 bg-white p-4"
+                    <button
+                      type="button"
+                      disabled={busyId === c.id}
+                      onClick={() => void act(c.id, declineChallenge)}
+                      className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold disabled:opacity-50"
+                    >
+                      Decline
+                    </button>
+                  </>
+                ) : c.status === "accepted" ? (
+                  <button
+                    type="button"
+                    disabled={busyId === c.id}
+                    onClick={() => void startAndScore(c)}
+                    className="min-h-11 rounded-full bg-court px-4 text-sm font-semibold text-white disabled:opacity-50"
                   >
-                    <p className="text-base font-semibold text-ink">
-                      {categoryLabel(c.category)}
-                    </p>
-                    <p className="mt-2 font-display text-3xl font-bold text-ink tabular-nums">
-                      {Math.round(c.rating)}
-                    </p>
-                    <p className="mt-1 text-sm text-slate-600">
-                      {c.tier === "ranked" ? `Rank #${c.rank}` : "Provisional"}{" "}
-                      · {c.matches} matches · {c.wins}W–{c.losses}L (
-                      {Math.round(c.win_rate * 100)}%)
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="mt-10">
-            <h2 className="text-xl font-semibold text-ink">
-              Recent
-            </h2>
-            {!profile || profile.matches.length === 0 ? (
-              <p className="mt-2 text-base text-slate-600">
-                None yet.
-              </p>
-            ) : (
-              <ul className="mt-3 grid gap-2">
-                {profile.matches.slice(0, 5).map((m) => (
-                  <li
-                    key={m.match_id}
-                    className="rounded-xl border border-slate-200 px-4 py-3"
+                    {busyId === c.id ? "Starting…" : "Start match"}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busyId === c.id}
+                    onClick={() => {
+                      setScoringChallenge(c);
+                      setScoringMatchId(c.match_id ?? c.match?.id ?? null);
+                    }}
+                    className="min-h-11 rounded-full bg-ball px-4 text-sm font-bold text-court-deep disabled:opacity-50"
                   >
-                    <p className="text-base font-semibold text-ink">
-                      {categoryLabel(m.category)}{" "}
-                      <span className="font-normal text-slate-500">
-                        {m.status === "voided"
-                          ? "· Voided"
-                          : m.won
-                            ? "· Won"
-                            : "· Lost"}
-                      </span>
-                    </p>
-                    <p className="mt-1 text-base text-slate-600">
-                      {m.players
-                        .filter((p) => p.team === 1)
-                        .map((p) => p.name)
-                        .join(" + ")}{" "}
-                      vs{" "}
-                      {m.players
-                        .filter((p) => p.team === 2)
-                        .map((p) => p.name)
-                        .join(" + ")}
-                      {m.team1_score !== null && m.team2_score !== null
-                        ? ` — ${m.team1_score}–${m.team2_score}`
-                        : ""}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </>
+                    Open scoring
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
       )}
+
+      {live.length > 0 ? (
+        <>
+          <h2 className="mt-10 text-xl font-semibold text-ink">Live</h2>
+          <div className="mt-3 grid gap-3">
+            {live.map((c) => (
+              <LiveRow
+                key={c.id}
+                challenge={c}
+                onOpen={() => onOpenChallenge(c.id)}
+              />
+            ))}
+          </div>
+        </>
+      ) : null}
+
+      {scoringMatchId !== null && scoringChallenge ? (
+        <EverydayScoring
+          challenge={scoringChallenge}
+          matchId={scoringMatchId}
+          onClose={() => setScoringMatchId(null)}
+          onFinished={async () => {
+            setScoringMatchId(null);
+            await load();
+          }}
+        />
+      ) : null}
     </div>
   );
 }
