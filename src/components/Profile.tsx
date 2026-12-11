@@ -188,8 +188,7 @@ export function PlayerProfileView({
           </h2>
           {profile.trophies.length === 0 ? (
             <p className="mt-2 text-base text-slate-600">
-              No tournament trophies yet. Supervisor-run tournaments will
-              appear here.
+              None yet.
             </p>
           ) : (
             <ul className="mt-3 grid gap-2">

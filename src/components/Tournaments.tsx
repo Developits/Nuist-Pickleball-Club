@@ -50,8 +50,7 @@ function TournamentCards({
   if (items.length === 0) {
     return (
       <p className="mt-2 text-base text-slate-600">
-        No tournaments announced yet. When a supervisor publishes one,
-        registration details will appear here.
+        None yet.
       </p>
     );
   }
@@ -163,10 +162,6 @@ export function TournamentsView({
       <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
         Tournaments
       </h1>
-      <p className="mt-2 text-base text-slate-600">
-        Supervisor-run single-elimination tournaments. Announce, register,
-        draw, schedule, live scores, champion.
-      </p>
       {error ? (
         <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-base text-red-800">
           {error}

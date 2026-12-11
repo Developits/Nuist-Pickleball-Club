@@ -119,7 +119,7 @@ export function PlayerHome({
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
       <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
-        Welcome, {user.name}
+        {user.name}
       </h1>
 
       {error ? (
@@ -134,11 +134,11 @@ export function PlayerHome({
         <>
           <section className="mt-8">
             <h2 className="text-xl font-semibold text-ink">
-              Needs your acceptance
+              Needs you
             </h2>
             {needsAcceptance.length === 0 ? (
               <p className="mt-2 text-base text-slate-600">
-                Nothing waiting on you right now.
+                None.
               </p>
             ) : (
               <div className="mt-3 grid gap-3">
@@ -181,11 +181,11 @@ export function PlayerHome({
 
           <section className="mt-10">
             <h2 className="text-xl font-semibold text-ink">
-              Up next & live
+              Up next
             </h2>
             {upNext.length === 0 ? (
               <p className="mt-2 text-base text-slate-600">
-                No matches ready to start right now.
+                None.
               </p>
             ) : (
               <div className="mt-3 grid gap-3">
@@ -218,19 +218,12 @@ export function PlayerHome({
                       onClick={onViewChallenges}
                       className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold"
                     >
-                      Open in Challenges
+                      Open
                     </button>
                   </div>
                 ))}
               </div>
             )}
-            <button
-              type="button"
-              onClick={onViewChallenges}
-              className="mt-4 min-h-11 rounded-full bg-court px-5 text-sm font-semibold text-white"
-            >
-              View all challenges
-            </button>
           </section>
 
           <section className="mt-10">
@@ -240,8 +233,7 @@ export function PlayerHome({
             </h2>
             {!profile || profile.categories.length === 0 ? (
               <p className="mt-2 text-base text-slate-600">
-                No rated matches yet this season. Play 5 matches in a
-                category to become ranked in it.
+                No rated matches yet.
               </p>
             ) : (
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -269,11 +261,11 @@ export function PlayerHome({
 
           <section className="mt-10">
             <h2 className="text-xl font-semibold text-ink">
-              Recent results
+              Recent
             </h2>
             {!profile || profile.matches.length === 0 ? (
               <p className="mt-2 text-base text-slate-600">
-                No completed matches yet.
+                None yet.
               </p>
             ) : (
               <ul className="mt-3 grid gap-2">

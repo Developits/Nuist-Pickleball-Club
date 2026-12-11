@@ -106,8 +106,7 @@ export function NoticesManagerView() {
           Club notices
         </h2>
         <p className="mt-1 text-base text-slate-600">
-          Notices appear on the public home page. Pin important announcements
-          so they stay first.
+          On the home page · pinned first.
         </p>
 
         {error ? (

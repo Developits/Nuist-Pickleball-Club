@@ -122,8 +122,8 @@ export function LeaderboardView({
         Leaderboard
       </h1>
       <p className="mt-2 text-base text-slate-600">
-        {data ? `${data.season.label} season` : "Current season"} · ranked
-        players need at least 5 matches in the category.
+        {data ? `${data.season.label} season` : "Current season"} · 5+
+        matches = ranked
       </p>
 
       <div className="mt-5 flex max-w-xs flex-col gap-1.5">
@@ -191,7 +191,7 @@ export function LeaderboardView({
           </h2>
           {data.ranked.length === 0 ? (
             <p className="mt-2 text-base text-slate-600">
-              No ranked players yet in this category.
+              No ranked players yet.
             </p>
           ) : (
             <ol className="mt-3 grid gap-2">
@@ -206,7 +206,7 @@ export function LeaderboardView({
           </h2>
           {data.provisional.length === 0 ? (
             <p className="mt-2 text-base text-slate-600">
-              No provisional players in this category.
+              None yet.
             </p>
           ) : (
             <ol className="mt-3 grid gap-2">
@@ -306,11 +306,10 @@ export function RecentResultsHighlights() {
       id="recent-results"
       className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5"
     >
-      <h2 className="text-xl font-semibold text-ink">Recent results</h2>
+      <h2 className="text-xl font-semibold text-ink">Recent</h2>
       {results.length === 0 ? (
         <p className="mt-2 text-base text-slate-600">
-          Completed match results will appear here once matches are
-          recorded.
+          None yet.
         </p>
       ) : (
         <ul className="mt-3 grid gap-2">

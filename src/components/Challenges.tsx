@@ -888,11 +888,6 @@ export function ChallengesView({ user }: { user: PublicUser }) {
       <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
         Challenges
       </h1>
-      <p className="mt-2 text-base text-slate-600">
-        Type a name, tap a match. Everyone accepts, then the referee
-        records the result.
-      </p>
-
       {error ? (
         <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-base text-red-800">
           {error}
@@ -1121,7 +1116,7 @@ export function ChallengesView({ user }: { user: PublicUser }) {
         ) : challenges.length === 0 ? (
           <p className="mt-4 text-base text-slate-600">
             {tab === "active"
-              ? "No active challenges. Create one above."
+              ? "No active challenges."
               : "No completed matches yet."}
           </p>
         ) : (

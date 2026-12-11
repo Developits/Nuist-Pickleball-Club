@@ -43,7 +43,7 @@ function FormShell({
   children,
 }: {
   title: string;
-  intro: string;
+  intro?: string;
   error: string | null;
   notice?: string | null;
   submitLabel: string;
@@ -57,7 +57,7 @@ function FormShell({
       <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
         {title}
       </h1>
-      <p className="mt-2 text-base text-slate-600">{intro}</p>
+      {intro ? <p className="mt-2 text-base text-slate-600">{intro}</p> : null}
       {notice ? (
         <p
           role="status"
@@ -131,7 +131,6 @@ export function LoginForm({
   return (
     <FormShell
       title="Sign in"
-      intro="Use your student ID and password."
       error={error}
       notice={notice}
       submitLabel="Sign in"
@@ -210,7 +209,7 @@ export function RegisterForm({
   return (
     <FormShell
       title="Create account"
-      intro="For NUIST students — instant sign-up, no approval needed."
+      intro="For NUIST students."
       error={error}
       submitLabel="Create account"
       busy={busy}
