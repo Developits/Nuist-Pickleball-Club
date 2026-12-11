@@ -41,9 +41,12 @@ test("form controls are labelled", () => {
 // Found on a real Honor 90 Pro recording (T-902): the header row
 // overflowed phone widths, clipping nav items and allowing horizontal
 // page pan. The header must wrap instead of overflowing.
-test("header wraps within phone widths instead of overflowing", () => {
+test("mobile shell: single-row header + bottom tab bar (no wrapped nav, no footer nav)", () => {
   const app = readSrc("App.tsx");
-  assert.match(app, /flex-wrap/);
+  // Primary navigation lives in the bottom tab bar on mobile; the header is
+  // a single row and the footer carries no duplicate nav buttons.
+  assert.match(app, /aria-label="Mobile"/);
   assert.match(app, /whitespace-nowrap/);
+  assert.doesNotMatch(app, /aria-label="Footer"/);
   assert.match(readSrc("index.css"), /overflow-x:\s*clip/);
 });

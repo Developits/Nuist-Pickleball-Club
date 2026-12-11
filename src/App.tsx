@@ -11,7 +11,7 @@ import { ChallengesView } from "./components/Challenges.tsx";
 import { LeaderboardView } from "./components/Leaderboard.tsx";
 import { NotificationsView } from "./components/Notifications.tsx";
 import { AuditLogView } from "./components/AuditLog.tsx";
-import { LogoLockup } from "./components/Logo.tsx";
+import { LogoLockup, LogoMark } from "./components/Logo.tsx";
 import { PlayerHome } from "./components/PlayerHome.tsx";
 import { PlayerProfileView } from "./components/Profile.tsx";
 import { SupervisorTournamentsView } from "./components/SupervisorTournaments.tsx";
@@ -475,42 +475,9 @@ export default function App() {
       ) : null}
 
       <footer className="bg-court-deep text-white">
-        <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-4 px-4 py-10 text-center">
-          <LogoLockup />
-          <p className="max-w-md text-sm text-white/75">
-            Everyday matches, season rankings, and tournaments for NUIST
-            students.
-          </p>
-          {user ? (
-            <nav aria-label="Footer" className="flex flex-wrap justify-center gap-2">
-              <button type="button" onClick={() => setView("tournaments")} className="min-h-11 rounded-full px-4 text-sm font-semibold text-white hover:bg-white/10">
-                Tournaments
-              </button>
-              <button type="button" onClick={() => setView("leaderboard")} className="min-h-11 rounded-full px-4 text-sm font-semibold text-white hover:bg-white/10">
-                Leaderboard
-              </button>
-              <button type="button" onClick={() => setView("challenges")} className="min-h-11 rounded-full px-4 text-sm font-semibold text-white hover:bg-white/10">
-                Challenges
-              </button>
-            </nav>
-          ) : (
-            <nav aria-label="Footer" className="flex flex-wrap justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginNotice(null);
-                  setView("login");
-                }}
-                className="min-h-11 rounded-full px-4 text-sm font-semibold text-white hover:bg-white/10"
-              >
-                Sign in
-              </button>
-              <button type="button" onClick={() => setView("register")} className="min-h-11 rounded-full bg-ball px-4 text-sm font-bold text-court-deep">
-                Create account
-              </button>
-            </nav>
-          )}
-          <p className="text-sm text-white/50">
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-center gap-2 px-4 py-5">
+          <LogoMark className="h-6 w-6 shrink-0 text-ball" decorative />
+          <p className="text-sm text-white/60">
             NUIST Pickleball Club · Fall &amp; Spring seasons
           </p>
         </div>
