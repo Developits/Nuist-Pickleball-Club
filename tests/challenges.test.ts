@@ -134,6 +134,69 @@ test("create with explicit category: matching accepted, mismatched rejected", as
   );
 });
 
+test("list: status groups, cursor paging, counts", async () => {
+  const db = createTestDb();
+  const players = seedPlayers(db);
+  const ids: number[] = [];
+  for (let i = 0; i < 3; i += 1) {
+    ids.push((await createDoubles(db, players)).id);
+  }
+
+  // A completed challenge inserted directly (terminal group).
+  const completedId = (
+    db.db
+      .prepare(
+        "INSERT INTO challenges (format, category, status, created_by, referee_id, expires_at, created_at, updated_at) " +
+          "VALUES ('doubles', 'mens_doubles', 'completed', ?, ?, '2026-01-02T00:00:00.000Z', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z') RETURNING id",
+      )
+      .get(players.creator.id, players.referee.id) as unknown as { id: number }
+  ).id;
+  db.db
+    .prepare(
+      "INSERT INTO challenge_participants (challenge_id, user_id, team, accepted_at) VALUES (?, ?, 1, '2026-01-01T00:00:00.000Z')",
+    )
+    .run(completedId, players.creator.id);
+
+  type ListBody = {
+    challenges: { id: number }[];
+    hasMore: boolean;
+    counts: { active: number; completed: number };
+  };
+  const list = async (qs: string) =>
+    (await (
+      await call(listHandler, db, await authed(players.creator, { url: `http://localhost/api/challenges${qs}` }))
+    ).json()) as ListBody;
+
+  // Default = active only, newest first.
+  const firstPage = await list("?limit=2");
+  assert.deepEqual(
+    firstPage.challenges.map((c) => c.id),
+    [ids[2], ids[1]],
+  );
+  assert.equal(firstPage.hasMore, true);
+  assert.deepEqual(firstPage.counts, { active: 3, completed: 1 });
+
+  const secondPage = await list(`?limit=2&before=${ids[1]}`);
+  assert.deepEqual(
+    secondPage.challenges.map((c) => c.id),
+    [ids[0]],
+  );
+  assert.equal(secondPage.hasMore, false);
+
+  const completed = await list("?status=completed");
+  assert.deepEqual(
+    completed.challenges.map((c) => c.id),
+    [completedId],
+  );
+
+  const badStatus = await call(
+    listHandler,
+    db,
+    await authed(players.creator, { url: "http://localhost/api/challenges?status=nope" }),
+  );
+  assert.equal(badStatus.status, 400);
+});
+
 test("create doubles: category derived, creator auto-accepted, others notified", async () => {
   const db = createTestDb();
   const players = seedPlayers(db);

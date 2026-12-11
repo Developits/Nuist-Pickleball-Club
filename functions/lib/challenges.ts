@@ -529,6 +529,14 @@ export const onRequestCreateChallenge: PagesFunction<AuthGuardEnv> = async ({
 // List / detail
 // ---------------------------------------------------------------------------
 
+type ChallengeListStatus = "active" | "completed" | "all";
+
+const LIST_STATUS_CLAUSES: Record<ChallengeListStatus, string> = {
+  active: "c.status IN ('pending', 'accepted', 'started')",
+  completed: "c.status IN ('completed', 'declined', 'expired')",
+  all: "1 = 1",
+};
+
 export const onRequestListChallenges: PagesFunction<AuthGuardEnv> = async ({
   request,
   env,
@@ -538,21 +546,81 @@ export const onRequestListChallenges: PagesFunction<AuthGuardEnv> = async ({
     return guard.response;
   }
   await expireStaleChallenges(env, new Date());
+
+  const params = new URL(request.url).searchParams;
+  const statusParam = params.get("status") ?? "active";
+  if (statusParam !== "active" && statusParam !== "completed" && statusParam !== "all") {
+    return jsonError(
+      400,
+      "validation_error",
+      "status must be 'active', 'completed', or 'all'.",
+    );
+  }
+  const status = statusParam as ChallengeListStatus;
+
+  let limit = 10;
+  const limitParam = params.get("limit");
+  if (limitParam !== null) {
+    const parsed = Number(limitParam);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 50) {
+      return jsonError(400, "validation_error", "limit must be 1-50.");
+    }
+    limit = parsed;
+  }
+  let before: number | null = null;
+  const beforeParam = params.get("before");
+  if (beforeParam !== null) {
+    const parsed = Number(beforeParam);
+    if (!Number.isInteger(parsed) || parsed <= 0) {
+      return jsonError(400, "validation_error", "before must be a positive integer.");
+    }
+    before = parsed;
+  }
+
+  const involved =
+    "c.created_by = ? OR c.referee_id = ? " +
+    "OR EXISTS (SELECT 1 FROM challenge_participants cp WHERE cp.challenge_id = c.id AND cp.user_id = ?)";
+  const bindUser = (sql: string) =>
+    env.DB.prepare(sql).bind(guard.user.id, guard.user.id, guard.user.id);
+
+  const [activeCount, completedCount] = await Promise.all([
+    bindUser(
+      `SELECT COUNT(*) AS n FROM challenges c WHERE (${involved}) AND (${LIST_STATUS_CLAUSES.active})`,
+    ).first<{ n: number }>(),
+    bindUser(
+      `SELECT COUNT(*) AS n FROM challenges c WHERE (${involved}) AND (${LIST_STATUS_CLAUSES.completed})`,
+    ).first<{ n: number }>(),
+  ]);
+
+  let sql =
+    "SELECT c.* FROM challenges c WHERE (" +
+    involved +
+    ") AND (" +
+    LIST_STATUS_CLAUSES[status] +
+    ")";
+  if (before !== null) sql += " AND c.id < ?";
+  sql += " ORDER BY c.id DESC LIMIT ?";
+  const listParams: number[] = [guard.user.id, guard.user.id, guard.user.id];
+  if (before !== null) listParams.push(before);
+  listParams.push(limit + 1);
   const rows = (
-    await env.DB.prepare(
-      "SELECT c.* FROM challenges c WHERE c.created_by = ? OR c.referee_id = ? " +
-        "OR EXISTS (SELECT 1 FROM challenge_participants cp WHERE cp.challenge_id = c.id AND cp.user_id = ?) " +
-        "ORDER BY c.created_at DESC, c.id DESC",
-    )
-      .bind(guard.user.id, guard.user.id, guard.user.id)
-      .all<ChallengeRow>()
+    await env.DB.prepare(sql).bind(...listParams).all<ChallengeRow>()
   ).results;
 
+  const hasMore = rows.length > limit;
+  const pageRows = hasMore ? rows.slice(0, limit) : rows;
   const challenges = [];
-  for (const row of rows) {
+  for (const row of pageRows) {
     challenges.push(await serializeChallenge(env, row));
   }
-  return jsonOk({ challenges });
+  return jsonOk({
+    challenges,
+    hasMore,
+    counts: {
+      active: activeCount?.n ?? 0,
+      completed: completedCount?.n ?? 0,
+    },
+  });
 };
 
 async function loadVisibleChallenge(

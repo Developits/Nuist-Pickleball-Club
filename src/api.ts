@@ -225,12 +225,27 @@ export async function createChallenge(
   return (data as { challenge: Challenge }).challenge;
 }
 
-export async function listChallenges(): Promise<Challenge[]> {
+export interface ChallengeListPage {
+  challenges: Challenge[];
+  hasMore: boolean;
+  counts: { active: number; completed: number };
+}
+
+export async function listChallenges(opts?: {
+  status?: "active" | "completed" | "all";
+  limit?: number;
+  before?: number;
+}): Promise<ChallengeListPage> {
+  const params = new URLSearchParams();
+  if (opts?.status) params.set("status", opts.status);
+  if (opts?.limit !== undefined) params.set("limit", String(opts.limit));
+  if (opts?.before !== undefined) params.set("before", String(opts.before));
+  const query = params.toString();
   const data = await getJson(
-    "/api/challenges",
+    `/api/challenges${query ? `?${query}` : ""}`,
     "Could not load your challenges.",
   );
-  return (data as { challenges: Challenge[] }).challenges;
+  return data as ChallengeListPage;
 }
 
 export async function acceptChallenge(id: number): Promise<Challenge> {

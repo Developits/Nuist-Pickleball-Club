@@ -258,6 +258,7 @@ function ChallengeCard({
   const [corr2, setCorr2] = useState("");
   const [showVoid, setShowVoid] = useState(false);
   const [voidReason, setVoidReason] = useState("");
+  const [expanded, setExpanded] = useState(false);
 
   const mePlayer = challenge.players.find((p) => p.id === user.id);
   const matchIdForLive = challenge.match?.id ?? null;
@@ -333,23 +334,88 @@ function ChallengeCard({
     </div>
   );
 
+  const teamNames = (team: number) =>
+    challenge.players
+      .filter((pl) => pl.team === team)
+      .map((pl) => pl.name)
+      .join(" + ");
+  const myTeam = mePlayer?.team;
+  const titleNames =
+    myTeam === 1
+      ? `vs ${teamNames(2)}`
+      : myTeam === 2
+        ? `vs ${teamNames(1)}`
+        : `${teamNames(1)} vs ${teamNames(2)}`;
+  const shortDate = (iso: string) =>
+    new Date(iso).toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+    });
+  let metaLine = "";
+  if (challenge.status === "pending") {
+    metaLine = `${canAccept ? "Waiting for you" : "Waiting for others"} · expires ${shortDate(challenge.expires_at)}`;
+  } else if (challenge.status === "accepted") {
+    metaLine = isReferee ? "You're refereeing" : "Ready to start";
+  } else if (challenge.status === "started") {
+    metaLine = liveState?.setup
+      ? `Live ${liveState.scores[0]}–${liveState.scores[1]}`
+      : isReferee
+        ? "Tap to score"
+        : "Live now";
+  } else if (challenge.status === "completed" && match?.game) {
+    const score = `${match.game.team1_score}–${match.game.team2_score}`;
+    metaLine =
+      myTeam !== undefined
+        ? `${score} · ${match.game.winner_team === myTeam ? "Won" : "Lost"}`
+        : score;
+  } else if (challenge.status === "declined") {
+    metaLine = "Declined";
+  } else if (challenge.status === "expired") {
+    metaLine = "Expired";
+  }
+
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-lg font-semibold text-ink">
-          {categoryLabel(challenge.category)}
-        </h3>
+    <article className="bg-white">
+      <button
+        type="button"
+        onClick={() => setExpanded((value) => !value)}
+        aria-expanded={expanded}
+        aria-label={`${categoryLabel(challenge.category)} ${titleNames}, ${metaLine}`}
+        className="flex min-h-[60px] w-full items-center gap-3 px-4 py-3 text-left hover:bg-paper"
+      >
         <span
-          className={`rounded-full px-3 py-1 text-sm font-bold ${STATUS_STYLES[challenge.status] ?? "bg-slate-100 text-slate-700"}`}
+          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${STATUS_STYLES[challenge.status] ?? "bg-slate-100 text-slate-700"}`}
         >
           {STATUS_LABELS[challenge.status] ?? challenge.status}
         </span>
-      </div>
-      <p className="mt-1 text-sm text-slate-500">
-        Referee: {challenge.referee?.name ?? "—"} (
-        {challenge.referee_accepted ? "accepted" : "waiting"}) · Expires{" "}
-        {new Date(challenge.expires_at).toLocaleString()}
-      </p>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-semibold text-ink">
+            {categoryLabel(challenge.category)} · {titleNames}
+          </span>
+          <span className="block truncate text-sm text-slate-500">
+            {metaLine}
+          </span>
+        </span>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={`h-5 w-5 shrink-0 text-slate-400 transition-transform ${expanded ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      {expanded ? (
+        <div className="border-t border-slate-100 px-4 pb-4 pt-3">
+          <p className="text-sm text-slate-500">
+            Referee: {challenge.referee?.name ?? "—"} (
+            {challenge.referee_accepted ? "accepted" : "waiting"}) · Expires{" "}
+            {new Date(challenge.expires_at).toLocaleString()}
+          </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {teamLine(1)}
@@ -489,6 +555,8 @@ function ChallengeCard({
           </button>
         </form>
       ) : null}
+        </div>
+      ) : null}
 
       {scoringMatchId !== null ? (
         <EverydayScoring
@@ -505,8 +573,29 @@ function ChallengeCard({
   );
 }
 
+const PAGE_SIZE = 10;
+
+function needsYouChallenge(challenge: Challenge, user: PublicUser): boolean {
+  const me = challenge.players.find((pl) => pl.id === user.id);
+  const isRef = challenge.referee?.id === user.id;
+  if (challenge.status === "pending") {
+    return (
+      (me !== undefined && !me.accepted) ||
+      (isRef && !challenge.referee_accepted)
+    );
+  }
+  if (challenge.status === "accepted" || challenge.status === "started") {
+    return isRef;
+  }
+  return false;
+}
+
 export function ChallengesView({ user }: { user: PublicUser }) {
   const [challenges, setChallenges] = useState<Challenge[]>([]);
+  const [tab, setTab] = useState<"active" | "completed">("active");
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [counts, setCounts] = useState({ active: 0, completed: 0 });
   const [loading, setLoading] = useState(true);
   const [nowMs, setNowMs] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -521,11 +610,25 @@ export function ChallengesView({ user }: { user: PublicUser }) {
   const setField = (key: string) => (value: string) =>
     setFields((prev) => ({ ...prev, [key]: value }));
 
+  function applyPage(
+    page: Awaited<ReturnType<typeof listChallenges>>,
+    append: boolean,
+  ) {
+    setChallenges((prev) =>
+      append ? [...prev, ...page.challenges] : page.challenges,
+    );
+    setHasMore(page.hasMore);
+    setCounts(page.counts);
+    setNowMs(Date.now());
+    setError(null);
+  }
+
   async function load() {
     try {
-      setChallenges(await listChallenges());
-      setNowMs(Date.now());
-      setError(null);
+      applyPage(
+        await listChallenges({ status: tab, limit: PAGE_SIZE }),
+        false,
+      );
     } catch (caught) {
       setError(errorText(caught, "Could not load your challenges."));
     } finally {
@@ -533,15 +636,44 @@ export function ChallengesView({ user }: { user: PublicUser }) {
     }
   }
 
+  function switchTab(next: "active" | "completed") {
+    if (next === tab) return;
+    setTab(next);
+    setChallenges([]);
+    setHasMore(false);
+    setLoading(true);
+    listChallenges({ status: next, limit: PAGE_SIZE })
+      .then((page) => applyPage(page, false))
+      .catch((caught: unknown) => {
+        setError(errorText(caught, "Could not load your challenges."));
+      })
+      .finally(() => setLoading(false));
+  }
+
+  async function loadMore() {
+    if (!hasMore || loadingMore || challenges.length === 0) return;
+    setLoadingMore(true);
+    try {
+      applyPage(
+        await listChallenges({
+          status: tab,
+          limit: PAGE_SIZE,
+          before: challenges[challenges.length - 1].id,
+        }),
+        true,
+      );
+    } catch (caught) {
+      setError(errorText(caught, "Could not load more challenges."));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
   useEffect(() => {
     let cancelled = false;
-    listChallenges()
-      .then((rows) => {
-        if (!cancelled) {
-          setChallenges(rows);
-          setNowMs(Date.now());
-          setError(null);
-        }
+    listChallenges({ status: "active", limit: PAGE_SIZE })
+      .then((page) => {
+        if (!cancelled) applyPage(page, false);
       })
       .catch((caught: unknown) => {
         if (!cancelled) {
@@ -554,6 +686,7 @@ export function ChallengesView({ user }: { user: PublicUser }) {
     return () => {
       cancelled = true;
     };
+    // Initial load only; tab switches go through switchTab.
   }, []);
 
   async function onCreate(event: FormEvent<HTMLFormElement>) {
@@ -641,6 +774,34 @@ export function ChallengesView({ user }: { user: PublicUser }) {
       setCategory(playerGender === "female" ? "womens_doubles" : "mens_doubles");
     }
   }
+
+  const groups =
+    tab === "active"
+      ? [
+          {
+            label: "Needs you",
+            items: challenges.filter((c) => needsYouChallenge(c, user)),
+          },
+          {
+            label: "Live",
+            items: challenges.filter(
+              (c) => c.status === "started" && !needsYouChallenge(c, user),
+            ),
+          },
+          {
+            label: "Up next",
+            items: challenges.filter(
+              (c) => c.status === "accepted" && !needsYouChallenge(c, user),
+            ),
+          },
+          {
+            label: "Waiting for others",
+            items: challenges.filter(
+              (c) => c.status === "pending" && !needsYouChallenge(c, user),
+            ),
+          },
+        ].filter((group) => group.items.length > 0)
+      : [{ label: "", items: challenges }];
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
@@ -770,26 +931,81 @@ export function ChallengesView({ user }: { user: PublicUser }) {
       </section>
 
       <section className="mt-10">
-        <h2 className="text-xl font-semibold text-ink">Your challenges</h2>
+        <div role="group" aria-label="Challenge lists" className="flex gap-2">
+          <button
+            type="button"
+            aria-pressed={tab === "active"}
+            onClick={() => switchTab("active")}
+            className={`min-h-11 rounded-full px-4 text-sm font-semibold ${
+              tab === "active"
+                ? "bg-court text-white"
+                : "border border-slate-300 bg-white text-ink"
+            }`}
+          >
+            Active ({counts.active})
+          </button>
+          <button
+            type="button"
+            aria-pressed={tab === "completed"}
+            onClick={() => switchTab("completed")}
+            className={`min-h-11 rounded-full px-4 text-sm font-semibold ${
+              tab === "completed"
+                ? "bg-court text-white"
+                : "border border-slate-300 bg-white text-ink"
+            }`}
+          >
+            Completed ({counts.completed})
+          </button>
+        </div>
+
         {loading ? (
-          <p className="mt-3 text-base text-slate-500">Loading…</p>
-        ) : challenges.length === 0 ? (
-          <p className="mt-3 text-base text-slate-600">
-            No challenges yet. Create one above — everyone needs to accept
-            before the referee can start.
-          </p>
-        ) : (
-          <div className="mt-4 grid gap-4">
-            {challenges.map((challenge) => (
-              <ChallengeCard
-                key={challenge.id}
-                challenge={challenge}
-                user={user}
-                nowMs={nowMs}
-                onChanged={load}
+          <div className="mt-4 grid gap-2" aria-label="Loading challenges">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-16 animate-pulse rounded-2xl bg-slate-200/70"
               />
             ))}
           </div>
+        ) : challenges.length === 0 ? (
+          <p className="mt-4 text-base text-slate-600">
+            {tab === "active"
+              ? "No active challenges. Create one above."
+              : "No completed matches yet."}
+          </p>
+        ) : (
+          <>
+            {groups.map((group) => (
+              <div key={group.label || "all"} className="mt-5">
+                {group.label ? (
+                  <h3 className="text-xs font-bold tracking-widest text-slate-400 uppercase">
+                    {group.label}
+                  </h3>
+                ) : null}
+                <div className="mt-2 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  {group.items.map((challenge) => (
+                    <ChallengeCard
+                      key={challenge.id}
+                      challenge={challenge}
+                      user={user}
+                      nowMs={nowMs}
+                      onChanged={load}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+            {hasMore ? (
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={() => void loadMore()}
+                className="mt-4 min-h-11 w-full rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-ink disabled:opacity-50"
+              >
+                {loadingMore ? "Loading…" : "Load more"}
+              </button>
+            ) : null}
+          </>
         )}
       </section>
     </div>

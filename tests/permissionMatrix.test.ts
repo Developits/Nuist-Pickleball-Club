@@ -406,5 +406,9 @@ test("permission matrix: tournament fixture actors", async () => {
     await authed(p.outsider, { url: "http://localhost/api/challenges" }),
   );
   assert.equal(list.status, 200);
-  assert.deepEqual(await list.json(), { challenges: [] });
+  assert.deepEqual(await list.json(), {
+    challenges: [],
+    hasMore: false,
+    counts: { active: 0, completed: 0 },
+  });
 });
