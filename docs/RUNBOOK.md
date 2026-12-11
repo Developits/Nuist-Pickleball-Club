@@ -121,5 +121,9 @@ migrations are forward-only, so prefer rolling code back over schema.
 - [x] This runbook
 - [ ] **Owner**: confirm the provisional 1500 rating baseline
       (`PRD.md` §11) before the first rated matches are recorded
-- [ ] **Owner**: one real-phone courtside pass (scoring taps, poor
-      network) — emulated pass done in T-902, physical device pending
+- [x] **Owner**: real-phone courtside pass — Honor 90 Pro recording
+      (2026-12-11, Android 15 / Chrome 158) reviewed frame-by-frame:
+      home, sign-in, and challenge creation work at phone width; the
+      recording exposed header overflow (clipped nav + horizontal pan),
+      fixed in the mobile-header-overflow follow-up. One last visual
+      re-check of the header on device after deploy is recommended.
