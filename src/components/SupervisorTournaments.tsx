@@ -449,7 +449,7 @@ export function SupervisorTournamentsView({
           <p className="mt-3 text-base text-slate-500">Loading…</p>
         ) : tournaments.length === 0 ? (
           <p className="mt-3 text-base text-slate-600">
-            No tournaments yet. Create the first one above.
+            None yet.
           </p>
         ) : (
           <div className="mt-3 grid gap-3">
@@ -563,7 +563,7 @@ export function SupervisorTournamentsView({
                       </p>
                       {roster.length === 0 ? (
                         <p className="mt-1 text-sm text-slate-500">
-                          No referees added yet.
+                          None yet.
                         </p>
                       ) : (
                         roster.map((ref) => (

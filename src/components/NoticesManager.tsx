@@ -167,7 +167,7 @@ export function NoticesManagerView() {
           {loading ? (
             <p className="text-base text-slate-500">Loading…</p>
           ) : notices.length === 0 ? (
-            <p className="text-base text-slate-600">No notices yet.</p>
+            <p className="text-base text-slate-600">None yet.</p>
           ) : (
             notices.map((notice) => (
               <article

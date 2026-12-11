@@ -199,7 +199,7 @@ export function LeaderboardView({
           )}
 
           <h2 className="mt-8 text-xl font-semibold text-ink">
-            Provisional (fewer than 5 matches)
+            Provisional
           </h2>
           {data.provisional.length === 0 ? (
             <p className="mt-2 text-base text-slate-600">

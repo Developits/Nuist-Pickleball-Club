@@ -279,11 +279,7 @@ export function TournamentDetailView({
         category: registerCategory,
         ...(isDoubles ? { partnerStudentId: partnerId.trim() } : {}),
       });
-      setNotice(
-        isDoubles
-          ? "Registered! Your partner has been notified (their acceptance is not required)."
-          : "Registered!",
-      );
+      setNotice("Registered.");
       setPartnerId("");
       await load();
     } catch (caught) {

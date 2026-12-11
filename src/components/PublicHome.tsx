@@ -116,7 +116,7 @@ function PastTournamentCard({ tournament }: { tournament: TournamentTeaser }) {
           </ul>
         ) : (
           <p className="text-base text-slate-600">
-            Sign in to see brackets and scores.
+            Sign in for full results.
           </p>
         )}
       </div>
@@ -319,19 +319,19 @@ export function PublicHomeView({
               <li className="rounded-xl bg-white/10 p-4">
                 <strong className="block font-display">Everyday play</strong>
                 <span className="text-white/80">
-                  Singles &amp; doubles, refereed by a fellow member.
+                  Singles &amp; doubles · member referees
                 </span>
               </li>
               <li className="rounded-xl bg-white/10 p-4">
                 <strong className="block font-display">Tournaments</strong>
                 <span className="text-white/80">
-                  Seeded brackets with live scoring, every term.
+                  Seeded brackets · live scoring
                 </span>
               </li>
               <li className="rounded-xl bg-white/10 p-4">
                 <strong className="block font-display">For members</strong>
                 <span className="text-white/80">
-                  Leaderboards and live scores for members.
+                  Rankings · live scores
                 </span>
               </li>
             </ul>

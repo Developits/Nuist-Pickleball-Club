@@ -285,9 +285,8 @@ function ChallengeCard({
       {expanded ? (
         <div className="border-t border-slate-100 px-4 pb-4 pt-3">
           <p className="text-sm text-slate-500">
-            Referee: {challenge.referee?.name ?? "—"} (
-            {challenge.referee_accepted ? "accepted" : "waiting"}) · Expires{" "}
-            {new Date(challenge.expires_at).toLocaleString()}
+            Referee {challenge.referee?.name ?? "—"} · expires{" "}
+            {shortDate(challenge.expires_at)}
           </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -307,7 +306,7 @@ function ChallengeCard({
 
       {match?.game ? (
         <p className="mt-4 rounded-lg bg-white px-4 py-3 text-base text-slate-800">
-          Final score: <strong>{match.game.team1_score} – {match.game.team2_score}</strong>{" "}
+          <strong>{match.game.team1_score} – {match.game.team2_score}</strong>{" "}
           (Team {match.game.winner_team} won)
           {match.status === "voided" ? (
             <span className="text-red-700"> · Voided: {match.void_reason}</span>

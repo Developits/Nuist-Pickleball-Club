@@ -91,7 +91,7 @@ export function PlayerProfileView({
           </h2>
           {profile.categories.length === 0 ? (
             <p className="mt-2 text-base text-slate-600">
-              No rated matches this season yet.
+              None yet.
             </p>
           ) : (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -148,7 +148,7 @@ export function PlayerProfileView({
           </h2>
           {profile.matches.length === 0 ? (
             <p className="mt-2 text-base text-slate-600">
-              No completed matches yet.
+              None yet.
             </p>
           ) : (
             <ul className="mt-3 grid gap-2">
