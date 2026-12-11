@@ -94,5 +94,7 @@ Source of truth for product decisions: `PRD.md`. Technical design: `ARCHITECTURE
 
 - [x] **T-1107** Organized Challenges header: duplicate-label “New challenge” card removed — title row carries one lime **+ New** button; Active/Completed become a full-width segmented control (equal halves, fixed geometry); empty state centered in its reserved region — *Status: Done (2026-12-11). Screenshots: `docs/design/redesign/challenges-organized.png`, `challenges-organized-wizard.png`.*
 
+- [x] **T-1108** Minimal profile: grouped compact rows for season categories (`Category · Rank/Provisional · rating (W–L · %)`), archived seasons, match history (score right-aligned, Won/Lost colored) and trophies (placement chips); headings shortened; back button only when viewing another player — *Status: Done (2026-12-11). Screenshot: `docs/design/redesign/profile-minimal2.png` (own profile: no back button).*
+
 ## Suggested build order
 `0 → 1 → 2 → 3 → 4` (everyday loop usable end-to-end) `→ 5 → 6 → 7` (tournaments) `→ 8 → 9`. Epics 8–9 hardening runs in parallel, not last. Epic 10 (redesign) followed the DESIGN.md audit.
