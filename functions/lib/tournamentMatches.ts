@@ -155,6 +155,64 @@ export function effectiveRallyWinners(
   return winners;
 }
 
+/** Parse a stored rally-event snapshot; null when absent/malformed. */
+export function parseSnapshot(raw: string | null | undefined): MatchScoringState | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as MatchScoringState;
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      !Array.isArray(parsed.games) ||
+      typeof parsed.currentGameIndex !== "number" ||
+      !Array.isArray(parsed.gamesWon)
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+async function loadLatestSnapshot(
+  env: { DB: D1Database },
+  fixtureId: number,
+): Promise<MatchScoringState | null> {
+  const row = await env.DB.prepare(
+    "SELECT snapshot FROM rally_events WHERE fixture_id = ? ORDER BY seq DESC LIMIT 1",
+  )
+    .bind(fixtureId)
+    .first<{ snapshot: string }>();
+  return parseSnapshot(row?.snapshot);
+}
+
+/** Latest stored snapshot per fixture in one query (live-build fast path). */
+async function loadLatestSnapshots(
+  env: { DB: D1Database },
+  fixtureIds: number[],
+): Promise<Map<number, MatchScoringState>> {
+  const out = new Map<number, MatchScoringState>();
+  if (fixtureIds.length === 0) return out;
+  const placeholders = fixtureIds.map(() => "?").join(", ");
+  const rows = (
+    await env.DB.prepare(
+      "SELECT re.fixture_id AS fixtureId, re.snapshot FROM rally_events re " +
+        `JOIN (SELECT fixture_id, MAX(seq) AS maxSeq FROM rally_events WHERE fixture_id IN (${placeholders}) GROUP BY fixture_id) latest ` +
+        "ON latest.fixture_id = re.fixture_id AND latest.maxSeq = re.seq",
+    )
+      .bind(...fixtureIds)
+      .all<{ fixtureId: number; snapshot: string }>()
+  ).results;
+  const wanted = new Set(fixtureIds);
+  for (const row of rows) {
+    if (!wanted.has(row.fixtureId)) continue;
+    const state = parseSnapshot(row.snapshot);
+    if (state) out.set(row.fixtureId, state);
+  }
+  return out;
+}
+
 export async function reconstructState(
   env: { DB: D1Database },
   fixture: FixtureRow,
@@ -163,6 +221,11 @@ export async function reconstructState(
   if (fixture.first_serving_team === null) {
     return null;
   }
+  // Fast path: the latest rally event stores the full state after it was
+  // applied (rally and undo alike), so reconstruction is O(1) instead of
+  // replaying every rally since the start of the match.
+  const snapshot = await loadLatestSnapshot(env, fixture.id);
+  if (snapshot) return snapshot;
   const events = await loadRallyEvents(env, fixture.id);
   return replayRallyWinners(
     {
@@ -716,9 +779,31 @@ export const onRequestStartFixture: PagesFunction<AuthGuardEnv> = async ({
   return jsonOk(await livePayload(env, refreshed), 201);
 };
 
+/** Optional client idempotency key for one tap (offline retry safety). */
+function parseClientKey(raw: unknown): { key: string | null } | Response {
+  if (raw === undefined || raw === null) return { key: null };
+  if (typeof raw !== "string" || !/^[A-Za-z0-9-]{1,128}$/.test(raw)) {
+    return jsonError(400, "validation_error", "clientKey must be a short token string.");
+  }
+  return { key: raw };
+}
+
+async function hasClientKey(
+  env: { DB: D1Database },
+  fixtureId: number,
+  key: string,
+): Promise<boolean> {
+  const row = await env.DB.prepare(
+    "SELECT id FROM rally_events WHERE fixture_id = ? AND client_key = ?",
+  )
+    .bind(fixtureId, key)
+    .first<{ id: number }>();
+  return row !== null;
+}
+
 async function parseWinnerTeamBody(
   request: Request,
-): Promise<{ winnerTeam: ScoringTeam } | Response> {
+): Promise<{ winnerTeam: ScoringTeam; clientKey: string | null } | Response> {
   let body: unknown;
   try {
     body = await request.json();
@@ -729,7 +814,9 @@ async function parseWinnerTeamBody(
     return jsonError(400, "validation_error", "Request body must be a JSON object.");
   }
   const fields = body as Record<string, unknown>;
-  const unexpected = Object.keys(fields).filter((k) => k !== "winnerTeam");
+  const unexpected = Object.keys(fields).filter(
+    (k) => k !== "winnerTeam" && k !== "clientKey",
+  );
   if (unexpected.length > 0) {
     return jsonError(
       400,
@@ -740,7 +827,9 @@ async function parseWinnerTeamBody(
   if (fields.winnerTeam !== 1 && fields.winnerTeam !== 2) {
     return jsonError(400, "validation_error", "winnerTeam must be 1 or 2.");
   }
-  return { winnerTeam: fields.winnerTeam };
+  const parsedKey = parseClientKey(fields.clientKey);
+  if (parsedKey instanceof Response) return parsedKey;
+  return { winnerTeam: fields.winnerTeam, clientKey: parsedKey.key };
 }
 
 export const onRequestRally: PagesFunction<AuthGuardEnv> = async ({
@@ -767,7 +856,15 @@ export const onRequestRally: PagesFunction<AuthGuardEnv> = async ({
     return jsonError(409, "conflict", "Fixture is not live.");
   }
 
+  const parsed = await parseWinnerTeamBody(request);
+  if (parsed instanceof Response) return parsed;
+
   const participants = await loadParticipants(env, fixtureId);
+  // Retry of a tap whose first response was lost: already recorded under
+  // this key — return the current payload, never double-count.
+  if (parsed.clientKey !== null && (await hasClientKey(env, fixtureId, parsed.clientKey))) {
+    return jsonOk(await livePayload(env, fixture));
+  }
   const before = await reconstructState(env, fixture, participants);
   if (!before) {
     return jsonError(409, "conflict", "Fixture has not been started.");
@@ -776,9 +873,6 @@ export const onRequestRally: PagesFunction<AuthGuardEnv> = async ({
     await finishCompletedLiveFixture(env, fixture, before, new Date().toISOString());
     return jsonError(409, "conflict", "Match is complete.");
   }
-
-  const parsed = await parseWinnerTeamBody(request);
-  if (parsed instanceof Response) return parsed;
 
   let nextState: MatchScoringState;
   try {
@@ -792,7 +886,7 @@ export const onRequestRally: PagesFunction<AuthGuardEnv> = async ({
   const nowIso = new Date().toISOString();
   try {
     await env.DB.prepare(
-      "INSERT INTO rally_events (fixture_id, game_no, seq, kind, rally_winner_team, snapshot, created_at) VALUES (?, ?, ?, 'rally', ?, ?, ?)",
+      "INSERT INTO rally_events (fixture_id, game_no, seq, kind, rally_winner_team, snapshot, client_key, created_at) VALUES (?, ?, ?, 'rally', ?, ?, ?, ?)",
     )
       .bind(
         fixtureId,
@@ -800,12 +894,20 @@ export const onRequestRally: PagesFunction<AuthGuardEnv> = async ({
         seq,
         parsed.winnerTeam,
         JSON.stringify(nextState),
+        parsed.clientKey,
         nowIso,
       )
       .run();
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (message.includes("UNIQUE")) {
+      if (
+        parsed.clientKey !== null &&
+        (await hasClientKey(env, fixtureId, parsed.clientKey))
+      ) {
+        const refreshed = (await loadFixture(env, fixtureId))!;
+        return jsonOk(await livePayload(env, refreshed));
+      }
       return jsonError(409, "conflict", "Rally was just recorded. Refresh and try again.");
     }
     throw error;
@@ -851,6 +953,25 @@ export const onRequestUndoRally: PagesFunction<AuthGuardEnv> = async ({
     return jsonError(409, "conflict", "Fixture is not live.");
   }
 
+  let undoBody: unknown;
+  try {
+    undoBody = await request.json();
+  } catch {
+    undoBody = null;
+  }
+  const parsedUndoKey = parseClientKey(
+    (undoBody as { clientKey?: unknown } | null)?.clientKey,
+  );
+  if (parsedUndoKey instanceof Response) return parsedUndoKey;
+
+  // Retry of an undo whose first response was lost: already recorded.
+  if (
+    parsedUndoKey.key !== null &&
+    (await hasClientKey(env, fixtureId, parsedUndoKey.key))
+  ) {
+    return jsonOk(await livePayload(env, fixture));
+  }
+
   const participants = await loadParticipants(env, fixtureId);
   const before = await reconstructState(env, fixture, participants);
   if (!before) {
@@ -877,17 +998,33 @@ export const onRequestUndoRally: PagesFunction<AuthGuardEnv> = async ({
   );
 
   const seq = await nextSeq(env, fixtureId);
-  await env.DB.prepare(
-    "INSERT INTO rally_events (fixture_id, game_no, seq, kind, rally_winner_team, snapshot, created_at) VALUES (?, ?, ?, 'undo', NULL, ?, ?)",
-  )
-    .bind(
-      fixtureId,
-      before.currentGameIndex + 1,
-      seq,
-      JSON.stringify(recomputed),
-      new Date().toISOString(),
+  try {
+    await env.DB.prepare(
+      "INSERT INTO rally_events (fixture_id, game_no, seq, kind, rally_winner_team, snapshot, client_key, created_at) VALUES (?, ?, ?, 'undo', NULL, ?, ?, ?)",
     )
-    .run();
+      .bind(
+        fixtureId,
+        before.currentGameIndex + 1,
+        seq,
+        JSON.stringify(recomputed),
+        parsedUndoKey.key,
+        new Date().toISOString(),
+      )
+      .run();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message.includes("UNIQUE")) {
+      if (
+        parsedUndoKey.key !== null &&
+        (await hasClientKey(env, fixtureId, parsedUndoKey.key))
+      ) {
+        const refreshed = (await loadFixture(env, fixtureId))!;
+        return jsonOk(await livePayload(env, refreshed));
+      }
+      return jsonError(409, "conflict", "Undo was just recorded. Refresh and try again.");
+    }
+    throw error;
+  }
 
   const refreshed = (await loadFixture(env, fixtureId))!;
   return jsonOk(await livePayload(env, refreshed));
@@ -1004,12 +1141,28 @@ export async function buildTournamentLiveData(
   );
   const fixtureRows = await loadAllFixtures(env, tournamentId);
   const rowById = new Map(fixtureRows.map((f) => [f.id, f]));
+  // One batched latest-snapshot query for every started fixture, instead of
+  // per-fixture participant + rally-event loads. Participant ids for the
+  // (rare) replay fallback come from the detail payload already loaded.
+  const startedIds = fixtureRows
+    .filter((f) => f.first_serving_team !== null)
+    .map((f) => f.id);
+  const snapshots = await loadLatestSnapshots(env, startedIds);
   const liveFixtures = [];
   for (const base of detail.fixtures) {
     const row = rowById.get(base.id);
     if (!row) continue;
-    const participants = await loadParticipants(env, row.id);
-    const state = await reconstructState(env, row, participants);
+    const fromSnapshot = snapshots.get(row.id) ?? null;
+    const state =
+      fromSnapshot ??
+      (await reconstructState(
+        env,
+        row,
+        [
+          ...base.team1.map((p) => ({ userId: p.user_id, team: 1 })),
+          ...base.team2.map((p) => ({ userId: p.user_id, team: 2 })),
+        ],
+      ));
     liveFixtures.push({
       ...base,
       state,
@@ -1049,6 +1202,29 @@ export const onRequestTournamentLive: PagesFunction<AuthGuardEnv> = async ({
   return jsonOk(await buildTournamentLiveData(env, tournament, guard.user.id));
 };
 
+/**
+ * Cheap change stamp for the live payload: one aggregate query covering
+ * tournament/fixture timestamps, rally-event and participant growth, and
+ * entries. SSE ticks compare this first and skip the full rebuild when
+ * nothing changed.
+ */
+export async function tournamentLiveVersion(
+  env: { DB: D1Database },
+  tournamentId: number,
+): Promise<string> {
+  const row = await env.DB.prepare(
+    "SELECT " +
+      "(SELECT updated_at FROM tournaments WHERE id = ?) AS t, " +
+      "(SELECT COALESCE(MAX(updated_at), '') FROM fixtures WHERE tournament_id = ?) AS f, " +
+      "(SELECT COALESCE(MAX(re.id), 0) FROM rally_events re JOIN fixtures fx ON fx.id = re.fixture_id WHERE fx.tournament_id = ?) AS r, " +
+      "(SELECT COALESCE(MAX(fp.id), 0) FROM fixture_participants fp JOIN fixtures fx ON fx.id = fp.fixture_id WHERE fx.tournament_id = ?) AS p, " +
+      "(SELECT COALESCE(MAX(id), 0) FROM tournament_entries WHERE tournament_id = ?) AS e",
+  )
+    .bind(tournamentId, tournamentId, tournamentId, tournamentId, tournamentId)
+    .first<Record<string, unknown>>();
+  return JSON.stringify(row ?? {});
+}
+
 /** Public SSE broadcast feed for one tournament (T-803). */
 export const onRequestTournamentLiveEvents: PagesFunction<AuthGuardEnv> = async ({
   request,
@@ -1069,8 +1245,20 @@ export const onRequestTournamentLiveEvents: PagesFunction<AuthGuardEnv> = async 
     return jsonError(404, "not_found", "Tournament not found.");
   }
 
+  // Cache the last built payload per stream and rebuild only when the
+  // cheap version stamp moves; idle ticks cost one aggregate query.
+  let cachedVersion = "";
+  let cachedSnapshot = "";
   return streamEvents(async () => {
+    const version = await tournamentLiveVersion(env, tournamentId);
+    if (cachedSnapshot !== "" && version === cachedVersion) {
+      return cachedSnapshot;
+    }
     const fresh = (await loadTournament(env, tournamentId)) ?? tournament;
-    return JSON.stringify(await buildTournamentLiveData(env, fresh, viewerId));
+    cachedSnapshot = JSON.stringify(
+      await buildTournamentLiveData(env, fresh, viewerId),
+    );
+    cachedVersion = version;
+    return cachedSnapshot;
   });
 };

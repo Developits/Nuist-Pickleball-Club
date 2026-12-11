@@ -1,4 +1,5 @@
 import {
+  applyRallyWithAdvance,
   createMatchScoringState,
   currentGame,
   replayRallyWinners,
@@ -151,13 +152,16 @@ export async function replayMatchScoring(
       .all<EventRow>()
   ).results;
 
+  // Single forward pass: apply each rally to the running state instead of
+  // replaying from scratch per event (was O(n²) in rallies played). Undo is
+  // rare, so it pays one replay of the remaining winners.
   const winners: ScoringTeam[] = [];
   let sidesSwitched = false;
   let state = createMatchScoringState(config);
   for (const event of events) {
     if (event.type === "rally" && (event.winner_team === 1 || event.winner_team === 2)) {
       winners.push(event.winner_team);
-      state = replayRallyWinners(config, winners);
+      state = applyRallyWithAdvance(state, event.winner_team);
       const [s1, s2] = currentGame(state).scores;
       if (s1 >= 6 || s2 >= 6) sidesSwitched = true;
     } else if (event.type === "undo") {
@@ -315,6 +319,32 @@ async function nextSeq(env: { DB: D1Database }, matchId: number): Promise<number
   return (row?.n ?? 0) + 1;
 }
 
+/** Optional client idempotency key for one tap (offline retry safety). */
+function parseClientKey(raw: unknown): { key: string | null } | Response {
+  if (raw === undefined || raw === null) return { key: null };
+  if (typeof raw !== "string" || !/^[A-Za-z0-9-]{1,128}$/.test(raw)) {
+    return jsonError(400, "validation_error", "clientKey must be a short token string.");
+  }
+  return { key: raw };
+}
+
+async function hasClientKey(
+  env: { DB: D1Database },
+  matchId: number,
+  key: string,
+): Promise<boolean> {
+  const row = await env.DB.prepare(
+    "SELECT id FROM match_rally_events WHERE match_id = ? AND client_key = ?",
+  )
+    .bind(matchId, key)
+    .first<{ id: number }>();
+  return row !== null;
+}
+
+function isUniqueError(error: unknown): boolean {
+  return error instanceof Error && error.message.includes("UNIQUE");
+}
+
 export const onRequestGetMatchScoring: PagesFunction<AuthGuardEnv> = async ({
   request,
   env,
@@ -394,19 +424,38 @@ export const onRequestPostMatchRally: PagesFunction<AuthGuardEnv> = async ({
   if (winnerTeam !== 1 && winnerTeam !== 2) {
     return jsonError(400, "validation_error", "winnerTeam must be 1 or 2.");
   }
+  const parsedKey = parseClientKey((body as { clientKey?: unknown })?.clientKey);
+  if (parsedKey instanceof Response) return parsedKey;
   const replayed = await replayMatchScoring(env, match);
   if (!replayed) {
     return jsonError(409, "conflict", "Complete the toss setup before scoring.");
+  }
+  // Retry of a tap whose first response was lost: the rally is already
+  // recorded under this key — replay the current state, never double-count.
+  if (parsedKey.key !== null && (await hasClientKey(env, match.id, parsedKey.key))) {
+    return jsonOk({ scoring: serializeScoring(match, replayed) });
   }
   if (replayed.state.complete) {
     return jsonError(409, "conflict", "The game is already complete.");
   }
   const seq = await nextSeq(env, match.id);
-  await env.DB.prepare(
-    "INSERT INTO match_rally_events (match_id, seq, type, winner_team, created_at) VALUES (?, ?, 'rally', ?, ?)",
-  )
-    .bind(match.id, seq, winnerTeam, new Date().toISOString())
-    .run();
+  try {
+    await env.DB.prepare(
+      "INSERT INTO match_rally_events (match_id, seq, type, winner_team, client_key, created_at) VALUES (?, ?, 'rally', ?, ?, ?)",
+    )
+      .bind(match.id, seq, winnerTeam, parsedKey.key, new Date().toISOString())
+      .run();
+  } catch (error) {
+    if (isUniqueError(error)) {
+      if (parsedKey.key !== null && (await hasClientKey(env, match.id, parsedKey.key))) {
+        const fresh = await replayMatchScoring(env, match);
+        return jsonOk({ scoring: serializeScoring(match, fresh) });
+      }
+      return jsonError(409, "conflict", "Rally was just recorded. Refresh and try again.");
+    }
+    console.error("match_rally_failed");
+    return jsonError(500, "internal_error", "Could not record the rally.");
+  }
   const fresh = await replayMatchScoring(env, match);
   return jsonOk({ scoring: serializeScoring(match, fresh) });
 };
@@ -424,19 +473,42 @@ export const onRequestPostMatchUndo: PagesFunction<AuthGuardEnv> = async ({
   if (match.status !== "started") {
     return jsonError(409, "conflict", "Match is not in progress.");
   }
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    body = null;
+  }
+  const parsedKey = parseClientKey((body as { clientKey?: unknown } | null)?.clientKey);
+  if (parsedKey instanceof Response) return parsedKey;
   const replayed = await replayMatchScoring(env, match);
   if (!replayed) {
     return jsonError(409, "conflict", "Complete the toss setup before scoring.");
+  }
+  if (parsedKey.key !== null && (await hasClientKey(env, match.id, parsedKey.key))) {
+    return jsonOk({ scoring: serializeScoring(match, replayed) });
   }
   if (replayed.rallyCount === 0) {
     return jsonError(409, "conflict", "There is no rally to undo.");
   }
   const seq = await nextSeq(env, match.id);
-  await env.DB.prepare(
-    "INSERT INTO match_rally_events (match_id, seq, type, winner_team, created_at) VALUES (?, ?, 'undo', NULL, ?)",
-  )
-    .bind(match.id, seq, new Date().toISOString())
-    .run();
+  try {
+    await env.DB.prepare(
+      "INSERT INTO match_rally_events (match_id, seq, type, winner_team, client_key, created_at) VALUES (?, ?, 'undo', NULL, ?, ?)",
+    )
+      .bind(match.id, seq, parsedKey.key, new Date().toISOString())
+      .run();
+  } catch (error) {
+    if (isUniqueError(error)) {
+      if (parsedKey.key !== null && (await hasClientKey(env, match.id, parsedKey.key))) {
+        const fresh = await replayMatchScoring(env, match);
+        return jsonOk({ scoring: serializeScoring(match, fresh) });
+      }
+      return jsonError(409, "conflict", "Undo was just recorded. Refresh and try again.");
+    }
+    console.error("match_undo_failed");
+    return jsonError(500, "internal_error", "Could not undo the rally.");
+  }
   const fresh = await replayMatchScoring(env, match);
   return jsonOk({ scoring: serializeScoring(match, fresh) });
 };

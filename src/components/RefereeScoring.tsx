@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
   declareWalkover,
+  newClientKey,
   recordRally,
   startFixture,
   undoRally,
@@ -13,6 +14,14 @@ import type { MatchScoringState } from "../lib/scoring.ts";
 function errorText(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
 }
+
+/** One queued referee tap; `key` makes server-side retries idempotent. */
+type QueuedOp =
+  | { key: string; kind: "rally"; team: 1 | 2 }
+  | { key: string; kind: "undo" };
+
+const delay = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
 function teamNames(fixture: TournamentFixture, team: number): string {
   const players = team === 1 ? fixture.team1 : fixture.team2;
@@ -34,6 +43,112 @@ export function RefereeScoring({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showWalkover, setShowWalkover] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const queueRef = useRef<QueuedOp[]>([]);
+  const processingRef = useRef(false);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (retryTimerRef.current !== null) clearTimeout(retryTimerRef.current);
+    };
+  }, []);
+
+  /**
+   * Drain the tap queue sequentially (see EverydayScoring): retry with
+   * backoff, drop+reconcile on terminal 4xx, pause with ops queued on
+   * network failure and resume on timer/`online`/visibility/next tap.
+   */
+  const processQueue = useCallback(async () => {
+    if (processingRef.current) return;
+    processingRef.current = true;
+    setBusy(true);
+    try {
+      while (queueRef.current.length > 0 && mountedRef.current) {
+        const op = queueRef.current[0];
+        let done = false;
+        let terminalError: string | null = null;
+        for (let attempt = 1; attempt <= 3 && !done; attempt += 1) {
+          try {
+            if (op.kind === "rally") {
+              await recordRally(fixture.id, op.team, op.key);
+            } else {
+              await undoRally(fixture.id, op.key);
+            }
+            await onChanged();
+            if (!mountedRef.current) return;
+            done = true;
+          } catch (caught) {
+            if (
+              caught instanceof ApiError &&
+              caught.status >= 400 &&
+              caught.status < 500
+            ) {
+              terminalError = caught.message;
+              done = true;
+              break;
+            }
+            if (attempt < 3) await delay(800 * attempt);
+          }
+        }
+        if (done && terminalError === null) {
+          queueRef.current.shift();
+          setPendingCount(queueRef.current.length);
+          if (queueRef.current.length === 0) setSyncMessage(null);
+          continue;
+        }
+        if (terminalError !== null) {
+          queueRef.current.shift();
+          setPendingCount(queueRef.current.length);
+          setError(terminalError);
+          try {
+            await onChanged();
+          } catch {
+            // Reconcile is best-effort; the next successful tap resyncs.
+          }
+          continue;
+        }
+        if (!mountedRef.current) return;
+        setSyncMessage(
+          "Connection lost — taps are saved on this device and will sync automatically.",
+        );
+        if (retryTimerRef.current !== null) clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = setTimeout(() => {
+          void processQueue();
+        }, 5000);
+        break;
+      }
+    } finally {
+      processingRef.current = false;
+      if (mountedRef.current) setBusy(false);
+    }
+  }, [fixture.id, onChanged]);
+
+  function enqueueOp(op: QueuedOp) {
+    queueRef.current = [...queueRef.current, op];
+    setPendingCount(queueRef.current.length);
+    setError(null);
+    void processQueue();
+  }
+
+  useEffect(() => {
+    const resume = () => {
+      if (queueRef.current.length > 0) void processQueue();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") resume();
+    };
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("online", resume);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [processQueue]);
 
   if (fixture.referee_id !== user.id) {
     return null;
@@ -54,6 +169,14 @@ export function RefereeScoring({
       : null;
 
   async function run(action: () => Promise<unknown>) {
+    if (queueRef.current.length > 0) {
+      // Never let start/walkover overtake queued taps still trying to sync.
+      setSyncMessage(
+        "Waiting for queued taps to sync before this action.",
+      );
+      void processQueue();
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -74,6 +197,12 @@ export function RefereeScoring({
       {error ? (
         <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-base text-red-800">
           {error}
+        </p>
+      ) : null}
+      {syncMessage ? (
+        <p role="status" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-base text-amber-900">
+          {syncMessage}
+          {pendingCount > 0 ? ` (${pendingCount} pending)` : ""}
         </p>
       ) : null}
 
@@ -120,7 +249,9 @@ export function RefereeScoring({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => void run(() => recordRally(fixture.id, 1))}
+                  onClick={() =>
+                    enqueueOp({ key: newClientKey(), kind: "rally", team: 1 })
+                  }
                   className="min-h-24 rounded-2xl bg-court px-4 text-xl font-bold text-white disabled:opacity-50"
                 >
                   Team 1 rally
@@ -131,7 +262,9 @@ export function RefereeScoring({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => void run(() => recordRally(fixture.id, 2))}
+                  onClick={() =>
+                    enqueueOp({ key: newClientKey(), kind: "rally", team: 2 })
+                  }
                   className="min-h-24 rounded-2xl border-2 border-court bg-white px-4 text-xl font-bold text-ink disabled:opacity-50"
                 >
                   Team 2 rally
@@ -143,7 +276,9 @@ export function RefereeScoring({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void run(() => undoRally(fixture.id))}
+                onClick={() =>
+                  enqueueOp({ key: newClientKey(), kind: "undo" })
+                }
                 className="mt-3 min-h-11 w-full rounded-full border border-slate-300 px-4 text-sm font-semibold disabled:opacity-50"
               >
                 Undo last rally

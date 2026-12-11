@@ -7,6 +7,7 @@ import { onRequestPost as undoHandler } from "../functions/api/fixtures/[id]/und
 import { onRequestPost as walkoverHandler } from "../functions/api/fixtures/[id]/walkover.ts";
 import { onRequestGet as liveHandler } from "../functions/api/tournaments/[id]/live.ts";
 import { getPublicProfile } from "../functions/lib/publicProfile.ts";
+import { tournamentLiveVersion } from "../functions/lib/tournamentMatches.ts";
 import type { MatchScoringState } from "../src/lib/scoring.ts";
 import { signSessionToken } from "../functions/lib/session.ts";
 import { createTestDb, TEST_SECRET, type SeededUser } from "./fakeD1.ts";
@@ -224,9 +225,11 @@ async function rally(
   ref: SeededUser,
   fixtureId: number,
   winnerTeam: number,
+  clientKey?: string,
 ): Promise<Response> {
   return post(db, rallyHandler, ref, `/api/fixtures/${fixtureId}/rally`, String(fixtureId), {
     winnerTeam,
+    ...(clientKey ? { clientKey } : {}),
   });
 }
 
@@ -521,4 +524,63 @@ test("live endpoint exposes scoreboard state to members and rejects guests", asy
   });
   assert.equal(live.serving?.team, 1);
   assert.ok(live.court !== null);
+});
+
+test("idempotency: retried clientKey never double-counts a rally or undo", async () => {
+  const db = createTestDb();
+  const players = seedAll(db);
+  const { sf1 } = seedTournament(db, players);
+  await post(db, startHandler, players.ref1, `/api/fixtures/${sf1}/start`, String(sf1), {
+    firstServingTeam: 1,
+  });
+
+  // Same tap retried after a lost response: counted exactly once.
+  let response = await rally(db, players.ref1, sf1, 1, "t-tap-1");
+  assert.equal(response.status, 200);
+  let payload = (await response.json()) as LivePayload;
+  assert.deepEqual(payload.state?.games[0].scores, [1, 0]);
+  response = await rally(db, players.ref1, sf1, 1, "t-tap-1");
+  assert.equal(response.status, 200);
+  payload = (await response.json()) as LivePayload;
+  assert.deepEqual(payload.state?.games[0].scores, [1, 0]);
+
+  // A different key is a new tap.
+  response = await rally(db, players.ref1, sf1, 1, "t-tap-2");
+  assert.equal(response.status, 200);
+  payload = (await response.json()) as LivePayload;
+  assert.deepEqual(payload.state?.games[0].scores, [2, 0]);
+
+  // Undo retried with the same key pops exactly once.
+  const undo = () =>
+    post(db, undoHandler, players.ref1, `/api/fixtures/${sf1}/undo`, String(sf1), {
+      clientKey: "t-undo-1",
+    });
+  response = await undo();
+  assert.equal(response.status, 200);
+  payload = (await response.json()) as LivePayload;
+  assert.deepEqual(payload.state?.games[0].scores, [1, 0]);
+  response = await undo();
+  assert.equal(response.status, 200);
+  payload = (await response.json()) as LivePayload;
+  assert.deepEqual(payload.state?.games[0].scores, [1, 0]);
+});
+
+test("live version stamp: stable while idle, moves when a rally lands", async () => {
+  const db = createTestDb();
+  const players = seedAll(db);
+  const { tournamentId, sf1 } = seedTournament(db, players);
+
+  const env = { DB: db.DB };
+  const before = await tournamentLiveVersion(env, tournamentId);
+  assert.equal(await tournamentLiveVersion(env, tournamentId), before);
+
+  await post(db, startHandler, players.ref1, `/api/fixtures/${sf1}/start`, String(sf1), {
+    firstServingTeam: 1,
+  });
+  const started = await tournamentLiveVersion(env, tournamentId);
+  assert.notEqual(started, before);
+  assert.equal(await tournamentLiveVersion(env, tournamentId), started);
+
+  await rallyTimes(db, players.ref1, sf1, 1, 1);
+  assert.notEqual(await tournamentLiveVersion(env, tournamentId), started);
 });

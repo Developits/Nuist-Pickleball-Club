@@ -199,11 +199,20 @@ test("setup: validation, first server is the picked player, state visible to par
   assert.equal(outsiderRead.status, 403);
 });
 
-async function rally(db: Db, players: Players, matchId: number, winnerTeam: 1 | 2) {
+async function rally(
+  db: Db,
+  players: Players,
+  matchId: number,
+  winnerTeam: 1 | 2,
+  clientKey?: string,
+) {
   const response = await call(
     rallyHandler,
     db,
-    await post(players.referee, `/api/matches/${matchId}/scoring/rally`, { winnerTeam }),
+    await post(players.referee, `/api/matches/${matchId}/scoring/rally`, {
+      winnerTeam,
+      ...(clientKey ? { clientKey } : {}),
+    }),
     { id: String(matchId) },
   );
   assert.equal(response.status, 200);
@@ -291,4 +300,54 @@ test("rallies: scoring, serve rotation, side switch at 6, undo latch, completion
     { id: String(matchId) },
   );
   assert.equal(right.status, 200);
+});
+
+test("idempotency: retried clientKey never double-counts a rally or undo", async () => {
+  const db = createTestDb();
+  const players = seedPlayers(db);
+  const matchId = await startedMatch(db, players);
+  await setupMatch(db, players, matchId);
+
+  // Same tap retried after a lost response: counted exactly once.
+  let scoring = await rally(db, players, matchId, 1, "tap-1");
+  assert.deepEqual(scoring.scores, [1, 0]);
+  assert.equal(scoring.rallyCount, 1);
+  scoring = await rally(db, players, matchId, 1, "tap-1");
+  assert.deepEqual(scoring.scores, [1, 0]);
+  assert.equal(scoring.rallyCount, 1);
+
+  // A different key is a new tap.
+  scoring = await rally(db, players, matchId, 1, "tap-2");
+  assert.deepEqual(scoring.scores, [2, 0]);
+  assert.equal(scoring.rallyCount, 2);
+
+  // Malformed keys are rejected, never stored.
+  const bad = await call(
+    rallyHandler,
+    db,
+    await post(players.referee, `/api/matches/${matchId}/scoring/rally`, {
+      winnerTeam: 1,
+      clientKey: "not a valid key!",
+    }),
+    { id: String(matchId) },
+  );
+  assert.equal(bad.status, 400);
+
+  // Undo retried with the same key pops exactly once.
+  const undo = async (clientKey: string) =>
+    call(
+      undoHandler,
+      db,
+      await post(players.referee, `/api/matches/${matchId}/scoring/undo`, { clientKey }),
+      { id: String(matchId) },
+    );
+  const first = await undo("undo-1");
+  assert.equal(first.status, 200);
+  scoring = ((await first.json()) as { scoring: Record<string, unknown> }).scoring;
+  assert.deepEqual(scoring.scores, [1, 0]);
+  const retry = await undo("undo-1");
+  assert.equal(retry.status, 200);
+  scoring = ((await retry.json()) as { scoring: Record<string, unknown> }).scoring;
+  assert.deepEqual(scoring.scores, [1, 0]);
+  assert.equal(scoring.rallyCount, 1);
 });

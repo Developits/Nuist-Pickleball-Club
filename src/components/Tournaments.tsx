@@ -242,25 +242,43 @@ export function TournamentDetailView({
     if (tournamentStatus !== "published" && tournamentStatus !== "live") {
       return;
     }
-    const poll = setInterval(() => {
-      void load();
-    }, 5000);
+    // SSE is the primary live channel (server sends named `snapshot`
+    // events, so listen for that name — `onmessage` never fires for them).
+    // Polling only runs as a fallback while SSE is down/stale, and a
+    // refetch on reconnect/visibilitychange resyncs after drops (mobile
+    // browsers throttle timers and kill streams in the background).
     let source: EventSource | null = null;
+    let sseAlive = false;
     if (typeof EventSource !== "undefined") {
       source = new EventSource(`/api/tournaments/${tournamentId}/live-events`);
-      source.onmessage = (event) => {
+      source.addEventListener("snapshot", (event) => {
         try {
-          setDetail(JSON.parse(event.data) as TournamentDetail);
+          setDetail(JSON.parse((event as MessageEvent).data) as TournamentDetail);
+          sseAlive = true;
         } catch {
           // Ignore malformed frames; polling remains the fallback.
         }
+      });
+      source.onopen = () => {
+        sseAlive = true;
+        void load();
       };
       source.onerror = () => {
-        // Polling fallback above keeps the scoreboard fresh.
+        sseAlive = false;
       };
     }
+    // Fallback only while SSE is down; a healthy-but-idle stream (server
+    // heartbeats are comments) must not trigger polling.
+    const poll = setInterval(() => {
+      if (!sseAlive) void load();
+    }, 5000);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       clearInterval(poll);
+      document.removeEventListener("visibilitychange", onVisibility);
       source?.close();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

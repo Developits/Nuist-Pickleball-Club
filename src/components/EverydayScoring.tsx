@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
   getMatchScoring,
+  newClientKey,
   postMatchRally,
   postMatchSetup,
   postMatchUndo,
@@ -12,6 +13,14 @@ import {
 import { CATEGORY_LABELS, isCategory } from "../lib/category.ts";
 
 type Team = 1 | 2;
+
+/** One queued referee tap; `key` makes server-side retries idempotent. */
+type QueuedOp =
+  | { key: string; kind: "rally"; team: Team }
+  | { key: string; kind: "undo" };
+
+const delay = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
 function otherTeam(team: Team): Team {
   return team === 1 ? 2 : 1;
@@ -50,6 +59,13 @@ export function EverydayScoring({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const queueRef = useRef<QueuedOp[]>([]);
+  const processingRef = useRef(false);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scoringRef = useRef<MatchScoringState | null>(null);
+  const mountedRef = useRef(true);
 
   // Toss wizard (local until Start game posts the setup once).
   const [step, setStep] = useState<"toss" | "choice" | "side" | "servers">("toss");
@@ -99,6 +115,127 @@ export function EverydayScoring({
             : "left"
       : null;
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (retryTimerRef.current !== null) clearTimeout(retryTimerRef.current);
+    };
+  }, []);
+
+  /** Apply a fresh server state; fires the side-switch modal once. */
+  const applyNext = useCallback((next: MatchScoringState) => {
+    const prev = scoringRef.current;
+    scoringRef.current = next;
+    setScoring(next);
+    if (prev !== null && !prev.sidesSwitched && next.sidesSwitched) {
+      setShowSwitchModal(true);
+      navigator.vibrate?.(200);
+    }
+  }, []);
+
+  /**
+   * Drain the tap queue sequentially. Each op retries with backoff;
+   * terminal 4xx drops the op and reconciles from server state; network
+   * failures leave ops queued (banner shown) and retry on a timer, on the
+   * `online` event, on visibility return, or on the next tap — never lost,
+   * never double-counted (client keys dedupe server-side).
+   */
+  const processQueue = useCallback(async () => {
+    if (processingRef.current) return;
+    processingRef.current = true;
+    setBusy(true);
+    try {
+      while (queueRef.current.length > 0 && mountedRef.current) {
+        const op = queueRef.current[0];
+        let done = false;
+        let terminalError: string | null = null;
+        for (let attempt = 1; attempt <= 3 && !done; attempt += 1) {
+          try {
+            const next =
+              op.kind === "rally"
+                ? await postMatchRally(matchId, op.team, op.key)
+                : await postMatchUndo(matchId, op.key);
+            if (!mountedRef.current) return;
+            applyNext(next);
+            done = true;
+          } catch (caught) {
+            if (
+              caught instanceof ApiError &&
+              caught.status >= 400 &&
+              caught.status < 500
+            ) {
+              terminalError = caught.message;
+              done = true;
+              break;
+            }
+            if (attempt < 3) await delay(800 * attempt);
+          }
+        }
+        if (done && terminalError === null) {
+          queueRef.current.shift();
+          setPendingCount(queueRef.current.length);
+          if (queueRef.current.length === 0) setSyncMessage(null);
+          continue;
+        }
+        if (terminalError !== null) {
+          queueRef.current.shift();
+          setPendingCount(queueRef.current.length);
+          setActionError(terminalError);
+          try {
+            const fresh = await getMatchScoring(matchId);
+            if (mountedRef.current) applyNext(fresh);
+          } catch {
+            // Reconcile is best-effort; the next successful tap resyncs.
+          }
+          continue;
+        }
+        // Network/5xx exhausted: try to reconcile, then pause with the
+        // queue intact and let the retry triggers resume it.
+        try {
+          const fresh = await getMatchScoring(matchId);
+          if (mountedRef.current) applyNext(fresh);
+        } catch {
+          // Still offline — fall through to the paused state below.
+        }
+        if (!mountedRef.current) return;
+        setSyncMessage(
+          "Connection lost — taps are saved on this device and will sync automatically.",
+        );
+        if (retryTimerRef.current !== null) clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = setTimeout(() => {
+          void processQueue();
+        }, 5000);
+        break;
+      }
+    } finally {
+      processingRef.current = false;
+      if (mountedRef.current) setBusy(false);
+    }
+  }, [applyNext, matchId]);
+
+  function enqueueOp(op: QueuedOp) {
+    queueRef.current = [...queueRef.current, op];
+    setPendingCount(queueRef.current.length);
+    setActionError(null);
+    void processQueue();
+  }
+
+  useEffect(() => {
+    const resume = () => {
+      if (queueRef.current.length > 0) void processQueue();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") resume();
+    };
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("online", resume);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [processQueue]);
+
   // Fullscreen + landscape lock while scoring (best-effort; the layout also
   // works in portrait), released on close.
   useEffect(() => {
@@ -123,7 +260,7 @@ export function EverydayScoring({
     let cancelled = false;
     getMatchScoring(matchId)
       .then((state) => {
-        if (!cancelled) setScoring(state);
+        if (!cancelled) applyNext(state);
       })
       .catch((caught: unknown) => {
         if (!cancelled)
@@ -132,7 +269,7 @@ export function EverydayScoring({
     return () => {
       cancelled = true;
     };
-  }, [matchId]);
+  }, [applyNext, matchId]);
 
   // Keep the screen awake during live play where supported.
   const inLiveStep = scoring?.setup !== null && scoring !== null;
@@ -153,21 +290,22 @@ export function EverydayScoring({
     };
   }, [inLiveStep]);
 
+  /** Non-queued actions only (toss setup); taps go through the queue. */
   async function runAction(action: () => Promise<MatchScoringState>) {
     setBusy(true);
     setActionError(null);
     try {
       const next = await action();
-      // Remind the referee to physically swap courts the moment the switch
-      // at 6 happens (the system has already swapped sides). Resuming a
-      // game that already switched does not re-show the modal.
-      if (scoring !== null && !scoring.sidesSwitched && next.sidesSwitched) {
-        setShowSwitchModal(true);
-        navigator.vibrate?.(200);
-      }
-      setScoring(next);
+      // applyNext reminds the referee to swaps courts at the switch to 6.
+      applyNext(next);
     } catch (caught) {
       setActionError(errorText(caught, "Something went wrong. Please try again."));
+      // Self-heal stale state (e.g. an earlier lost response) when possible.
+      try {
+        applyNext(await getMatchScoring(matchId));
+      } catch {
+        // Still unreachable — the banner stays as the explanation.
+      }
     } finally {
       setBusy(false);
     }
@@ -213,6 +351,13 @@ export function EverydayScoring({
 
   async function submitResult() {
     if (!scoring?.complete) return;
+    if (queueRef.current.length > 0) {
+      setSyncMessage(
+        "Waiting for queued taps to sync before submitting the result.",
+      );
+      void processQueue();
+      return;
+    }
     setBusy(true);
     setActionError(null);
     try {
@@ -241,7 +386,9 @@ export function EverydayScoring({
       <button
         type="button"
         disabled={busy || showSwitchModal || scoring === null || scoring.complete}
-        onClick={() => void runAction(() => postMatchRally(matchId, team))}
+        onClick={() =>
+          enqueueOp({ key: newClientKey(), kind: "rally", team })
+        }
         aria-label={`${teamName(team)} won the rally`}
         className={`flex min-h-40 flex-1 flex-col items-center justify-center gap-1 rounded-3xl px-3 py-4 text-center transition disabled:opacity-60 sm:min-h-56 ${
           serving
@@ -497,6 +644,12 @@ export function EverydayScoring({
                 {actionError}
               </p>
             ) : null}
+            {syncMessage ? (
+              <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-base text-amber-900">
+                {syncMessage}
+                {pendingCount > 0 ? ` (${pendingCount} pending)` : ""}
+              </p>
+            ) : null}
             {scoring.sidesSwitched && !scoring.complete ? (
               <p className="text-center text-sm font-bold tracking-wide text-court uppercase">
                 Sides switched at 6
@@ -516,7 +669,9 @@ export function EverydayScoring({
                 <button
                   type="button"
                   disabled={busy || showSwitchModal || scoring.rallyCount === 0}
-                  onClick={() => void runAction(() => postMatchUndo(matchId))}
+                  onClick={() =>
+                    enqueueOp({ key: newClientKey(), kind: "undo" })
+                  }
                   className="min-h-11 w-full rounded-full border border-slate-300 bg-white px-3 text-sm font-semibold disabled:opacity-50"
                 >
                   Undo rally

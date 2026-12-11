@@ -192,6 +192,33 @@ export default function App() {
     };
   }, [user, view]);
 
+  // Single app-level notification stream for the badge: the server sends
+  // named `snapshot` frames carrying `unreadCount`. The view-change effect
+  // above remains as a fallback (and for challenge pending counts), and
+  // reconnecting (`onopen`, incl. browser auto-reconnect) refetches.
+  useEffect(() => {
+    if (!user || typeof EventSource === "undefined") return;
+    const source = new EventSource("/api/events");
+    source.addEventListener("snapshot", (event) => {
+      try {
+        const data = JSON.parse(
+          (event as MessageEvent).data,
+        ) as { unreadCount?: unknown };
+        if (typeof data.unreadCount === "number") {
+          setUnreadCount(data.unreadCount);
+        }
+      } catch {
+        // Ignore malformed frames; the view-change refresh is the fallback.
+      }
+    });
+    source.onopen = () => {
+      void listNotifications(true)
+        .then((rows) => setUnreadCount(rows.length))
+        .catch(() => undefined);
+    };
+    return () => source.close();
+  }, [user]);
+
   async function onLogout() {
     try {
       await logoutUser();
@@ -434,6 +461,7 @@ export default function App() {
         )}
         {view === "notifications" && user && (
           <NotificationsView
+            unreadCount={unreadCount}
             onChanged={() => {
               void refreshUnreadCount();
             }}

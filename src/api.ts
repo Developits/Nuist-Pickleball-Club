@@ -819,21 +819,34 @@ export async function startFixture(
   );
 }
 
+/** Fresh idempotency key for one rally/undo tap (offline retry safety). */
+export function newClientKey(): string {
+  const cryptoObj = globalThis.crypto as Crypto | undefined;
+  if (cryptoObj && typeof cryptoObj.randomUUID === "function") {
+    return cryptoObj.randomUUID();
+  }
+  return `k${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
 export async function recordRally(
   fixtureId: number,
   winnerTeam: number,
+  clientKey?: string,
 ): Promise<unknown> {
   return postJson(
     `/api/fixtures/${fixtureId}/rally`,
-    { winnerTeam },
+    { winnerTeam, ...(clientKey ? { clientKey } : {}) },
     "Could not record the rally.",
   );
 }
 
-export async function undoRally(fixtureId: number): Promise<unknown> {
+export async function undoRally(
+  fixtureId: number,
+  clientKey?: string,
+): Promise<unknown> {
   return postJson(
     `/api/fixtures/${fixtureId}/undo`,
-    undefined,
+    clientKey ? { clientKey } : undefined,
     "Could not undo the rally.",
   );
 }
@@ -987,19 +1000,23 @@ export async function postMatchSetup(
 export async function postMatchRally(
   matchId: number,
   winnerTeam: 1 | 2,
+  clientKey?: string,
 ): Promise<MatchScoringState> {
   const data = await postJson(
     `/api/matches/${matchId}/scoring/rally`,
-    { winnerTeam },
+    { winnerTeam, ...(clientKey ? { clientKey } : {}) },
     "Could not record the rally.",
   );
   return (data as { scoring: MatchScoringState }).scoring;
 }
 
-export async function postMatchUndo(matchId: number): Promise<MatchScoringState> {
+export async function postMatchUndo(
+  matchId: number,
+  clientKey?: string,
+): Promise<MatchScoringState> {
   const data = await postJson(
     `/api/matches/${matchId}/scoring/undo`,
-    undefined,
+    clientKey ? { clientKey } : undefined,
     "Could not undo the rally.",
   );
   return (data as { scoring: MatchScoringState }).scoring;

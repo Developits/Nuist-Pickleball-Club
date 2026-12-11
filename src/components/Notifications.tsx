@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ApiError,
   listNotifications,
@@ -32,10 +32,13 @@ function labelFor(type: string): string {
 }
 
 export function NotificationsView({
+  unreadCount,
   onChanged,
   onOpenChallenge,
   onOpenTournament,
 }: {
+  /** Live unread count from the app-level SSE stream (App.tsx). */
+  unreadCount?: number;
   onChanged?: () => void;
   onOpenChallenge?: (challengeId: number) => void;
   onOpenTournament?: (tournamentId: number) => void;
@@ -60,17 +63,17 @@ export function NotificationsView({
     }
   }
 
+  // Realtime updates arrive via the app-level SSE stream (App.tsx); when
+  // its unread count moves while this view is open, reload the list.
+  const firstUnreadRef = useRef(true);
   useEffect(() => {
-    if (typeof EventSource === "undefined") return;
-    const source = new EventSource("/api/events");
-    source.onmessage = () => {
-      void load();
-    };
-    source.onerror = () => {
-      // Polling via load() on actions remains the fallback.
-    };
-    return () => source.close();
-  }, []);
+    if (unreadCount === undefined) return;
+    if (firstUnreadRef.current) {
+      firstUnreadRef.current = false;
+      return;
+    }
+    void load();
+  }, [unreadCount]);
 
   useEffect(() => {
     let cancelled = false;

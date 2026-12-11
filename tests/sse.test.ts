@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { onRequestGet as eventsHandler } from "../functions/api/events.ts";
 import { onRequestGet as liveEventsHandler } from "../functions/api/tournaments/[id]/live-events.ts";
@@ -125,4 +126,19 @@ test("live-events requires auth; unknown tournament is a JSON 404 for members", 
   });
   assert.equal(response.status, 404);
   assert.match(response.headers.get("content-type") ?? "", /application\/json/);
+});
+
+// Regression guard: the server emits NAMED `snapshot` frames, which never
+// fire `onmessage` — every client must listen for the event name.
+test("clients listen for named snapshot events, not onmessage", () => {
+  const read = (relative: string) =>
+    readFileSync(new URL(`../src/${relative}`, import.meta.url), "utf8");
+  const tournaments = read("components/Tournaments.tsx");
+  assert.match(tournaments, /addEventListener\("snapshot"/);
+  assert.doesNotMatch(tournaments, /\.onmessage\s*=/);
+  const app = read("App.tsx");
+  assert.match(app, /addEventListener\("snapshot"/);
+  assert.match(app, /new EventSource\("\/api\/events"\)/);
+  const notifications = read("components/Notifications.tsx");
+  assert.doesNotMatch(notifications, /new EventSource/);
 });
