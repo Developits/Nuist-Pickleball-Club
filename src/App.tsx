@@ -250,7 +250,7 @@ export default function App() {
 
   return (
     <div
-      className={`flex min-h-dvh flex-col bg-paper text-ink ${user ? "pb-[72px] sm:pb-0" : ""}`}
+      className="flex min-h-dvh flex-col bg-paper text-ink"
     >
       <header className="sticky top-0 z-40 bg-court-deep text-white shadow-md">
         <div className="mx-auto flex min-h-16 w-full max-w-5xl items-center justify-between gap-3 px-4">
@@ -477,7 +477,13 @@ export default function App() {
       ) : null}
 
       <footer className="bg-court-deep text-white">
-        <div className="mx-auto flex w-full max-w-5xl items-center justify-center gap-2 px-4 py-5">
+        <div
+          className={`mx-auto flex w-full max-w-5xl items-center justify-center gap-2 px-4 pt-5 ${
+            user
+              ? "pb-[calc(60px_+_env(safe-area-inset-bottom))] sm:pb-5"
+              : "pb-5"
+          }`}
+        >
           <LogoMark className="h-6 w-6 shrink-0 text-ball" decorative />
           <p className="text-sm text-white/60">
             NUIST Pickleball Club · Fall &amp; Spring seasons
