@@ -34,11 +34,11 @@ export function PlayerHome({
 
   async function load() {
     const [challengesResult, profileResult] = await Promise.allSettled([
-      listChallenges(),
+      listChallenges({ status: "active", limit: 50 }),
       getPublicProfile(user.id!),
     ]);
     if (challengesResult.status === "fulfilled") {
-      setChallenges(challengesResult.value);
+      setChallenges(challengesResult.value.challenges);
     }
     if (profileResult.status === "fulfilled") {
       setProfile(profileResult.value);
@@ -56,11 +56,11 @@ export function PlayerHome({
 
   useEffect(() => {
     let cancelled = false;
-    Promise.allSettled([listChallenges(), getPublicProfile(user.id!)])
+    Promise.allSettled([listChallenges({ status: "active", limit: 50 }), getPublicProfile(user.id!)])
       .then(([challengesResult, profileResult]) => {
         if (cancelled) return;
         if (challengesResult.status === "fulfilled") {
-          setChallenges(challengesResult.value);
+          setChallenges(challengesResult.value.challenges);
         }
         if (profileResult.status === "fulfilled") {
           setProfile(profileResult.value);

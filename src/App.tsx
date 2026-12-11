@@ -145,14 +145,14 @@ export default function App() {
     }
     const [unreadResult, challengesResult] = await Promise.allSettled([
       listNotifications(true),
-      listChallenges(),
+      listChallenges({ status: "active", limit: 50 }),
     ]);
     if (unreadResult.status === "fulfilled") {
       setUnreadCount(unreadResult.value.length);
     }
     if (challengesResult.status === "fulfilled") {
       setPendingCount(
-        challengesResult.value.filter((c) => {
+        challengesResult.value.challenges.filter((c) => {
           if (c.status !== "pending") return false;
           const me = c.players.find((p) => p.id === user.id);
           return (
@@ -167,7 +167,7 @@ export default function App() {
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    Promise.allSettled([listNotifications(true), listChallenges()])
+    Promise.allSettled([listNotifications(true), listChallenges({ status: "active", limit: 50 })])
       .then(([unreadResult, challengesResult]) => {
         if (cancelled) return;
         if (unreadResult.status === "fulfilled") {
@@ -175,7 +175,7 @@ export default function App() {
         }
         if (challengesResult.status === "fulfilled") {
           setPendingCount(
-            challengesResult.value.filter((c) => {
+            challengesResult.value.challenges.filter((c) => {
               if (c.status !== "pending") return false;
               const me = c.players.find((p) => p.id === user.id);
               return (
