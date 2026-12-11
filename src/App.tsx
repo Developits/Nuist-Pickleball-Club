@@ -485,7 +485,9 @@ export default function App() {
         </nav>
       ) : null}
 
-      <footer className="bg-court-deep text-white">
+      <footer
+        className={`bg-court-deep text-white ${user ? "hidden sm:block" : ""}`}
+      >
         <div
           className={`mx-auto flex w-full max-w-5xl items-center justify-center gap-2 px-4 pt-5 ${
             user
