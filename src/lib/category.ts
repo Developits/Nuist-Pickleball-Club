@@ -1,7 +1,9 @@
 /**
- * Category derivation (PRD §4.1): nobody picks a category manually — it is
- * auto-derived from the format and the players' genders. The five ranking
- * categories match the DB CHECK in migrations/0004_create_seasons.sql.
+ * Category derivation (PRD §4.1): the create form picks a target category
+ * (which sets the format/team sizes), and the result is always derived and
+ * verified server-side from the format and the players' genders — a
+ * mismatch is rejected. The five ranking categories match the DB CHECK in
+ * migrations/0004_create_seasons.sql.
  */
 export type Gender = "male" | "female";
 

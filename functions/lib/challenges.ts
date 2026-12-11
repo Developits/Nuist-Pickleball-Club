@@ -1,5 +1,8 @@
 import {
+  CATEGORY_FORMAT,
+  CATEGORY_LABELS,
   deriveCategory,
+  isCategory,
   type Category,
   type MatchFormat,
 } from "../../src/lib/category.ts";
@@ -259,6 +262,7 @@ export type CreateChallengeBody =
       team2StudentIds: string[];
       refereeStudentId: string | null;
       refereeSelf: boolean;
+      category: Category | null;
     }
   | { ok: false; message: string };
 
@@ -270,6 +274,7 @@ export function parseCreateChallengeBody(
   }
   const fields = value as Record<string, unknown>;
   const allowed = new Set([
+    "category",
     "format",
     "team1StudentIds",
     "team2StudentIds",
@@ -284,10 +289,19 @@ export function parseCreateChallengeBody(
     };
   }
 
-  const { format, team1StudentIds, team2StudentIds, refereeStudentId, refereeSelf } =
+  const { category, format, team1StudentIds, team2StudentIds, refereeStudentId, refereeSelf } =
     fields;
+  if (category !== undefined && !isCategory(category)) {
+    return { ok: false, message: "category is invalid." };
+  }
   if (format !== "singles" && format !== "doubles") {
     return { ok: false, message: "format must be 'singles' or 'doubles'." };
+  }
+  if (isCategory(category) && CATEGORY_FORMAT[category] !== format) {
+    return {
+      ok: false,
+      message: "category does not match format.",
+    };
   }
   const expectedSize = format === "singles" ? 1 : 2;
   const readTeam = (team: unknown, label: string): string[] | string => {
@@ -346,6 +360,7 @@ export function parseCreateChallengeBody(
     team2StudentIds: team2,
     refereeStudentId: refereeIdStudent,
     refereeSelf: selfReferee,
+    category: isCategory(category) ? category : null,
   };
 }
 
@@ -443,6 +458,13 @@ export const onRequestCreateChallenge: PagesFunction<AuthGuardEnv> = async ({
   });
   if (!derived.ok) {
     return jsonError(400, "validation_error", derived.message);
+  }
+  if (parsed.category !== null && parsed.category !== derived.category) {
+    return jsonError(
+      400,
+      "validation_error",
+      `These players form ${CATEGORY_LABELS[derived.category]}, not ${CATEGORY_LABELS[parsed.category]}.`,
+    );
   }
   const category: Category = derived.category;
 
