@@ -7,13 +7,15 @@ import {
   declineChallenge,
   listChallenges,
   startChallenge,
-  submitScore,
+  getMatchScoring,
   voidMatch,
   searchPlayers,
   type Challenge,
   type PublicUser,
+  type MatchScoringState,
   type SearchedPlayer,
 } from "../api.ts";
+import { EverydayScoring } from "./EverydayScoring.tsx";
 import {
   CATEGORIES,
   CATEGORY_FORMAT,
@@ -250,14 +252,33 @@ function ChallengeCard({
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [score1, setScore1] = useState("");
-  const [score2, setScore2] = useState("");
+  const [scoringMatchId, setScoringMatchId] = useState<number | null>(null);
+  const [liveState, setLiveState] = useState<MatchScoringState | null>(null);
   const [corr1, setCorr1] = useState("");
   const [corr2, setCorr2] = useState("");
   const [showVoid, setShowVoid] = useState(false);
   const [voidReason, setVoidReason] = useState("");
 
   const mePlayer = challenge.players.find((p) => p.id === user.id);
+  const matchIdForLive = challenge.match?.id ?? null;
+  const isRefForLive = challenge.referee?.id === user.id;
+  useEffect(() => {
+    if (matchIdForLive === null || isRefForLive) return;
+    let cancelled = false;
+    const load = () => {
+      getMatchScoring(matchIdForLive)
+        .then((state) => {
+          if (!cancelled) setLiveState(state);
+        })
+        .catch(() => undefined);
+    };
+    load();
+    const timer = setInterval(load, 5000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [matchIdForLive, isRefForLive]);
   const isReferee = challenge.referee?.id === user.id;
   const match = challenge.match;
   const canAccept =
@@ -335,6 +356,16 @@ function ChallengeCard({
         {teamLine(2)}
       </div>
 
+      {liveState?.setup ? (
+        <p className="mt-3 rounded-lg bg-court-deep px-4 py-2 text-base font-semibold text-white">
+          <span className="animate-pulse text-ball">● LIVE</span>{" "}
+          {liveState.scores[0]}–{liveState.scores[1]}
+          {liveState.servingPlayerId !== null
+            ? ` · Serving ${challenge.players.find((pl) => pl.id === liveState.servingPlayerId)?.name ?? ""}`
+            : ""}
+        </p>
+      ) : null}
+
       {match?.game ? (
         <p className="mt-4 rounded-lg bg-white px-4 py-3 text-base text-slate-800">
           Final score: <strong>{match.game.team1_score} – {match.game.team2_score}</strong>{" "}
@@ -377,9 +408,17 @@ function ChallengeCard({
             type="button"
             disabled={busy !== null}
             className={actionButtonClass}
-            onClick={() => void run("start", () => startChallenge(challenge.id))}
+            onClick={() =>
+              void run("start-open", async () => {
+                const updated = await startChallenge(challenge.id);
+                if (updated.match_id !== null) {
+                  setScoringMatchId(updated.match_id);
+                }
+                return updated;
+              })
+            }
           >
-            {busy === "start" ? "Starting…" : "Start match"}
+            {busy === "start-open" ? "Starting…" : "Start match"}
           </button>
         ) : null}
         {canVoid && !showVoid ? (
@@ -395,24 +434,14 @@ function ChallengeCard({
       </div>
 
       {canSubmit && match ? (
-        <form
-          className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
-          onSubmit={(e: FormEvent) => {
-            e.preventDefault();
-            const score = parseScores(score1, score2);
-            if (!score) {
-              setError("Enter both scores as whole numbers.");
-              return;
-            }
-            void run("submit", () => submitScore(match.id, score));
-          }}
+        <button
+          type="button"
+          disabled={busy !== null}
+          onClick={() => setScoringMatchId(match.id)}
+          className="mt-4 min-h-12 w-full rounded-full bg-ball px-5 text-base font-bold text-court-deep disabled:opacity-50"
         >
-          <TextField id={`s1-${challenge.id}`} label="Team 1 score" value={score1} onChange={setScore1} placeholder="11" />
-          <TextField id={`s2-${challenge.id}`} label="Team 2 score" value={score2} onChange={setScore2} placeholder="7" />
-          <button type="submit" disabled={busy !== null} className={actionButtonClass + " self-end"}>
-            {busy === "submit" ? "Submitting…" : "Submit result"}
-          </button>
-        </form>
+          Open live scoring
+        </button>
       ) : null}
 
       {canCorrect && match ? (
@@ -459,6 +488,18 @@ function ChallengeCard({
             Cancel
           </button>
         </form>
+      ) : null}
+
+      {scoringMatchId !== null ? (
+        <EverydayScoring
+          challenge={challenge}
+          matchId={scoringMatchId}
+          onClose={() => setScoringMatchId(null)}
+          onFinished={async () => {
+            setScoringMatchId(null);
+            await onChanged();
+          }}
+        />
       ) : null}
     </article>
   );
