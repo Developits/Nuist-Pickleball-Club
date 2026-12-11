@@ -249,7 +249,9 @@ export default function App() {
     : [];
 
   return (
-    <div className={`min-h-dvh bg-paper text-ink ${user ? "pb-[72px] sm:pb-0" : ""}`}>
+    <div
+      className={`flex min-h-dvh flex-col bg-paper text-ink ${user ? "pb-[72px] sm:pb-0" : ""}`}
+    >
       <header className="sticky top-0 z-40 bg-court-deep text-white shadow-md">
         <div className="mx-auto flex min-h-16 w-full max-w-5xl items-center justify-between gap-3 px-4">
           <button
@@ -378,7 +380,7 @@ export default function App() {
         </div>
       </header>
 
-      <main>
+      <main className="flex-1">
         {view === "home" &&
           (user ? (
             <PlayerHome
