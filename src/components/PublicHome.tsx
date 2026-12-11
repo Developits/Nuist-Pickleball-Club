@@ -312,8 +312,8 @@ export function PublicHomeView({
           </h2>
           <div className="mt-4 rounded-2xl bg-court p-6 text-white sm:p-8">
             <p className="max-w-2xl text-base text-white/90">
-              Reserved courts for members all season. New players start
-              provisional — ranked after 5 matches per category.
+              Courts reserved for members. Ranked after 5 matches per
+              category.
             </p>
             <ul className="mt-6 grid gap-3 text-base sm:grid-cols-3">
               <li className="rounded-xl bg-white/10 p-4">
@@ -335,9 +335,6 @@ export function PublicHomeView({
                 </span>
               </li>
             </ul>
-            <p className="mt-6 text-sm text-white/60">
-              Court location &amp; hours — coming soon.
-            </p>
           </div>
         </section>
 

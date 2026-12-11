@@ -312,7 +312,7 @@ export function EverydayScoring({
               <>
                 <h2 className="font-display text-2xl font-bold">Coin toss</h2>
                 <p className="text-base text-slate-600">
-                  Ask both teams — who called Heads?
+                  Who called Heads?
                 </p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {([1, 2] as Team[]).map((team) => (
@@ -370,7 +370,6 @@ export function EverydayScoring({
                 <h2 className="font-display text-2xl font-bold">
                   {teamName(tossWinner)} won the toss
                 </h2>
-                <p className="text-base text-slate-600">They choose:</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <button
                     type="button"
@@ -541,7 +540,7 @@ export function EverydayScoring({
               </div>
             ) : (
               <p className="text-center text-sm text-slate-500">
-                Tap the team that won each rally. Game to 11, win by 2.
+                Game to 11 · win by 2
               </p>
             )}
           </div>

@@ -142,8 +142,7 @@ export function NotificationsView({
         <p className="mt-4 text-base text-slate-500">Loading…</p>
       ) : notifications.length === 0 ? (
         <p className="mt-4 text-base text-slate-600">
-          No notifications yet. Challenge invitations and results will
-          appear here.
+          None yet.
         </p>
       ) : (
         <ul className="mt-4 grid gap-3">
