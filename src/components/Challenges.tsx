@@ -90,14 +90,20 @@ function PlayerIdField({
   label,
   value,
   onChange,
+  recent = [],
+  nextId,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
+  recent?: SearchedPlayer[];
+  nextId?: string;
 }) {
   const [suggestions, setSuggestions] = useState<SearchedPlayer[]>([]);
   const [selectedName, setSelectedName] = useState<string | null>(null);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [focused, setFocused] = useState(false);
 
   useEffect(() => {
     const query = value.trim();
@@ -108,17 +114,40 @@ function PlayerIdField({
     const timer = setTimeout(() => {
       searchPlayers(query)
         .then((players) => {
-          if (!cancelled) setSuggestions(players);
+          if (!cancelled) {
+            setSuggestions(players);
+            setActiveIndex(players.length > 0 ? 0 : -1);
+          }
         })
         .catch(() => {
           if (!cancelled) setSuggestions([]);
         });
-    }, 250);
+    }, 200);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
   }, [value]);
+
+  const query = value.trim();
+  const showSuggestions =
+    focused &&
+    suggestions.length > 0 &&
+    query.length >= 2 &&
+    !/^\d{12}$/.test(query);
+  const showRecent =
+    focused && !showSuggestions && query === "" && recent.length > 0;
+  const items = showRecent ? recent : suggestions;
+
+  function pick(player: SearchedPlayer) {
+    setSelectedName(player.name);
+    setSuggestions([]);
+    setActiveIndex(-1);
+    onChange(player.student_id);
+    if (nextId) {
+      setTimeout(() => document.getElementById(nextId)?.focus(), 50);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -129,30 +158,57 @@ function PlayerIdField({
         id={id}
         className={inputClass}
         autoComplete="off"
-        placeholder="Name or student ID"
+        placeholder="Type a name…"
         value={value}
+        aria-expanded={showSuggestions || showRecent}
+        aria-controls={`${id}-listbox`}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setTimeout(() => setFocused(false), 120)}
         onChange={(e) => {
           setSelectedName(null);
+          setActiveIndex(-1);
           onChange(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (!showSuggestions) return;
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setActiveIndex((i) => (i + 1) % suggestions.length);
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActiveIndex((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
+          } else if (e.key === "Enter" && activeIndex >= 0 && suggestions[activeIndex]) {
+            e.preventDefault();
+            pick(suggestions[activeIndex]);
+          } else if (e.key === "Escape") {
+            (e.target as HTMLInputElement).blur();
+          }
         }}
       />
       {selectedName ? (
         <p className="text-sm font-medium text-emerald-700">✓ {selectedName}</p>
       ) : null}
-      {suggestions.length > 0 &&
-      value.trim().length >= 2 &&
-      !/^\d{12}$/.test(value.trim()) ? (
-        <ul className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          {suggestions.map((player) => (
-            <li key={player.id}>
+      {showSuggestions || showRecent ? (
+        <ul
+          id={`${id}-listbox`}
+          role="listbox"
+          aria-label={label}
+          className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
+        >
+          {showRecent ? (
+            <li className="px-3 pt-2 text-xs font-bold tracking-widest text-slate-400 uppercase">
+              Recent
+            </li>
+          ) : null}
+          {items.map((player, index) => (
+            <li key={player.id} role="option" aria-selected={index === activeIndex}>
               <button
                 type="button"
-                className="min-h-11 w-full px-3 py-2 text-left text-base text-ink hover:bg-paper"
-                onClick={() => {
-                  setSelectedName(player.name);
-                  setSuggestions([]);
-                  onChange(player.student_id);
-                }}
+                className={`min-h-11 w-full px-3 py-2 text-left text-base text-ink hover:bg-paper ${
+                  !showRecent && index === activeIndex ? "bg-paper font-semibold" : ""
+                }`}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => pick(player)}
               >
                 {player.name}{" "}
                 <span className="text-slate-500">({player.student_id})</span>
@@ -478,14 +534,43 @@ export function ChallengesView({ user }: { user: PublicUser }) {
     }
   }
 
+  const recentPlayers: SearchedPlayer[] = [];
+  const seenPlayers = new Set<number>();
+  for (const c of challenges) {
+    for (const player of c.players) {
+      if (player.id !== user.id && !seenPlayers.has(player.id)) {
+        seenPlayers.add(player.id);
+        recentPlayers.push({
+          id: player.id,
+          student_id: player.student_id,
+          name: player.name,
+          gender: player.gender,
+        });
+      }
+    }
+  }
+  const recentReferees: SearchedPlayer[] = [];
+  const seenReferees = new Set<number>();
+  for (const c of challenges) {
+    if (c.referee && c.referee.id !== user.id && !seenReferees.has(c.referee.id)) {
+      seenReferees.add(c.referee.id);
+      recentReferees.push({
+        id: c.referee.id,
+        student_id: c.referee.student_id,
+        name: c.referee.name,
+        gender: c.referee.gender,
+      });
+    }
+  }
+
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
       <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
         Challenges
       </h1>
       <p className="mt-2 text-base text-slate-600">
-        Search players by name or student ID, wait for everyone to accept,
-        then the referee starts the match and records the result.
+        Type a name, tap a match. Everyone accepts, then the referee
+        records the result.
       </p>
 
       {error ? (
@@ -514,28 +599,34 @@ export function ChallengesView({ user }: { user: PublicUser }) {
 
           {selfRef ? (
             <>
+              <p className="text-xs font-bold tracking-widest text-slate-400 uppercase">Team 1</p>
               <div className="grid gap-4 sm:grid-cols-2">
-                <PlayerIdField id="selfA" label="Team 1 player 1 ID" value={fields.selfA ?? ""} onChange={setField("selfA")} />
+                <PlayerIdField id="selfA" label="Player 1 ID" value={fields.selfA ?? ""} onChange={setField("selfA")} recent={recentPlayers} nextId="selfB" />
                 {format === "doubles" ? (
-                  <PlayerIdField id="selfB" label="Player 2 ID" value={fields.selfB ?? ""} onChange={setField("selfB")} />
+                  <PlayerIdField id="selfB" label="Player 2 ID" value={fields.selfB ?? ""} onChange={setField("selfB")} recent={recentPlayers} nextId="selfC" />
                 ) : null}
               </div>
+              <p className="text-xs font-bold tracking-widest text-slate-400 uppercase">Team 2</p>
               <div className="grid gap-4 sm:grid-cols-2">
-                <PlayerIdField id={format === "singles" ? "selfB" : "selfC"} label={format === "singles" ? "Opponent ID" : "Opponent 1 ID"} value={fields[format === "singles" ? "selfB" : "selfC"] ?? ""} onChange={setField(format === "singles" ? "selfB" : "selfC")} />
+                <PlayerIdField id={format === "singles" ? "selfB" : "selfC"} label={format === "singles" ? "Opponent ID" : "Opponent 1 ID"} value={fields[format === "singles" ? "selfB" : "selfC"] ?? ""} onChange={setField(format === "singles" ? "selfB" : "selfC")} recent={recentPlayers} nextId="selfD" />
                 {format === "doubles" ? (
-                  <PlayerIdField id="selfD" label="Opponent 2 ID" value={fields.selfD ?? ""} onChange={setField("selfD")} />
+                  <PlayerIdField id="selfD" label="Opponent 2 ID" value={fields.selfD ?? ""} onChange={setField("selfD")} recent={recentPlayers} />
                 ) : null}
               </div>
             </>
           ) : (
             <>
               {format === "doubles" ? (
-                <PlayerIdField id="partner" label="Partner (your team)" value={fields.partner ?? ""} onChange={setField("partner")} />
+                <>
+                  <p className="text-xs font-bold tracking-widest text-slate-400 uppercase">Your team</p>
+                  <PlayerIdField id="partner" label="Partner" value={fields.partner ?? ""} onChange={setField("partner")} recent={recentPlayers} nextId="opp1" />
+                </>
               ) : null}
+              <p className="text-xs font-bold tracking-widest text-slate-400 uppercase">Opponents</p>
               <div className="grid gap-4 sm:grid-cols-2">
-                <PlayerIdField id="opp1" label={format === "singles" ? "Opponent" : "Opponent 1"} value={fields[format === "singles" ? "opp" : "opp1"] ?? ""} onChange={setField(format === "singles" ? "opp" : "opp1")} />
+                <PlayerIdField id="opp1" label={format === "singles" ? "Opponent" : "Opponent 1"} value={fields[format === "singles" ? "opp" : "opp1"] ?? ""} onChange={setField(format === "singles" ? "opp" : "opp1")} recent={recentPlayers} nextId={format === "singles" ? "referee" : "opp2"} />
                 {format === "doubles" ? (
-                  <PlayerIdField id="opp2" label="Opponent 2" value={fields.opp2 ?? ""} onChange={setField("opp2")} />
+                  <PlayerIdField id="opp2" label="Opponent 2" value={fields.opp2 ?? ""} onChange={setField("opp2")} recent={recentPlayers} nextId="referee" />
                 ) : null}
               </div>
             </>
@@ -552,7 +643,7 @@ export function ChallengesView({ user }: { user: PublicUser }) {
           </label>
 
           {!selfRef ? (
-            <PlayerIdField id="referee" label="Referee" value={fields.referee ?? ""} onChange={setField("referee")} />
+            <PlayerIdField id="referee" label="Referee" value={fields.referee ?? ""} onChange={setField("referee")} recent={recentReferees} />
           ) : null}
 
           <button type="submit" disabled={creating} className="min-h-12 rounded-full bg-court px-6 text-base font-semibold text-white disabled:opacity-50">

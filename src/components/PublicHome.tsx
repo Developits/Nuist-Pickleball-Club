@@ -116,8 +116,7 @@ function PastTournamentCard({ tournament }: { tournament: TournamentTeaser }) {
           </ul>
         ) : (
           <p className="text-base text-slate-600">
-            Results are in the members area — sign in to see full brackets
-            and scores.
+            Sign in to see brackets and scores.
           </p>
         )}
       </div>
@@ -128,30 +127,30 @@ function PastTournamentCard({ tournament }: { tournament: TournamentTeaser }) {
 const GALLERY_PLACEHOLDERS = [
   {
     title: "Our courts",
-    caption: "Photos of the club courts — coming soon.",
+    caption: "Coming soon.",
   },
   {
     title: "Match days",
-    caption: "Highlights from recent tournaments — coming soon.",
+    caption: "Coming soon.",
   },
   {
     title: "Community",
-    caption: "Club sessions and new-member evenings — coming soon.",
+    caption: "Coming soon.",
   },
 ];
 
 const STEPS = [
   {
     title: "Create an account",
-    body: "Register with your NUIST student ID. Accounts are for NUIST students only.",
+    body: "Register with your student ID.",
   },
   {
     title: "Play everyday matches",
-    body: "Challenge anyone to singles or doubles. Everyone accepts, then the referee records the result and ratings update.",
+    body: "Challenge anyone. Everyone accepts, the referee records it.",
   },
   {
     title: "Climb the rankings",
-    body: "Five season categories, provisional ratings for new players, and seeded tournament brackets every term.",
+    body: "Ratings update instantly. Tournaments seeded every term.",
   },
 ];
 
@@ -190,14 +189,13 @@ export function PublicHomeView({
     <div>
       {/* Hero */}
       <section className="bg-court-deep text-white">
-        <div className="mx-auto w-full max-w-5xl px-4 py-14 sm:py-20">
+        <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:py-14">
           <LogoMark className="h-16 w-16 text-ball" />
           <h1 className="font-display mt-6 max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl">
             Pickleball at NUIST
           </h1>
           <p className="mt-4 max-w-xl text-lg text-white/85">
-            Play daily matches, climb the season rankings, and compete in
-            supervisor-run tournaments — built for NUIST students.
+            Daily matches, season rankings, live-scored tournaments.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <button
@@ -241,10 +239,7 @@ export function PublicHomeView({
           {notices === null ? (
             <p className="mt-3 text-base text-slate-500">Loading…</p>
           ) : notices.length === 0 ? (
-            <p className="mt-3 text-base text-slate-600">
-              No notices yet. Check back soon — tournament announcements and
-              court updates will appear here.
-            </p>
+            <p className="mt-3 text-base text-slate-600">No notices yet.</p>
           ) : (
             <div className="mt-4 grid gap-4">
               {notices.map((notice) => (
@@ -292,8 +287,7 @@ export function PublicHomeView({
             <p className="mt-3 text-base text-slate-500">Loading…</p>
           ) : teasers.upcoming.length === 0 ? (
             <p className="mt-3 text-base text-slate-600">
-              No upcoming tournaments announced yet. Notices above will share
-              registration dates as soon as they open.
+              No tournaments announced yet.
             </p>
           ) : (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -318,37 +312,31 @@ export function PublicHomeView({
           </h2>
           <div className="mt-4 rounded-2xl bg-court p-6 text-white sm:p-8">
             <p className="max-w-2xl text-base text-white/90">
-              The club plays on courts reserved for members through the season.
-              New to pickleball? Create an account, challenge a fellow student
-              to an everyday match, and your rating is provisional until you
-              have played enough games to be ranked.
+              Reserved courts for members all season. New players start
+              provisional — ranked after 5 matches per category.
             </p>
             <ul className="mt-6 grid gap-3 text-base sm:grid-cols-3">
               <li className="rounded-xl bg-white/10 p-4">
                 <strong className="block font-display">Everyday play</strong>
                 <span className="text-white/80">
-                  Singles &amp; doubles challenges any time, refereed by a
-                  fellow member.
+                  Singles &amp; doubles, refereed by a fellow member.
                 </span>
               </li>
               <li className="rounded-xl bg-white/10 p-4">
                 <strong className="block font-display">Tournaments</strong>
                 <span className="text-white/80">
-                  Seeded brackets, scheduled fixtures, and live scoring each
-                  term.
+                  Seeded brackets with live scoring, every term.
                 </span>
               </li>
               <li className="rounded-xl bg-white/10 p-4">
                 <strong className="block font-display">For members</strong>
                 <span className="text-white/80">
-                  Leaderboards, profiles, and live scores are in the members
-                  area.
+                  Leaderboards and live scores for members.
                 </span>
               </li>
             </ul>
             <p className="mt-6 text-sm text-white/60">
-              Court location, hours, and equipment details will be added here
-              by the club supervisors.
+              Court location &amp; hours — coming soon.
             </p>
           </div>
         </section>
@@ -365,8 +353,7 @@ export function PublicHomeView({
             <p className="mt-3 text-base text-slate-500">Loading…</p>
           ) : teasers.past.length === 0 ? (
             <p className="mt-3 text-base text-slate-600">
-              No completed tournaments yet — the first champions will be
-              celebrated here.
+              No completed tournaments yet.
             </p>
           ) : (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">

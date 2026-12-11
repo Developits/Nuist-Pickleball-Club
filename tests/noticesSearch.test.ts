@@ -220,6 +220,18 @@ test("player search: auth required, name/id matching, banned excluded, wildcard 
   );
   assert.deepEqual(await wildcard.json(), { players: [] });
 
+  // Fuzzy: "alcp" is a subsequence of "Alice Pearce" but not a substring.
+  const fuzzy = await call(
+    searchHandler,
+    db,
+    await authed(users.bob, { url: "http://localhost/api/players/search?q=alcp" }),
+  );
+  const fuzzyBody = (await fuzzy.json()) as { players: { student_id: string }[] };
+  assert.deepEqual(
+    fuzzyBody.players.map((p) => p.student_id),
+    [users.alice.student_id],
+  );
+
   const tooShort = await call(
     searchHandler,
     db,
