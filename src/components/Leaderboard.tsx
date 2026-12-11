@@ -10,6 +10,7 @@ import {
 import {
   CATEGORIES,
   CATEGORY_LABELS,
+  isCategory,
   type Category,
 } from "../lib/category.ts";
 
@@ -20,9 +21,11 @@ function errorText(error: unknown, fallback: string): string {
 function Row({
   row,
   onSelectPlayer,
+  own = false,
 }: {
   row: LeaderboardRow;
   onSelectPlayer: (userId: number) => void;
+  own?: boolean;
 }) {
   const medal =
     row.rank === 1
@@ -33,9 +36,13 @@ function Row({
           ? "border-orange-200 bg-orange-50 text-orange-800"
           : "border-transparent text-slate-500";
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+    <li
+      className={`flex items-center gap-3 rounded-xl border px-3 py-1.5 ${
+        own ? "border-ball bg-ball/30" : "border-slate-200 bg-white"
+      }`}
+    >
       <span
-        className={`flex h-9 w-10 shrink-0 items-center justify-center rounded-full border text-base font-bold tabular-nums ${medal}`}
+        className={`flex h-8 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-bold tabular-nums ${medal}`}
       >
         {row.rank !== null ? `#${row.rank}` : "—"}
       </span>
@@ -44,20 +51,16 @@ function Row({
         onClick={() => onSelectPlayer(row.user_id)}
         className="min-h-11 min-w-0 flex-1 text-left"
       >
-        <span className="block truncate text-base font-semibold text-ink">
+        <span className="block truncate text-[15px] font-semibold text-ink">
           {row.name}
         </span>
-        <span className="block text-sm text-slate-500">
-          {row.student_id}
-          {row.tier === "provisional" ? " · Provisional" : ""}
-        </span>
       </button>
-      <span className="shrink-0 text-right">
-        <span className="block text-base font-bold text-ink tabular-nums">
+      <span className="shrink-0 tabular-nums">
+        <span className="text-base font-bold text-ink">
           {Math.round(row.rating)}
-        </span>
-        <span className="block text-sm text-slate-500">
-          {row.wins}W–{row.losses}L · {Math.round(row.win_rate * 100)}%
+        </span>{" "}
+        <span className="text-sm text-slate-500">
+          ({row.wins}W–{row.losses}L · {Math.round(row.win_rate * 100)}%)
         </span>
       </span>
     </li>
@@ -66,10 +69,15 @@ function Row({
 
 export function LeaderboardView({
   onSelectPlayer,
+  currentUserId,
 }: {
   onSelectPlayer: (userId: number) => void;
+  currentUserId?: number;
 }) {
-  const [category, setCategory] = useState<Category>("mens_singles");
+  const [category, setCategory] = useState<Category>(() => {
+    const saved = localStorage.getItem("leaderboard-category");
+    return isCategory(saved) ? saved : "mens_singles";
+  });
   const [seasonId, setSeasonId] = useState<number | null>(null);
   const [seasons, setSeasons] = useState<SeasonSummary[]>([]);
   const [data, setData] = useState<LeaderboardResponse | null>(null);
@@ -118,12 +126,8 @@ export function LeaderboardView({
       <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
         Leaderboard
       </h1>
-      <p className="mt-2 text-base text-slate-600">
-        {data ? `${data.season.label} season` : "Current season"} · 5+
-        matches = ranked
-      </p>
-
-      <div className="mt-5 flex max-w-xs flex-col gap-1.5">
+      <div className="mt-5 grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5">
         <label htmlFor="leaderboard-season" className="text-sm font-medium text-slate-700">
           Season
         </label>
@@ -146,27 +150,28 @@ export function LeaderboardView({
         </select>
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-2" role="tablist" aria-label="Category">
-        {CATEGORIES.map((c) => (
-          <button
-            key={c}
-            type="button"
-            role="tab"
-            aria-selected={category === c}
-            onClick={() => {
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="leaderboard-category" className="text-sm font-medium text-slate-700">
+            Game type
+          </label>
+          <select
+            id="leaderboard-category"
+            className="min-h-11 rounded-lg border border-slate-300 px-3 text-base"
+            value={category}
+            onChange={(e) => {
+              const next = e.target.value as Category;
               setLoading(true);
-              setCategory(c);
+              setCategory(next);
+              localStorage.setItem("leaderboard-category", next);
             }}
-            className={
-              "min-h-11 rounded-full px-4 text-sm font-semibold " +
-              (category === c
-                ? "bg-court text-white"
-                : "border border-slate-300 text-slate-700")
-            }
           >
-            {CATEGORY_LABELS[c]}
-          </button>
-        ))}
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {CATEGORY_LABELS[c]}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {error ? (
@@ -176,43 +181,24 @@ export function LeaderboardView({
       ) : null}
 
       {loading ? (
-        <p className="mt-6 text-base text-slate-500">Loading…</p>
-      ) : data && data.ranked.length === 0 && data.provisional.length === 0 ? (
-        <p className="mt-6 text-base text-slate-600">
-          No {CATEGORY_LABELS[category]} matches recorded this season yet.
-        </p>
+        <div className="mt-4 grid gap-1.5" aria-label="Loading leaderboard">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-[52px] animate-pulse rounded-xl bg-slate-200/70" />
+          ))}
+        </div>
+      ) : data && data.ranked.length === 0 ? (
+        <p className="mt-4 text-base text-slate-600">None yet.</p>
       ) : data ? (
-        <>
-          <h2 className="mt-8 text-xl font-semibold text-ink">
-            {CATEGORY_LABELS[category]} — Ranked
-          </h2>
-          {data.ranked.length === 0 ? (
-            <p className="mt-2 text-base text-slate-600">
-              No ranked players yet.
-            </p>
-          ) : (
-            <ol className="mt-3 grid gap-2">
-              {data.ranked.map((row) => (
-                <Row key={row.user_id} row={row} onSelectPlayer={onSelectPlayer} />
-              ))}
-            </ol>
-          )}
-
-          <h2 className="mt-8 text-xl font-semibold text-ink">
-            Provisional
-          </h2>
-          {data.provisional.length === 0 ? (
-            <p className="mt-2 text-base text-slate-600">
-              None yet.
-            </p>
-          ) : (
-            <ol className="mt-3 grid gap-2">
-              {data.provisional.map((row) => (
-                <Row key={row.user_id} row={row} onSelectPlayer={onSelectPlayer} />
-              ))}
-            </ol>
-          )}
-        </>
+        <ol className="mt-4 grid gap-1.5">
+          {data.ranked.map((row) => (
+            <Row
+              key={row.user_id}
+              row={row}
+              onSelectPlayer={onSelectPlayer}
+              own={row.user_id === currentUserId}
+            />
+          ))}
+        </ol>
       ) : null}
     </div>
   );
