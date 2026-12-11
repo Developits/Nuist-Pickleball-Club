@@ -583,6 +583,24 @@ export function ChallengesView({ user }: { user: PublicUser }) {
     }
   }
 
+  const playerGender = isGender(user.gender) ? user.gender : null;
+  const visibleCategories =
+    selfRef || playerGender === null
+      ? CATEGORIES
+      : CATEGORIES.filter((option) =>
+          isGenderAllowedInCategory(playerGender, option),
+        );
+
+  function choosePlaying() {
+    setSelfRef(false);
+    if (
+      playerGender !== null &&
+      !isGenderAllowedInCategory(playerGender, category)
+    ) {
+      setCategory(playerGender === "female" ? "womens_doubles" : "mens_doubles");
+    }
+  }
+
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
       <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
@@ -603,6 +621,41 @@ export function ChallengesView({ user }: { user: PublicUser }) {
         <h2 className="text-xl font-semibold text-ink">New challenge</h2>
         <form onSubmit={onCreate} className="mt-4 grid gap-4" noValidate>
           <div className="flex flex-col gap-1.5">
+            <span className={labelClass} id="challenge-role-label">
+              You are
+            </span>
+            <div
+              role="group"
+              aria-labelledby="challenge-role-label"
+              className="flex gap-2"
+            >
+              <button
+                type="button"
+                aria-pressed={!selfRef}
+                onClick={choosePlaying}
+                className={`min-h-12 flex-1 rounded-full text-sm font-semibold ${
+                  !selfRef
+                    ? "bg-court text-white"
+                    : "border border-slate-300 bg-white text-ink"
+                }`}
+              >
+                Playing
+              </button>
+              <button
+                type="button"
+                aria-pressed={selfRef}
+                onClick={() => setSelfRef(true)}
+                className={`min-h-12 flex-1 rounded-full text-sm font-semibold ${
+                  selfRef
+                    ? "bg-court text-white"
+                    : "border border-slate-300 bg-white text-ink"
+                }`}
+              >
+                Referee
+              </button>
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
             <span className={labelClass} id="challenge-category-label">
               Category
             </span>
@@ -611,7 +664,7 @@ export function ChallengesView({ user }: { user: PublicUser }) {
               aria-labelledby="challenge-category-label"
               className="flex flex-wrap gap-2"
             >
-              {CATEGORIES.map((option) => (
+              {visibleCategories.map((option) => (
                 <button
                   key={option}
                   type="button"
@@ -628,12 +681,6 @@ export function ChallengesView({ user }: { user: PublicUser }) {
               ))}
             </div>
             <p className="text-sm text-slate-500">{CATEGORY_HINTS[category]}</p>
-            {!selfRef && isGender(user.gender) && !isGenderAllowedInCategory(user.gender, category) ? (
-              <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                Your account can&apos;t play {CATEGORY_LABELS[category]} — pick a
-                category you can play, or tick “I will referee” below.
-              </p>
-            ) : null}
           </div>
 
           {selfRef ? (
@@ -670,16 +717,6 @@ export function ChallengesView({ user }: { user: PublicUser }) {
               </div>
             </>
           )}
-
-          <label className="flex min-h-11 items-center gap-3 text-base text-slate-800">
-            <input
-              type="checkbox"
-              className="h-5 w-5"
-              checked={selfRef}
-              onChange={(e) => setSelfRef(e.target.checked)}
-            />
-            I will referee this match
-          </label>
 
           {!selfRef ? (
             <PlayerIdField id="referee" label="Referee" value={fields.referee ?? ""} onChange={setField("referee")} recent={recentReferees} />
