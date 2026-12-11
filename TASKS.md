@@ -88,5 +88,7 @@ Source of truth for product decisions: `PRD.md`. Technical design: `ARCHITECTURE
 
 - [x] **T-1104** IA cleanup from full-site audit (owner decisions): Home is now a pure action queue (Needs-you incl. inline accept/start/score + Live strip; rankings/recent removed — Profile owns them); notifications deep-link to the exact challenge (expanded + scrolled into view) or tournament detail and auto-mark-read on tap; tournament registration partner reuses the fuzzy PlayerIdField (extracted to shared component); dead LeaderboardHighlights/RecentResultsHighlights removed — *Status: Done (2026-12-11). Screenshots: `docs/design/redesign/home-queue.png`, `notifications-list.png`, `notification-focus.png`, `registration-fuzzy.png`.*
 
+- [x] **T-1105** Layout-shift elimination: New Challenge wizard is a fixed overlay sheet (page behind never moves; nav pinned to sheet bottom), fixed min-width tabular tab chips, reserved list min-height, skeleton rows matched to real 60px rows, fixed SERVING-chip slot in scoring panels, `scrollbar-gutter: stable` — *Status: Done (2026-12-11). Measured tab-bar delta 0,0,0 across wizard open/close at Pixel 5 (`docs/design/redesign/shift-collapsed.png`, `shift-wizard-open.png`). Row expansion still moves rows below by design (user-triggered reveal).*
+
 ## Suggested build order
 `0 → 1 → 2 → 3 → 4` (everyday loop usable end-to-end) `→ 5 → 6 → 7` (tournaments) `→ 8 → 9`. Epics 8–9 hardening runs in parallel, not last. Epic 10 (redesign) followed the DESIGN.md audit.
