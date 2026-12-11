@@ -110,7 +110,7 @@ export function RefereeScoring({
             {state.complete
               ? `Match won by Team ${state.winner}`
               : currentGame.winner !== null
-                ? `Game ${state.currentGameIndex + 1} to Team ${currentGame.winner} — next rally starts the next game`
+                ? `Game ${state.currentGameIndex + 1} to Team ${currentGame.winner}`
                 : `Serving: ${serving?.player} (Team ${serving?.team}, server ${serving?.serverNumber})`}
             {` · Games ${state.gamesWon[0]}–${state.gamesWon[1]}`}
           </p>

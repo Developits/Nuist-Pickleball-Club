@@ -444,7 +444,6 @@ export function EverydayScoring({
             {step === "servers" ? (
               <>
                 <h2 className="font-display text-2xl font-bold">First servers</h2>
-                <p className="text-base text-slate-600">Who serves first for each team?</p>
                 {(
                   [
                     { team: 1 as Team, players: team1Players, value: firstServer1, set: setFirstServer1 },

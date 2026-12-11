@@ -89,7 +89,7 @@ export function AuditLogView() {
       {loading ? (
         <p className="mt-4 text-base text-slate-500">Loading…</p>
       ) : entries.length === 0 ? (
-        <p className="mt-4 text-base text-slate-600">No audit entries yet.</p>
+        <p className="mt-4 text-base text-slate-600">None yet.</p>
       ) : (
         <ul className="mt-4 grid gap-2">
           {entries.map((entry) => (
