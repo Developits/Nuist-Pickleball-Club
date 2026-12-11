@@ -596,6 +596,7 @@ export function ChallengesView({
       cancelled = true;
     };
     // Initial load only; tab switches go through switchTab.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function onCreate(event: FormEvent<HTMLFormElement>) {
@@ -790,14 +791,35 @@ export function ChallengesView({
           <button
             type="button"
             aria-expanded={formOpen}
-            onClick={() => setFormOpen((value) => !value)}
+            onClick={() => setFormOpen(true)}
             className="min-h-11 shrink-0 rounded-full bg-court px-4 text-sm font-semibold text-white"
           >
-            {formOpen ? "Close" : "New challenge"}
+            New challenge
           </button>
         </div>
-        {formOpen ? (
-        <form onSubmit={onCreate} className="mt-4 grid gap-4" noValidate>
+      </section>
+      {formOpen ? (
+      <div
+        className="fixed inset-0 z-50 overflow-y-auto bg-paper"
+        role="dialog"
+        aria-modal="true"
+        aria-label="New challenge"
+      >
+        <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-4 py-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-2xl font-bold text-ink">
+              New challenge
+            </h2>
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setFormOpen(false)}
+              className="min-h-11 shrink-0 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold"
+            >
+              Close
+            </button>
+          </div>
+        <form onSubmit={onCreate} className="mt-4 flex flex-1 flex-col gap-4" noValidate>
           <div>
             <p className="text-sm font-medium text-slate-500">
               Step {stepIndex + 1} of {wizardSteps.length}
@@ -937,7 +959,7 @@ export function ChallengesView({
             </>
           ) : null}
 
-          <div className="flex gap-2">
+          <div className="mt-auto flex gap-2 pt-4">
             {stepIndex > 0 ? (
               <button
                 type="button"
@@ -963,8 +985,9 @@ export function ChallengesView({
             )}
           </div>
         </form>
-        ) : null}
-      </section>
+        </div>
+      </div>
+      ) : null}
 
       <section className="mt-10">
         <div role="group" aria-label="Challenge lists" className="flex gap-2">
@@ -972,7 +995,7 @@ export function ChallengesView({
             type="button"
             aria-pressed={tab === "active"}
             onClick={() => switchTab("active")}
-            className={`min-h-11 rounded-full px-4 text-sm font-semibold ${
+            className={`min-h-11 min-w-[8.5rem] rounded-full px-4 text-center text-sm font-semibold tabular-nums ${
               tab === "active"
                 ? "bg-court text-white"
                 : "border border-slate-300 bg-white text-ink"
@@ -984,7 +1007,7 @@ export function ChallengesView({
             type="button"
             aria-pressed={tab === "completed"}
             onClick={() => switchTab("completed")}
-            className={`min-h-11 rounded-full px-4 text-sm font-semibold ${
+            className={`min-h-11 min-w-[8.5rem] rounded-full px-4 text-center text-sm font-semibold tabular-nums ${
               tab === "completed"
                 ? "bg-court text-white"
                 : "border border-slate-300 bg-white text-ink"
@@ -994,12 +1017,13 @@ export function ChallengesView({
           </button>
         </div>
 
+        <div className="min-h-[180px]">
         {loading ? (
           <div className="mt-4 grid gap-2" aria-label="Loading challenges">
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="h-16 animate-pulse rounded-2xl bg-slate-200/70"
+                className="h-[60px] animate-pulse rounded-2xl bg-slate-200/70"
               />
             ))}
           </div>
@@ -1044,6 +1068,7 @@ export function ChallengesView({
             ) : null}
           </>
         )}
+        </div>
       </section>
     </div>
   );
