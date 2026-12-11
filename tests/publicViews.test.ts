@@ -4,8 +4,9 @@ import { onRequestGet as leaderboardHandler } from "../functions/api/leaderboard
 import { onRequestGet as profileHandler } from "../functions/api/players/[id]/profile.ts";
 import { onRequestGet as recentHandler } from "../functions/api/results/recent.ts";
 import { onRequestGet as seasonsHandler } from "../functions/api/seasons.ts";
+import { signSessionToken } from "../functions/lib/session.ts";
 import { seasonPeriodForInstant } from "../src/lib/season.ts";
-import { createTestDb, TEST_SECRET } from "./fakeD1.ts";
+import { createTestDb, TEST_SECRET, type SeededUser } from "./fakeD1.ts";
 
 type Handler = (ctx: unknown) => Promise<Response>;
 type Db = ReturnType<typeof createTestDb>;
@@ -15,10 +16,19 @@ async function get(
   db: Db,
   url: string,
   params: Record<string, string> = {},
+  authUser?: SeededUser,
 ): Promise<Response> {
   const handler = handlerFn as Handler;
+  const headers: Record<string, string> = {};
+  if (authUser) {
+    const token = await signSessionToken(
+      { id: authUser.id, role: authUser.role },
+      TEST_SECRET,
+    );
+    headers.Cookie = `session=${token}`;
+  }
   return handler({
-    request: new Request(url),
+    request: new Request(url, { headers }),
     env: { DB: db.DB, JWT_SECRET: TEST_SECRET },
     params,
   });
@@ -147,6 +157,19 @@ test("leaderboard: ranked ordering, provisional below, banned excluded, win rate
     leaderboardHandler,
     db,
     "http://localhost/api/leaderboard?category=mens_singles",
+    {},
+    players.a,
+  );
+  // Guests are now gated out (login-only surfaces, DESIGN.md §9).
+  assert.equal(
+    (
+      await get(
+        leaderboardHandler,
+        db,
+        "http://localhost/api/leaderboard?category=mens_singles",
+      )
+    ).status,
+    401,
   );
   assert.equal(response.status, 200);
   const body = (await response.json()) as LeaderboardBody;
@@ -179,6 +202,8 @@ test("leaderboard: explicit past season, invalid category/season handling", asyn
     leaderboardHandler,
     db,
     `http://localhost/api/leaderboard?category=mens_singles&seasonId=${oldSeasonId}`,
+    {},
+    players.a,
   );
   assert.equal(oldResponse.status, 200);
   const oldBody = (await oldResponse.json()) as LeaderboardBody;
@@ -186,15 +211,15 @@ test("leaderboard: explicit past season, invalid category/season handling", asyn
   assert.deepEqual(oldBody.ranked.map((r) => r.rating), [1550]);
 
   assert.equal(
-    (await get(leaderboardHandler, db, "http://localhost/api/leaderboard?category=open")).status,
+    (await get(leaderboardHandler, db, "http://localhost/api/leaderboard?category=open", {}, players.a)).status,
     400,
   );
   assert.equal(
-    (await get(leaderboardHandler, db, "http://localhost/api/leaderboard?seasonId=abc")).status,
+    (await get(leaderboardHandler, db, "http://localhost/api/leaderboard?seasonId=abc", {}, players.a)).status,
     400,
   );
   assert.equal(
-    (await get(leaderboardHandler, db, "http://localhost/api/leaderboard?seasonId=99999")).status,
+    (await get(leaderboardHandler, db, "http://localhost/api/leaderboard?seasonId=99999", {}, players.a)).status,
     404,
   );
 });
@@ -257,6 +282,7 @@ test("public profile: current cards+rank, archive, history outcomes; banned/miss
     db,
     `http://localhost/api/players/${players.a.id}/profile`,
     { id: String(players.a.id) },
+    players.a,
   );
   assert.equal(response.status, 200);
   const body = (await response.json()) as { profile: ProfileBody };
@@ -289,6 +315,7 @@ test("public profile: current cards+rank, archive, history outcomes; banned/miss
       db,
       `http://localhost/api/players/${badId}/profile`,
       { id: String(badId) },
+      players.a,
     );
     assert.equal(missing.status, 404);
   }
@@ -297,6 +324,7 @@ test("public profile: current cards+rank, archive, history outcomes; banned/miss
     db,
     "http://localhost/api/players/abc/profile",
     { id: "abc" },
+    players.a,
   );
   assert.equal(garbage.status, 404);
 });
@@ -321,7 +349,7 @@ test("recent results: completed+voided newest first, limit validated", async () 
     submittedAt: null,
   });
 
-  const response = await get(recentHandler, db, "http://localhost/api/results/recent");
+  const response = await get(recentHandler, db, "http://localhost/api/results/recent", {}, players.a);
   assert.equal(response.status, 200);
   const body = (await response.json()) as {
     results: { match_id: number; status: string; players: unknown[] }[];
@@ -337,24 +365,31 @@ test("recent results: completed+voided newest first, limit validated", async () 
     recentHandler,
     db,
     "http://localhost/api/results/recent?limit=1",
+    {},
+    players.a,
   );
   const limitedBody = (await limited.json()) as { results: unknown[] };
   assert.equal(limitedBody.results.length, 1);
   assert.equal(
-    (await get(recentHandler, db, "http://localhost/api/results/recent?limit=0")).status,
+    (await get(recentHandler, db, "http://localhost/api/results/recent?limit=0", {}, players.a)).status,
     400,
   );
 });
 
 test("seasons list returns rows newest-first and empty when none exist", async () => {
   const db = createTestDb();
-  const empty = await get(seasonsHandler, db, "http://localhost/api/seasons");
+  const viewer = db.seedUser({
+    studentId: "202600000101",
+    name: "Viewer",
+    gender: "male",
+  });
+  const empty = await get(seasonsHandler, db, "http://localhost/api/seasons", {}, viewer);
   assert.equal(empty.status, 200);
   assert.deepEqual(await empty.json(), { seasons: [] });
 
   seedSeason(db, "2026-09-01", "2027-02-28", "2026–2027 Fall", 1);
   seedSeason(db, "2027-03-01", "2027-08-31", "2027 Spring", 0);
-  const response = await get(seasonsHandler, db, "http://localhost/api/seasons");
+  const response = await get(seasonsHandler, db, "http://localhost/api/seasons", {}, viewer);
   const body = (await response.json()) as {
     seasons: { label: string; is_current: number }[];
   };

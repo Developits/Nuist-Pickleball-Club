@@ -641,8 +641,12 @@ export const onRequestListSupervisorTournaments: PagesFunction<AuthGuardEnv> =
     return jsonOk({ tournaments: await tournamentSummaries(env, rows, new Date()) });
   };
 
-export const onRequestListPublicTournaments: PagesFunction<{ DB: D1Database }> =
-  async ({ env }) => {
+export const onRequestListPublicTournaments: PagesFunction<AuthGuardEnv> =
+  async ({ request, env }) => {
+    const guard = await requireAuthenticatedUser(request, env);
+    if (!guard.ok) {
+      return guard.response;
+    }
     const rows = (
       await env.DB.prepare(
         `SELECT ${TOURNAMENT_COLUMNS} FROM tournaments WHERE status != 'draft' ORDER BY starts_on DESC, id DESC`,
@@ -651,19 +655,15 @@ export const onRequestListPublicTournaments: PagesFunction<{ DB: D1Database }> =
     return jsonOk({ tournaments: await tournamentSummaries(env, rows, new Date()) });
   };
 
-async function optionalViewerId(
-  request: Request,
-  env: AuthGuardEnv,
-): Promise<number | null> {
-  const guard = await requireAuthenticatedUser(request, env);
-  return guard.ok ? guard.user.id : null;
-}
-
 export const onRequestGetTournament: PagesFunction<AuthGuardEnv> = async ({
   request,
   env,
   params,
 }) => {
+  const guard = await requireAuthenticatedUser(request, env);
+  if (!guard.ok) {
+    return guard.response;
+  }
   const id = parsePositiveIntParam(params, "id");
   if (id === null) {
     return jsonError(404, "not_found", "Tournament not found.");
@@ -672,8 +672,7 @@ export const onRequestGetTournament: PagesFunction<AuthGuardEnv> = async ({
   if (!tournament || tournament.status === "draft") {
     return jsonError(404, "not_found", "Tournament not found.");
   }
-  const viewerId = await optionalViewerId(request, env);
-  const detail = await getTournamentDetail(env, tournament, viewerId);
+  const detail = await getTournamentDetail(env, tournament, guard.user.id);
   return jsonOk(detail);
 };
 
@@ -1235,3 +1234,99 @@ export const onRequestRemoveEntry: PagesFunction<AuthGuardEnv> = async ({
   );
   return jsonOk({ ok: true, removedEntryId: entryId });
 };
+
+// ---------------------------------------------------------------------------
+// Public teasers for the guest home page (DESIGN.md §4): upcoming/live
+// tournament summaries plus recent completed tournaments with champions.
+// No entries, fixtures, or scores beyond placements are exposed.
+// ---------------------------------------------------------------------------
+
+export const onRequestListPublicTeasers: PagesFunction<{ DB: D1Database }> =
+  async ({ env }) => {
+    const teaserFor = async (tournament: TournamentRow) => {
+      const categoryRows = (
+        await env.DB.prepare(
+          "SELECT category FROM tournament_categories WHERE tournament_id = ? AND enabled = 1 ORDER BY category ASC",
+        )
+          .bind(tournament.id)
+          .all<{ category: string }>()
+      ).results;
+      const champions: {
+        category: string;
+        champion: string;
+        runnerUp: string;
+        thirdPlace: string | null;
+      }[] = [];
+
+      if (tournament.status === "completed") {
+        const finals = (
+          await env.DB.prepare(
+            "SELECT id, category, is_third_place, winner_team FROM fixtures WHERE tournament_id = ? AND (round_label = 'Final' OR is_third_place = 1)",
+          )
+            .bind(tournament.id)
+            .all<{
+              id: number;
+              category: string;
+              is_third_place: number;
+              winner_team: number | null;
+            }>()
+        ).results;
+        const byCategory = new Map<string, { champion: string; runnerUp: string; thirdPlace: string | null }>();
+        for (const fixture of finals) {
+          if (fixture.winner_team === null) continue;
+          const players = (
+            await env.DB.prepare(
+              "SELECT fp.team, u.name FROM fixture_participants fp JOIN users u ON u.id = fp.user_id WHERE fp.fixture_id = ? ORDER BY fp.team ASC, fp.rowid ASC",
+            )
+              .bind(fixture.id)
+              .all<{ team: number; name: string }>()
+          ).results;
+          const names = (team: number) =>
+            players.filter((p) => p.team === team).map((p) => p.name).join(" + ");
+          const entry = byCategory.get(fixture.category) ?? {
+            champion: "",
+            runnerUp: "",
+            thirdPlace: null,
+          };
+          if (fixture.is_third_place === 1) {
+            entry.thirdPlace = names(fixture.winner_team);
+          } else {
+            entry.champion = names(fixture.winner_team);
+            entry.runnerUp = names(fixture.winner_team === 1 ? 2 : 1);
+          }
+          byCategory.set(fixture.category, entry);
+        }
+        for (const [category, entry] of byCategory) {
+          if (entry.champion) champions.push({ category, ...entry });
+        }
+      }
+
+      return {
+        id: tournament.id,
+        title: tournament.title,
+        starts_on: tournament.starts_on,
+        ends_on: tournament.ends_on,
+        venue: tournament.venue,
+        status: tournament.status,
+        announcement: tournament.announcement,
+        categories: categoryRows.map((r) => r.category),
+        champions,
+      };
+    };
+
+    const upcomingRows = (
+      await env.DB.prepare(
+        `SELECT ${TOURNAMENT_COLUMNS} FROM tournaments WHERE status IN ('registration_open', 'published', 'live') ORDER BY starts_on ASC, id ASC LIMIT 3`,
+      ).all<TournamentRow>()
+    ).results;
+    const pastRows = (
+      await env.DB.prepare(
+        `SELECT ${TOURNAMENT_COLUMNS} FROM tournaments WHERE status = 'completed' ORDER BY starts_on DESC, id DESC LIMIT 3`,
+      ).all<TournamentRow>()
+    ).results;
+
+    return jsonOk({
+      upcoming: await Promise.all(upcomingRows.map(teaserFor)),
+      past: await Promise.all(pastRows.map(teaserFor)),
+    });
+  };

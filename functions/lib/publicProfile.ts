@@ -7,6 +7,10 @@ import {
 } from "../../src/lib/rating.ts";
 import { seasonPeriodForInstant } from "../../src/lib/season.ts";
 import {
+  requireAuthenticatedUser,
+  type AuthGuardEnv,
+} from "./authGuard.ts";
+import {
   resolveLeaderboardSeason,
   type LeaderboardSeasonRef,
 } from "./leaderboard.ts";
@@ -355,10 +359,15 @@ export async function getPublicProfile(
   };
 }
 
-export const onRequestPublicProfile: PagesFunction<{ DB: D1Database }> = async ({
+export const onRequestPublicProfile: PagesFunction<AuthGuardEnv> = async ({
+  request,
   env,
   params,
 }) => {
+  const guard = await requireAuthenticatedUser(request, env);
+  if (!guard.ok) {
+    return guard.response;
+  }
   const rawId = Array.isArray(params.id) ? null : (params.id ?? null);
   const outcome = await getPublicProfile(env, rawId);
   if (!outcome.ok) {
