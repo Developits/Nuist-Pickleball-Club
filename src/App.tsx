@@ -408,7 +408,11 @@ export default function App() {
         {view === "profile" && user && selectedPlayerId !== null && (
           <PlayerProfileView
             userId={selectedPlayerId}
-            onBack={() => setView("leaderboard")}
+            onBack={
+              selectedPlayerId === user.id
+                ? undefined
+                : () => setView("leaderboard")
+            }
           />
         )}
         {view === "login" && (
