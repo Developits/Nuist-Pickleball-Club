@@ -84,5 +84,7 @@ Source of truth for product decisions: `PRD.md`. Technical design: `ARCHITECTURE
 
 - [x] **T-1102** Scalable challenges list (Phase A of the scalability brainstorm): Active-default tabs with counts, compact 60px expandable rows grouped Needs-you/Live/Up-next/Waiting, cursor-paged Completed history (Load more), server-side status groups + counts; PlayerHome/header badge switched to the light active-only query — *Status: Done (2026-12-11). Screenshots: `docs/design/redesign/challenges-list-active.png`, `challenges-list-expanded.png`, `challenges-list-completed.png`. Phases B (notifications/profile/tournament lists) and C (code-splitting, font loading, single poller) deferred for owner prioritization.*
 
+- [x] **T-1103** Collapsible step-by-step New Challenge wizard: form collapsed by default behind a toggle; steps Role → Category → Partner/Team 1 → Opponents/Team 2 → Referee → Review & send (skipped where not applicable), progress bar, Back/Continue with per-step gating (picked 12-digit IDs required), smart defaults, Review shows picked names; successful send collapses and resets — *Status: Done (2026-12-11). Screenshots: `docs/design/redesign/wizard-collapsed.png`, `wizard-step1.png`, `wizard-review.png`.*
+
 ## Suggested build order
 `0 → 1 → 2 → 3 → 4` (everyday loop usable end-to-end) `→ 5 → 6 → 7` (tournaments) `→ 8 → 9`. Epics 8–9 hardening runs in parallel, not last. Epic 10 (redesign) followed the DESIGN.md audit.
