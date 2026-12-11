@@ -37,3 +37,13 @@ test("form controls are labelled", () => {
   assert.match(forms, /htmlFor=\{id\}/);
   assert.match(forms, /<label htmlFor=\{id\}/);
 });
+
+// Found on a real Honor 90 Pro recording (T-902): the header row
+// overflowed phone widths, clipping nav items and allowing horizontal
+// page pan. The header must wrap instead of overflowing.
+test("header wraps within phone widths instead of overflowing", () => {
+  const app = readSrc("App.tsx");
+  assert.match(app, /flex-wrap/);
+  assert.match(app, /whitespace-nowrap/);
+  assert.match(readSrc("index.css"), /overflow-x:\s*clip/);
+});

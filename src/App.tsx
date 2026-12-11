@@ -72,7 +72,7 @@ function HomeView({
           <button
             type="button"
             onClick={onViewChallenges}
-            className="mt-3 min-h-11 rounded-full bg-slate-900 px-5 text-base font-semibold text-white"
+            className="mt-3 min-h-11 shrink-0 whitespace-nowrap rounded-full bg-slate-900 px-5 text-base font-semibold text-white"
           >
             View challenges
           </button>
@@ -223,11 +223,11 @@ export default function App() {
   return (
     <div className="min-h-dvh bg-white text-slate-900">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-3 px-4">
+        <div className="mx-auto flex min-h-16 w-full max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 sm:flex-nowrap sm:py-0">
           <button
             type="button"
             onClick={goHome}
-            className="min-h-11 text-left text-base font-bold tracking-tight"
+            className="min-h-11 shrink-0 whitespace-nowrap text-left text-sm font-bold tracking-tight sm:text-base"
           >
             NUIST Pickleball Club
           </button>
@@ -237,11 +237,11 @@ export default function App() {
               …
             </span>
           ) : user ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setView("tournaments")}
-                className="min-h-11 rounded-full px-3 text-sm font-semibold text-slate-700"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-slate-700"
               >
                 Tournaments
               </button>
@@ -249,7 +249,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setView("supervisor")}
-                  className="min-h-11 rounded-full px-3 text-sm font-semibold text-slate-700"
+                  className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-slate-700"
                 >
                   Supervisor
                 </button>
@@ -257,21 +257,21 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setView("leaderboard")}
-                className="min-h-11 rounded-full px-3 text-sm font-semibold text-slate-700"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-slate-700"
               >
                 Leaderboard
               </button>
               <button
                 type="button"
                 onClick={() => setView("challenges")}
-                className="min-h-11 rounded-full px-3 text-sm font-semibold text-slate-700"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-slate-700"
               >
                 Challenges
               </button>
               <button
                 type="button"
                 onClick={() => setView("notifications")}
-                className="min-h-11 rounded-full px-3 text-sm font-semibold text-slate-700"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-slate-700"
                 aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
               >
                 Notifications{unreadCount > 0 ? ` (${unreadCount})` : ""}
@@ -282,24 +282,24 @@ export default function App() {
               <button
                 type="button"
                 onClick={onLogout}
-                className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full border border-slate-300 px-4 text-sm font-semibold"
               >
                 Sign out
               </button>
             </div>
           ) : (
-            <nav aria-label="Account" className="flex items-center gap-2">
+            <nav aria-label="Account" className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setView("tournaments")}
-                className="min-h-11 rounded-full px-4 text-sm font-semibold text-slate-700"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-slate-700"
               >
                 Tournaments
               </button>
               <button
                 type="button"
                 onClick={() => setView("leaderboard")}
-                className="min-h-11 rounded-full px-4 text-sm font-semibold text-slate-700"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-slate-700"
               >
                 Leaderboard
               </button>
@@ -309,14 +309,14 @@ export default function App() {
                   setLoginNotice(null);
                   setView("login");
                 }}
-                className="min-h-11 rounded-full px-4 text-sm font-semibold text-slate-700"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-slate-700"
               >
                 Sign in
               </button>
               <button
                 type="button"
                 onClick={() => setView("register")}
-                className="min-h-11 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full bg-slate-900 px-4 text-sm font-semibold text-white"
               >
                 Create account
               </button>
