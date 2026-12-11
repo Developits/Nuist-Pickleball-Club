@@ -1,10 +1,17 @@
-export function LogoMark({ className }: { className?: string }) {
+export function LogoMark({
+  className,
+  decorative = false,
+}: {
+  className?: string;
+  decorative?: boolean;
+}) {
   return (
     <svg
       viewBox="0 0 64 64"
       className={className}
-      role="img"
-      aria-label="NUIST Pickleball Club logo"
+      role={decorative ? undefined : "img"}
+      aria-hidden={decorative ? true : undefined}
+      aria-label={decorative ? undefined : "NUIST Pickleball Club logo"}
     >
       <line
         x1="38"
@@ -34,7 +41,7 @@ export function LogoMark({ className }: { className?: string }) {
 export function LogoLockup() {
   return (
     <span className="flex items-center gap-2">
-      <LogoMark className="h-9 w-9 shrink-0" />
+      <LogoMark className="h-9 w-9 shrink-0" decorative />
       <span className="leading-none">
         <span className="block text-[10px] font-bold tracking-[0.22em] text-ball">
           NUIST

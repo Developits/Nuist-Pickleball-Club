@@ -255,7 +255,6 @@ export default function App() {
           <button
             type="button"
             onClick={goHome}
-            aria-label="NUIST Pickleball Club home"
             className="min-h-11 shrink-0 text-left"
           >
             <LogoLockup />
@@ -304,6 +303,16 @@ export default function App() {
                 ) : null}
               </nav>
               <div className="flex items-center gap-2">
+                {user.role === "supervisor" ? (
+                  <button
+                    type="button"
+                    onClick={() => setView("supervisor")}
+                    aria-current={view === "supervisor" ? "page" : undefined}
+                    className="min-h-11 shrink-0 rounded-full bg-ball px-3 text-sm font-bold whitespace-nowrap text-court-deep sm:hidden"
+                  >
+                    Manage
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => setView("notifications")}
@@ -323,9 +332,24 @@ export default function App() {
                 <button
                   type="button"
                   onClick={onLogout}
-                  className="min-h-11 shrink-0 whitespace-nowrap rounded-full border border-white/40 px-4 text-sm font-semibold text-white"
+                  aria-label="Sign out"
+                  className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full border border-white/40 px-3 text-sm font-semibold whitespace-nowrap text-white md:px-4"
                 >
-                  Sign out
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-5 w-5"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <path d="m16 17 5-5-5-5" />
+                    <path d="M21 12H9" />
+                  </svg>
+                  <span className="hidden md:inline">Sign out</span>
                 </button>
               </div>
             </>

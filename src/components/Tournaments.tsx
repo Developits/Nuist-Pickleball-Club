@@ -30,6 +30,16 @@ function statusText(status: string): string {
   return status.replaceAll("_", " ");
 }
 
+const STATUS_STYLES: Record<string, string> = {
+  registration_open: "bg-ball text-court-deep",
+  published: "bg-blue-100 text-blue-900",
+  live: "bg-ball text-court-deep font-bold",
+  completed: "bg-emerald-100 text-emerald-900",
+  closed: "bg-amber-100 text-amber-900",
+  draft: "bg-slate-100 text-slate-600",
+  voided: "bg-red-100 text-red-900",
+};
+
 function TournamentCards({
   items,
   onOpen,
@@ -56,7 +66,9 @@ function TournamentCards({
             <h3 className="text-lg font-semibold text-ink">
               {item.tournament.title}
             </h3>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium capitalize text-slate-700">
+            <span
+              className={`rounded-full px-3 py-1 text-sm font-semibold capitalize ${STATUS_STYLES[item.tournament.status] ?? "bg-slate-100 text-slate-700"}`}
+            >
               {statusText(item.tournament.status)}
             </span>
           </div>
