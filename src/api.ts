@@ -207,6 +207,7 @@ async function postJson(
 
 export interface CreateChallengeInput {
   format: "singles" | "doubles";
+  category?: string;
   team1StudentIds: string[];
   team2StudentIds: string[];
   refereeStudentId?: string;

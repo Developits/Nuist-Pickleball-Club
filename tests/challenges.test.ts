@@ -103,6 +103,37 @@ function notificationsFor(db: ReturnType<typeof createTestDb>, userId: number) {
     .all(userId) as unknown as { type: string; data: string }[];
 }
 
+test("create with explicit category: matching accepted, mismatched rejected", async () => {
+  const db = createTestDb();
+  const players = seedPlayers(db);
+
+  const matching = await call(
+    createHandler,
+    db,
+    await authed(players.creator, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...doublesBody(players), category: "mens_doubles" }),
+    }),
+  );
+  assert.equal(matching.status, 201);
+
+  const mismatched = await call(
+    createHandler,
+    db,
+    await authed(players.creator, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...doublesBody(players), category: "womens_doubles" }),
+    }),
+  );
+  assert.equal(mismatched.status, 400);
+  assert.match(
+    ((await mismatched.json()) as { message: string }).message,
+    /not Women's Doubles/,
+  );
+});
+
 test("create doubles: category derived, creator auto-accepted, others notified", async () => {
   const db = createTestDb();
   const players = seedPlayers(db);

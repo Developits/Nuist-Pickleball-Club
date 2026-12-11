@@ -14,7 +14,15 @@ import {
   type PublicUser,
   type SearchedPlayer,
 } from "../api.ts";
-import { CATEGORY_LABELS, isCategory } from "../lib/category.ts";
+import {
+  CATEGORIES,
+  CATEGORY_FORMAT,
+  CATEGORY_LABELS,
+  isCategory,
+  isGenderAllowedInCategory,
+  isGender,
+  type Category,
+} from "../lib/category.ts";
 
 const inputClass =
   "w-full min-h-11 rounded-lg border border-slate-300 px-3 text-base text-ink placeholder:text-slate-500 focus:border-court focus:outline-none";
@@ -24,6 +32,14 @@ const actionButtonClass =
 const secondaryButtonClass =
   "min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold text-slate-800 disabled:opacity-50";
 
+
+const CATEGORY_HINTS: Record<Category, string> = {
+  mens_singles: "1v1 · men",
+  womens_singles: "1v1 · women",
+  mens_doubles: "2v2 · men",
+  womens_doubles: "2v2 · women",
+  mixed_doubles: "2v2 · one woman + one man per team",
+};
 
 const STATUS_STYLES: Record<string, string> = {
   pending: "bg-amber-100 text-amber-900",
@@ -453,7 +469,10 @@ export function ChallengesView({ user }: { user: PublicUser }) {
   const [loading, setLoading] = useState(true);
   const [nowMs, setNowMs] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [format, setFormat] = useState<"singles" | "doubles">("doubles");
+  const [category, setCategory] = useState<Category>(
+    user.gender === "female" ? "womens_doubles" : "mens_doubles",
+  );
+  const format = CATEGORY_FORMAT[category];
   const [selfRef, setSelfRef] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
@@ -521,6 +540,7 @@ export function ChallengesView({ user }: { user: PublicUser }) {
     try {
       await createChallenge({
         format,
+        category,
         team1StudentIds,
         team2StudentIds,
         ...(selfRef ? { refereeSelf: true } : { refereeStudentId: f("referee") }),
@@ -583,18 +603,37 @@ export function ChallengesView({ user }: { user: PublicUser }) {
         <h2 className="text-xl font-semibold text-ink">New challenge</h2>
         <form onSubmit={onCreate} className="mt-4 grid gap-4" noValidate>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="challenge-format" className={labelClass}>
-              Format
-            </label>
-            <select
-              id="challenge-format"
-              className={inputClass}
-              value={format}
-              onChange={(e) => setFormat(e.target.value as "singles" | "doubles")}
+            <span className={labelClass} id="challenge-category-label">
+              Category
+            </span>
+            <div
+              role="group"
+              aria-labelledby="challenge-category-label"
+              className="flex flex-wrap gap-2"
             >
-              <option value="singles">Singles (1v1)</option>
-              <option value="doubles">Doubles (2v2)</option>
-            </select>
+              {CATEGORIES.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={category === option}
+                  onClick={() => setCategory(option)}
+                  className={`min-h-11 rounded-full px-4 text-sm font-semibold ${
+                    category === option
+                      ? "bg-court text-white"
+                      : "border border-slate-300 bg-white text-ink"
+                  }`}
+                >
+                  {CATEGORY_LABELS[option]}
+                </button>
+              ))}
+            </div>
+            <p className="text-sm text-slate-500">{CATEGORY_HINTS[category]}</p>
+            {!selfRef && isGender(user.gender) && !isGenderAllowedInCategory(user.gender, category) ? (
+              <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                Your account can&apos;t play {CATEGORY_LABELS[category]} — pick a
+                category you can play, or tick “I will referee” below.
+              </p>
+            ) : null}
           </div>
 
           {selfRef ? (
