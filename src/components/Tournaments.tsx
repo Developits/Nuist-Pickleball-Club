@@ -17,6 +17,7 @@ import {
   type Category,
 } from "../lib/category.ts";
 import { RefereeScoring } from "./RefereeScoring.tsx";
+import { PlayerIdField } from "./PlayerIdField.tsx";
 
 function errorText(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
@@ -408,23 +409,12 @@ export function TournamentDetailView({
                   </select>
                 </div>
                 {registerIsDoubles ? (
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="reg-partner" className="text-sm font-medium text-slate-700">
-                      Partner student ID
-                    </label>
-                    <input
-                      id="reg-partner"
-                      className="min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      value={partnerId}
-                      onChange={(e) => setPartnerId(e.target.value)}
-                      required
-                    />
-                    <p className="text-sm text-slate-500">
-                      Your partner is notified but does not need to accept.
-                    </p>
-                  </div>
+                  <PlayerIdField
+                    id="reg-partner"
+                    label="Partner"
+                    value={partnerId}
+                    onChange={setPartnerId}
+                  />
                 ) : null}
                 <button
                   type="submit"

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ApiError,
   acceptChallenge,
@@ -9,13 +9,13 @@ import {
   startChallenge,
   getMatchScoring,
   voidMatch,
-  searchPlayers,
   type Challenge,
   type PublicUser,
   type MatchScoringState,
   type SearchedPlayer,
 } from "../api.ts";
 import { EverydayScoring } from "./EverydayScoring.tsx";
+import { PlayerIdField } from "./PlayerIdField.tsx";
 import {
   CATEGORIES,
   CATEGORY_FORMAT,
@@ -103,156 +103,18 @@ function TextField({
 }
 
 
-function PlayerIdField({
-  id,
-  label,
-  value,
-  onChange,
-  recent = [],
-  nextId,
-  onSelectedName,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  recent?: SearchedPlayer[];
-  nextId?: string;
-  onSelectedName?: (name: string | null) => void;
-}) {
-  const [suggestions, setSuggestions] = useState<SearchedPlayer[]>([]);
-  const [selectedName, setSelectedName] = useState<string | null>(null);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const [focused, setFocused] = useState(false);
-
-  useEffect(() => {
-    const query = value.trim();
-    if (query.length < 2 || /^\d{12}$/.test(query)) {
-      return;
-    }
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      searchPlayers(query)
-        .then((players) => {
-          if (!cancelled) {
-            setSuggestions(players);
-            setActiveIndex(players.length > 0 ? 0 : -1);
-          }
-        })
-        .catch(() => {
-          if (!cancelled) setSuggestions([]);
-        });
-    }, 200);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [value]);
-
-  const query = value.trim();
-  const showSuggestions =
-    focused &&
-    suggestions.length > 0 &&
-    query.length >= 2 &&
-    !/^\d{12}$/.test(query);
-  const showRecent =
-    focused && !showSuggestions && query === "" && recent.length > 0;
-  const items = showRecent ? recent : suggestions;
-
-  function pick(player: SearchedPlayer) {
-    setSelectedName(player.name);
-    onSelectedName?.(player.name);
-    setSuggestions([]);
-    setActiveIndex(-1);
-    onChange(player.student_id);
-    if (nextId) {
-      setTimeout(() => document.getElementById(nextId)?.focus(), 50);
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className={labelClass}>
-        {label}
-      </label>
-      <input
-        id={id}
-        className={inputClass}
-        autoComplete="off"
-        placeholder="Type a name…"
-        value={value}
-        aria-expanded={showSuggestions || showRecent}
-        aria-controls={`${id}-listbox`}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setTimeout(() => setFocused(false), 120)}
-        onChange={(e) => {
-          setSelectedName(null);
-          onSelectedName?.(null);
-          setActiveIndex(-1);
-          onChange(e.target.value);
-        }}
-        onKeyDown={(e) => {
-          if (!showSuggestions) return;
-          if (e.key === "ArrowDown") {
-            e.preventDefault();
-            setActiveIndex((i) => (i + 1) % suggestions.length);
-          } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            setActiveIndex((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
-          } else if (e.key === "Enter" && activeIndex >= 0 && suggestions[activeIndex]) {
-            e.preventDefault();
-            pick(suggestions[activeIndex]);
-          } else if (e.key === "Escape") {
-            (e.target as HTMLInputElement).blur();
-          }
-        }}
-      />
-      {selectedName ? (
-        <p className="text-sm font-medium text-emerald-700">✓ {selectedName}</p>
-      ) : null}
-      {showSuggestions || showRecent ? (
-        <ul
-          id={`${id}-listbox`}
-          role="listbox"
-          aria-label={label}
-          className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
-        >
-          {showRecent ? (
-            <li className="px-3 pt-2 text-xs font-bold tracking-widest text-slate-400 uppercase">
-              Recent
-            </li>
-          ) : null}
-          {items.map((player, index) => (
-            <li key={player.id} role="option" aria-selected={index === activeIndex}>
-              <button
-                type="button"
-                className={`min-h-11 w-full px-3 py-2 text-left text-base text-ink hover:bg-paper ${
-                  !showRecent && index === activeIndex ? "bg-paper font-semibold" : ""
-                }`}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => pick(player)}
-              >
-                {player.name}{" "}
-                <span className="text-slate-500">({player.student_id})</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  );
-}
-
 function ChallengeCard({
   challenge,
   user,
   nowMs,
   onChanged,
+  autoExpanded = false,
 }: {
   challenge: Challenge;
   user: PublicUser;
   nowMs: number;
   onChanged: () => Promise<void>;
+  autoExpanded?: boolean;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -262,7 +124,14 @@ function ChallengeCard({
   const [corr2, setCorr2] = useState("");
   const [showVoid, setShowVoid] = useState(false);
   const [voidReason, setVoidReason] = useState("");
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(autoExpanded);
+  const articleRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (autoExpanded) {
+      articleRef.current?.scrollIntoView({ block: "center" });
+    }
+  }, [autoExpanded]);
 
   const mePlayer = challenge.players.find((p) => p.id === user.id);
   const matchIdForLive = challenge.match?.id ?? null;
@@ -379,7 +248,7 @@ function ChallengeCard({
   }
 
   return (
-    <article className="bg-white">
+    <article ref={articleRef} className="bg-white">
       <button
         type="button"
         onClick={() => setExpanded((value) => !value)}
@@ -594,9 +463,21 @@ function needsYouChallenge(challenge: Challenge, user: PublicUser): boolean {
   return false;
 }
 
-export function ChallengesView({ user }: { user: PublicUser }) {
+export function ChallengesView({
+  user,
+  focusChallengeId = null,
+  onFocusHandled,
+}: {
+  user: PublicUser;
+  focusChallengeId?: number | null;
+  onFocusHandled?: () => void;
+}) {
+  const [initialFocusId] = useState<number | null>(focusChallengeId);
+  const [focusMode, setFocusMode] = useState(initialFocusId !== null);
   const [challenges, setChallenges] = useState<Challenge[]>([]);
-  const [tab, setTab] = useState<"active" | "completed">("active");
+  const [tab, setTab] = useState<"active" | "completed" | "all">(
+    initialFocusId !== null ? "all" : "active",
+  );
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [counts, setCounts] = useState({ active: 0, completed: 0 });
@@ -645,7 +526,10 @@ export function ChallengesView({ user }: { user: PublicUser }) {
   async function load() {
     try {
       applyPage(
-        await listChallenges({ status: tab, limit: PAGE_SIZE }),
+        await listChallenges({
+          status: focusMode ? "all" : tab,
+          limit: focusMode ? 50 : PAGE_SIZE,
+        }),
         false,
       );
     } catch (caught) {
@@ -656,7 +540,8 @@ export function ChallengesView({ user }: { user: PublicUser }) {
   }
 
   function switchTab(next: "active" | "completed") {
-    if (next === tab) return;
+    setFocusMode(false);
+    if (next === tab && !focusMode) return;
     setTab(next);
     setChallenges([]);
     setHasMore(false);
@@ -690,9 +575,15 @@ export function ChallengesView({ user }: { user: PublicUser }) {
 
   useEffect(() => {
     let cancelled = false;
-    listChallenges({ status: "active", limit: PAGE_SIZE })
+    listChallenges({
+      status: initialFocusId !== null ? "all" : "active",
+      limit: initialFocusId !== null ? 50 : PAGE_SIZE,
+    })
       .then((page) => {
-        if (!cancelled) applyPage(page, false);
+        if (!cancelled) {
+          applyPage(page, false);
+          onFocusHandled?.();
+        }
       })
       .catch((caught: unknown) => {
         if (!cancelled) {
@@ -1136,6 +1027,7 @@ export function ChallengesView({ user }: { user: PublicUser }) {
                       user={user}
                       nowMs={nowMs}
                       onChanged={load}
+                      autoExpanded={challenge.id === initialFocusId}
                     />
                   ))}
                 </div>

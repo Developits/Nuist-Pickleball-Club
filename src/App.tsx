@@ -119,6 +119,7 @@ export default function App() {
   const [selectedTournamentId, setSelectedTournamentId] = useState<number | null>(
     null,
   );
+  const [focusChallengeId, setFocusChallengeId] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -222,6 +223,11 @@ export default function App() {
     setView("profile");
   }
 
+  function openChallenges(challengeId?: number) {
+    setFocusChallengeId(challengeId ?? null);
+    setView("challenges");
+  }
+
   function openTournament(id: number) {
     setSelectedTournamentId(id);
     setView("tournament");
@@ -233,7 +239,7 @@ export default function App() {
   const bottomTabs = user
     ? [
         { label: "Home", icon: <HomeIcon />, active: view === "home", onClick: goHome, badge: 0 },
-        { label: "Challenges", icon: <TargetIcon />, active: view === "challenges", onClick: () => setView("challenges"), badge: pendingCount },
+        { label: "Challenges", icon: <TargetIcon />, active: view === "challenges", onClick: () => openChallenges(), badge: pendingCount },
         { label: "Tournaments", icon: <TrophyIcon />, active: view === "tournaments" || view === "tournament", onClick: () => setView("tournaments"), badge: 0 },
         { label: "Leaderboard", icon: <ChartIcon />, active: view === "leaderboard", onClick: () => setView("leaderboard"), badge: 0 },
         {
@@ -287,7 +293,7 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setView("challenges")}
+                  onClick={() => openChallenges()}
                   aria-current={view === "challenges" ? "page" : undefined}
                   className={navClass(view === "challenges")}
                 >
@@ -383,10 +389,7 @@ export default function App() {
       <main className="flex-1">
         {view === "home" &&
           (user ? (
-            <PlayerHome
-              user={user}
-              onViewChallenges={() => setView("challenges")}
-            />
+            <PlayerHome user={user} onOpenChallenge={openChallenges} />
           ) : (
             <PublicHomeView
               onCreateAccount={() => setView("register")}
@@ -416,13 +419,19 @@ export default function App() {
           <RegisterForm onRegistered={onRegistered} />
         )}
         {view === "challenges" && user && (
-          <ChallengesView user={user} />
+          <ChallengesView
+            user={user}
+            focusChallengeId={focusChallengeId}
+            onFocusHandled={() => setFocusChallengeId(null)}
+          />
         )}
         {view === "notifications" && user && (
           <NotificationsView
             onChanged={() => {
               void refreshUnreadCount();
             }}
+            onOpenChallenge={openChallenges}
+            onOpenTournament={openTournament}
           />
         )}
         {view === "tournaments" && user && (
