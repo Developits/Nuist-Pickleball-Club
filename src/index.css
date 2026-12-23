@@ -135,14 +135,12 @@
   overflow: hidden;
 }
 
-.public-hero-frame svg {
-  min-height: 0;
-  aspect-ratio: 520 / 420;
+.public-hero-frame img {
+  width: 100%;
+  height: auto;
 }
 
 @media (width < 48rem) {
-  .public-hero-frame { max-height: 17rem; }
-  .public-hero-frame svg { max-height: 17rem; }
   .public-hero .public-button { flex: 1 0 auto; padding-inline: 1rem; }
   .public-hero p { margin-top: 1rem; }
   .public-hero p:first-child { margin-top: 0; }
@@ -226,6 +224,7 @@
 }
 
 .public-event-card {
+  overflow-wrap: anywhere;
   background: white;
   border: 1px solid #e2e8f0;
   border-radius: 1rem;
@@ -233,10 +232,13 @@
   padding: 1.25rem;
 }
 
+.public-event-card[data-pinned] {
+  border-left: 4px solid var(--color-ball);
+}
+
 .public-gallery-card {
   min-width: 0;
   width: 100%;
-  scroll-snap-align: start;
   background: var(--color-court-deep);
   border: 0;
   border-radius: 1.25rem;
@@ -255,19 +257,13 @@
 }
 
 @media (width < 40rem) {
-  .gallery-strip {
-    grid-auto-flow: column;
-    grid-auto-columns: 88%;
-    scroll-snap-type: x mandatory;
-    overflow-x: auto;
-    padding: 6px;
-    margin-inline: -6px;
-    scroll-padding: 6px;
+  .public-gallery-card {
+    min-height: 12rem;
   }
-}
 
-@media (40rem <= width < 64rem) {
-  .public-gallery-card:first-child { grid-column: span 2; }
+  .public-gallery-card .public-gallery-caption {
+    padding: 2rem 0.625rem 0.75rem;
+  }
 }
 
 .gallery-dialog {
@@ -277,7 +273,7 @@
 }
 
 .gallery-dialog .gallery-art {
-  height: min(45dvh, 60vw);
+  height: clamp(10rem, 100dvh - 17rem, 65dvh);
   object-fit: contain;
 }
 
@@ -314,15 +310,6 @@
 .gallery-art--photo {
   min-height: 100%;
 }
-
-.gallery-art--court {
-  aspect-ratio: 520 / 420;
-}
-
-.gallery-art--lime svg { transform: scaleX(-1); }
-.gallery-art--sky svg { transform: scale(1.6); transform-origin: 75% 30%; }
-.gallery-art--orange svg { transform: rotate(180deg); }
-.gallery-art--mint svg { transform: scale(2); transform-origin: 18% 85%; }
 
 .public-gallery-caption {
   background: linear-gradient(180deg, transparent, rgb(6 35 27 / 94%) 42%);
