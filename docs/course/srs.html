@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Software Requirements Specification — NUIST Pickleball Club</title>
+  <style>
+    :root {
+      --court: #0b4938;
+      --court-deep: #071f19;
+      --lime: #c6f44d;
+      --ink: #17221e;
+      --muted: #52605a;
+      --line: #cfd8d2;
+      --soft: #f4f7f3;
+      --warn: #8a3b12;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #eef2ee;
+      color: var(--ink);
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      font-size: 15px;
+      line-height: 1.48;
+    }
+
+    main {
+      width: min(980px, 100%);
+      margin: 0 auto;
+      padding: 36px 44px 56px;
+      background: #fff;
+    }
+
+    header.cover {
+      border-bottom: 4px solid var(--court);
+      padding-bottom: 22px;
+      margin-bottom: 26px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--court);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3 {
+      color: var(--court-deep);
+      line-height: 1.2;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 34px;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      margin: 34px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--line);
+      font-size: 23px;
+    }
+
+    h3 {
+      margin: 24px 0 8px;
+      font-size: 17px;
+    }
+
+    p { margin: 8px 0; }
+
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 24px;
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .meta dt {
+      float: left;
+      margin-right: 6px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .meta dd { margin: 0 0 4px; }
+
+    nav.toc {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px 18px;
+      margin: 20px 0 8px;
+    }
+
+    nav.toc h2 {
+      margin: 0 0 6px;
+      border: 0;
+      padding: 0;
+      font-size: 16px;
+    }
+
+    nav.toc ol {
+      margin: 4px 0;
+      padding-left: 24px;
+      columns: 2;
+    }
+
+    nav.toc li { margin: 2px 0; }
+
+    .callout {
+      border-left: 4px solid var(--court);
+      background: var(--soft);
+      padding: 10px 14px;
+      margin: 14px 0;
+    }
+
+    .warning {
+      border-left-color: var(--warn);
+      background: #fff6ef;
+    }
+
+    ul, ol { margin: 8px 0; padding-left: 24px; }
+
+    li { margin: 4px 0; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 16px;
+      font-size: 13.5px;
+    }
+
+    caption {
+      caption-side: top;
+      text-align: left;
+      font-weight: 700;
+      color: var(--court-deep);
+      padding: 4px 0 6px;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--court);
+      color: #fff;
+      font-size: 12.5px;
+      letter-spacing: 0.02em;
+    }
+
+    tbody tr:nth-child(even) { background: #f8faf8; }
+
+    td.id {
+      white-space: nowrap;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--court-deep);
+      width: 122px;
+    }
+
+    td.priority {
+      white-space: nowrap;
+      width: 64px;
+      text-align: center;
+    }
+
+    .diagram {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fbfdfb;
+      margin: 12px 0 16px;
+    }
+
+    .diagram svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .legend {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .usecase {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 14px 12px;
+      margin: 12px 0;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .usecase h3 { margin: 0 0 6px; }
+
+    .usecase dl {
+      margin: 0;
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      gap: 4px 10px;
+      font-size: 13.5px;
+    }
+
+    .usecase dt { font-weight: 700; color: var(--court-deep); }
+    .usecase dd { margin: 0; }
+
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 0.92em;
+      background: #eef3ee;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    .small { color: var(--muted); font-size: 12.5px; }
+
+    @page {
+      size: A4;
+      margin: 17mm 15mm 18mm;
+    }
+
+    @media print {
+      body { background: #fff; font-size: 10.5pt; line-height: 1.38; }
+      main { width: auto; margin: 0; padding: 0; }
+      header.cover { margin-bottom: 18px; padding-bottom: 14px; }
+      h1 { font-size: 24pt; }
+      h2 { font-size: 16pt; margin-top: 24px; break-after: avoid; page-break-after: avoid; }
+      h3 { font-size: 12.5pt; break-after: avoid; page-break-after: avoid; }
+      p, li { orphans: 3; widows: 3; }
+      table { font-size: 9.2pt; }
+      th { background: #dfe9e3 !important; color: #071f19 !important; }
+      tr, .usecase, .diagram, nav.toc { break-inside: avoid; page-break-inside: avoid; }
+      .page-break { break-before: page; page-break-before: always; }
+      a { color: inherit; text-decoration: none; }
+      .no-print { display: none; }
+    }
+
+    @media (max-width: 720px) {
+      main { padding: 24px 18px 40px; }
+      .meta { grid-template-columns: 1fr; }
+      nav.toc ol { columns: 1; }
+      .usecase dl { grid-template-columns: 1fr; }
+      table { display: block; overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header class="cover">
+    <p class="eyebrow">Group 14 · Software Project Training · Course Release</p>
+    <h1>Software Requirements Specification</h1>
+    <p><strong>NUIST Pickleball Club Platform</strong></p>
+    <dl class="meta">
+      <div><dt>Document:</dt><dd>SRS</dd></div>
+      <div><dt>Version:</dt><dd>1.0 — Course release baseline</dd></div>
+      <div><dt>Date:</dt><dd>24 December 2026</dd></div>
+      <div><dt>Time standard:</dt><dd>China Standard Time (UTC+8) for business dates</dd></div>
+      <div><dt>Repository:</dt><dd>https://github.com/Developits/Nuist-Pickleball-Club</dd></div>
+      <div><dt>Status:</dt><dd>Requirements baseline for verification and course submission</dd></div>
+    </dl>
+  </header>
+
+  <nav class="toc" aria-label="Contents">
+    <h2>Contents</h2>
+    <ol>
+      <li>Introduction and scope</li>
+      <li>Users, roles and operating context</li>
+      <li>Use case overview and diagram</li>
+      <li>Functional requirements</li>
+      <li>Non-functional requirements</li>
+      <li>Use case specifications</li>
+      <li>Data, privacy and integrity rules</li>
+      <li>Player-home traceability (G14-09)</li>
+      <li>Glossary</li>
+    </ol>
+  </nav>
+
+  <section id="introduction">
+    <h2>1. Introduction and scope</h2>
+    <p>
+      This Software Requirements Specification (SRS) defines the functional and
+      non-functional requirements for the NUIST Pickleball Club platform. The
+      platform is a mobile-first web application for NUIST students to arrange
+      and record everyday pickleball matches, maintain fair seasonal ratings,
+      and follow supervisor-run tournaments.
+    </p>
+    <p>
+      The project uses two distinct records that must not be confused:
+      <strong>everyday challenges</strong>, which affect season ratings and
+      statistics, and <strong>tournaments</strong>, which produce brackets,
+      live scores and trophies without changing season ratings.
+    </p>
+
+    <h3>1.1 Purpose</h3>
+    <p>
+      The SRS gives testable requirements for the course release, provides a
+      common reference for design, implementation and verification, and records
+      player-home requirements FR-PH-01 through FR-PH-06 for G14-09 evidence.
+      Requirement identifiers in this document are used by test cases, pull
+      requests and evidence records.
+    </p>
+
+    <h3>1.2 Product scope (in scope for the course release)</h3>
+    <ul>
+      <li>Public guest home with club identity, courts information, notices, authorized photos, upcoming-event teasers and completed-tournament summaries.</li>
+      <li>Instant student registration, sign-in, sign-out, banned/removed account enforcement and supervisor role management.</li>
+      <li>Everyday singles and doubles challenges with invitations, unanimous acceptance, a neutral assigned referee, start control, final-score submission, corrections, voids and audit logging.</li>
+      <li>Five ranking categories, Elo-style seasonal ratings, provisional/ranked tiers, leaderboards, player profiles, archived seasons and trophies.</li>
+      <li>One-handed player home with prioritized actions, selected-category statistics, recent form, first-match guidance and the next relevant event.</li>
+      <li>Supervisor tournaments with registration, eligibility rules, caps and deadlines, random draw, publication lock, auto-scheduling, referee assignment, live side-out scoring, walkovers and archives.</li>
+      <li>In-app notifications, Server-Sent Events with polling fallback, notices, mobile bottom navigation and accessible responsive controls.</li>
+    </ul>
+
+    <h3>1.3 Out of scope (release boundary)</h3>
+    <ul>
+      <li>Court booking, reservations, queues, guaranteed access or priority court allocation. Public courts remain first come, first served.</li>
+      <li>Tournament formats other than single elimination, including round robin, group stages, pool play and double elimination.</li>
+      <li>Direct messaging, an activity feed, friends, court availability reports, Find a Game, profile photo uploads, rating-history charts and installable offline scoring.</li>
+      <li>English/Simplified Chinese switching, light/dark/system themes and optional supervisor verification in the course release; these are future work.</li>
+      <li>Email, SMS or push notifications. Notifications are in-app only for this release.</li>
+      <li>Payments, entry fees, prizes and management of those items.</li>
+      <li>Native iOS or Android applications.</li>
+    </ul>
+
+    <h3>1.4 Source documents</h3>
+    <p>
+      This SRS is derived from the repository's <code>PRD.md</code> (product decisions,
+      including the 2026-12-23 round-5 decision log), <code>DESIGN.md</code>
+      (approved mobile-first design direction and player-home states),
+      <code>ARCHITECTURE.md</code> (technical architecture, integrity and
+      performance targets), <code>TASKS.md</code> (G14-09 scope) and
+      <code>docs/course/submission.md</code> (course deliverables).
+      Where an older baseline conflicts with the 2026-12-23 decisions, the
+      decisions and this SRS take precedence.
+    </p>
+  </section>
+
+  <section id="roles">
+    <h2>2. Users, roles and operating context</h2>
+    <table>
+      <caption>Roles and authority boundaries</caption>
+      <thead>
+        <tr><th scope="col">Actor / role</th><th scope="col">Who</th><th scope="col">Authority and restrictions</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Guest</strong></td>
+          <td>Anonymous visitor without an account</td>
+          <td>Views the public home, notices, authorized gallery, public court facts and tournament teasers. Cannot view leaderboards, player profiles, season archives, recent results or full tournament pages. Cannot create or mutate data.</td>
+        </tr>
+        <tr>
+          <td><strong>Player</strong></td>
+          <td>Registered NUIST student with an active account</td>
+          <td>Creates and responds to challenges, acts as referee when assigned to a match, views rankings and profiles, registers for tournaments and views member tournament pages.</td>
+        </tr>
+        <tr>
+          <td><strong>Assigned Referee</strong></td>
+          <td>Any eligible registered student assigned to a specific match</td>
+          <td>A match assignment, not a persistent account role. Starts and scores the assigned match, confirms the official result, makes corrections within the correction window, and controls tournament walkovers. Cannot score a match to which not assigned.</td>
+        </tr>
+        <tr>
+          <td><strong>Supervisor</strong></td>
+          <td>Appointed supervisor account</td>
+          <td>Top application role. Creates and manages tournaments, draws, fixtures, referees, registrations, notices and users; promotes supervisors, bans/unbans/removes accounts, voids completed matches for fraud with a reason, and inspects the audit log. Supervisor operations require current database role and status.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>2.1 Operating context and constraints</h3>
+    <ul>
+      <li>The front end is a React 19 + Vite + Tailwind CSS single-page application under <code>src/</code>.</li>
+      <li>The API is implemented as Cloudflare Pages Functions under <code>functions/api/</code> with shared server logic in <code>functions/lib/</code>; persistent storage is Cloudflare D1/SQLite with ordered migrations in <code>migrations/</code>.</li>
+      <li>All business-day boundaries, season periods, tournament schedules and stated dates use Asia/Shanghai (UTC+8). Stored timestamps are in UTC and converted for display and date rules.</li>
+      <li>Authenticated sessions use secure cookie handling; the server is the source of truth for permission and status decisions.</li>
+      <li>Users operate on phones at outdoor courts, occasionally one-handed and in bright light; desktop parity is required.</li>
+    </ul>
+  </section>
+
+  <section id="use-case-overview" class="page-break">
+    <h2>3. Use case overview and diagram</h2>
+    <p>
+      The diagram shows the main actors and use cases in the system boundary.
+      Solid lines connect each actor to the use cases in which that actor
+      participates. Detailed narratives for UC-01 through UC-07 appear in
+      section 6.
+    </p>
+
+    <figure class="diagram">
+      <svg role="img" aria-labelledby="uc-title uc-desc" viewBox="0 0 1120 760" xmlns="http://www.w3.org/2000/svg">
+        <title id="uc-title">Use case diagram for NUIST Pickleball Club</title>
+        <desc id="uc-desc">Actors: Guest, Player, Assigned Referee and Supervisor. Use cases: register or sign in; create or accept challenge; start and score everyday match; view leaderboard and profile; register for tournament; manage tournament draw and fixtures; publish notices and manage users.</desc>
+
+        <rect x="250" y="24" width="620" height="712" rx="18" fill="#f7faf7" stroke="#0b4938" stroke-width="3"/>
+        <text x="560" y="54" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#071f19">NUIST Pickleball Club Platform</text>
+
+        <!-- Use case ovals -->
+        <g font-family="Arial, sans-serif" font-size="15" fill="#17221e" text-anchor="middle">
+          <ellipse cx="410" cy="128" rx="144" ry="40" fill="#ffffff" stroke="#0b4938" stroke-width="2"/>
+          <text x="410" y="124">UC-01 Register /</text>
+          <text x="410" y="143">sign in</text>
+
+          <ellipse cx="560" cy="234" rx="160" ry="43" fill="#ffffff" stroke="#0b4938" stroke-width="2"/>
+          <text x="560" y="229">UC-02 Create / accept</text>
+          <text x="560" y="248">everyday challenge</text>
+
+          <ellipse cx="560" cy="350" rx="160" ry="43" fill="#ffffff" stroke="#0b4938" stroke-width="2"/>
+          <text x="560" y="345">UC-03 Start and score</text>
+          <text x="560" y="364">everyday match</text>
+
+          <ellipse cx="390" cy="470" rx="152" ry="43" fill="#ffffff" stroke="#0b4938" stroke-width="2"/>
+          <text x="390" y="465">UC-04 View leaderboard</text>
+          <text x="390" y="484">and player profile</text>
+
+          <ellipse cx="650" cy="470" rx="145" ry="43" fill="#ffffff" stroke="#0b4938" stroke-width="2"/>
+          <text x="650" y="465">UC-05 Register for</text>
+          <text x="650" y="484">tournament</text>
+
+          <ellipse cx="560" cy="585" rx="165" ry="44" fill="#ffffff" stroke="#0b4938" stroke-width="2"/>
+          <text x="560" y="580">UC-06 Manage tournament,</text>
+          <text x="560" y="600">draw, fixtures, referees</text>
+
+          <ellipse cx="392" cy="690" rx="155" ry="34" fill="#ffffff" stroke="#0b4938" stroke-width="2"/>
+          <text x="392" y="695">UC-07 Publish notices /</text>
+          <text x="392" y="713">manage users</text>
+        </g>
+
+        <!-- Actors: stick figures + labels -->
+        <g stroke="#17221e" stroke-width="3" fill="none" stroke-linecap="round">
+          <!-- Guest -->
+          <circle cx="95" cy="112" r="14" fill="#ffffff"/>
+          <line x1="95" y1="126" x2="95" y2="168"/>
+          <line x1="68" y1="140" x2="122" y2="140"/>
+          <line x1="95" y1="168" x2="72" y2="204"/>
+          <line x1="95" y1="168" x2="118" y2="204"/>
+          <!-- Player -->
+          <circle cx="95" cy="322" r="14" fill="#ffffff"/>
+          <line x1="95" y1="336" x2="95" y2="378"/>
+          <line x1="68" y1="350" x2="122" y2="350"/>
+          <line x1="95" y1="378" x2="72" y2="414"/>
+          <line x1="95" y1="378" x2="118" y2="414"/>
+          <!-- Referee -->
+          <circle cx="1025" cy="322" r="14" fill="#ffffff"/>
+          <line x1="1025" y1="336" x2="1025" y2="378"/>
+          <line x1="998" y1="350" x2="1052" y2="350"/>
+          <line x1="1025" y1="378" x2="1002" y2="414"/>
+          <line x1="1025" y1="378" x2="1048" y2="414"/>
+          <!-- Supervisor -->
+          <circle cx="1025" cy="590" r="14" fill="#ffffff"/>
+          <line x1="1025" y1="604" x2="1025" y2="646"/>
+          <line x1="998" y1="618" x2="1052" y2="618"/>
+          <line x1="1025" y1="646" x2="1002" y2="682"/>
+          <line x1="1025" y1="646" x2="1048" y2="682"/>
+        </g>
+        <g font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#071f19" text-anchor="middle">
+          <text x="95" y="232">Guest</text>
+          <text x="95" y="442">Player</text>
+          <text x="1025" y="442">Assigned Referee</text>
+          <text x="1025" y="710">Supervisor</text>
+        </g>
+
+        <!-- Participation lines -->
+        <g stroke="#52605a" stroke-width="2.5" fill="none">
+          <!-- Guest to register/sign in -->
+          <line x1="122" y1="140" x2="266" y2="128"/>
+          <!-- Player to register/sign in, challenges, score, leaderboard/profile, tournament -->
+          <line x1="122" y1="350" x2="270" y2="132"/>
+          <line x1="122" y1="350" x2="400" y2="234"/>
+          <line x1="122" y1="350" x2="400" y2="340"/>
+          <line x1="122" y1="350" x2="238" y2="458"/>
+          <line x1="122" y1="350" x2="505" y2="470"/>
+          <!-- Referee to score -->
+          <line x1="998" y1="350" x2="720" y2="350"/>
+          <!-- Supervisor to tournament and notices/users -->
+          <line x1="998" y1="618" x2="725" y2="590"/>
+          <line x1="998" y1="618" x2="547" y2="690"/>
+        </g>
+      </svg>
+      <figcaption class="legend">
+        Figure 1. Use case diagram. Guest means an unauthenticated visitor;
+        Player includes all registered active students; an Assigned Referee is
+        a per-match assignment on top of a player account; Supervisor is the
+        application's top role.
+      </figcaption>
+    </figure>
+
+    <table>
+      <caption>Use case summary</caption>
+      <thead>
+        <tr><th scope="col">ID</th><th scope="col">Name</th><th scope="col">Primary actors</th><th scope="col">Requirements</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>UC-01</td><td>Register or sign in</td><td>Guest, Player, Supervisor</td><td>FR-AUTH-01–06, FR-ACC-01–02</td></tr>
+        <tr><td>UC-02</td><td>Create, accept and manage an everyday challenge</td><td>Player</td><td>FR-CH-01–05, FR-NOTIF-01–03</td></tr>
+        <tr><td>UC-03</td><td>Start and score an everyday match</td><td>Assigned Referee, Player (view)</td><td>FR-SC-01–05, FR-RANK-01–05</td></tr>
+        <tr><td>UC-04</td><td>View leaderboard and player profile</td><td>Player</td><td>FR-RANK-02–05, FR-PROF-01–02, FR-PH-01–06</td></tr>
+        <tr><td>UC-05</td><td>Register for and follow a tournament</td><td>Player</td><td>FR-TOUR-02, FR-TOUR-04, FR-TOUR-06–08, FR-TOUR-10</td></tr>
+        <tr><td>UC-06</td><td>Manage tournament, draw, fixtures and referees</td><td>Supervisor</td><td>FR-TOUR-01–10, FR-ACC-02–03, FR-NOTIF-01–02</td></tr>
+        <tr><td>UC-07</td><td>Publish notices and manage users</td><td>Supervisor</td><td>FR-AUTH-04–06, FR-ACC-03, FR-PUB-03</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="functional-requirements" class="page-break">
+    <h2>4. Functional requirements</h2>
+    <p>
+      Each requirement is normative and testable. Priority <strong>M</strong>
+      means required for the course release; <strong>S</strong> means a
+      supporting requirement that may be verified separately. A requirement
+      uses "shall" to state mandatory behaviour.
+    </p>
+
+    <h3>4.1 Accounts, authentication and access control</h3>
+    <table>
+      <caption>Authentication, authorization and audit requirements</caption>
+      <thead><tr><th scope="col">ID</th><th scope="col">Requirement</th><th scope="col">Priority</th></tr></thead>
+      <tbody>
+        <tr><td class="id">FR-AUTH-01</td><td>The system shall allow a student to self-register as an active Player with a 12-digit numeric student ID whose first four digits are a year from 1900 through 2099, a name, a gender of Male or Female, and a password.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-AUTH-02</td><td>The system shall reject malformed registration data with a validation error and reject a duplicate student ID with a conflict response; no response shall include a password hash or other secret field.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-AUTH-03</td><td>The system shall authenticate active users with a secure cookie session, return a generic error for wrong credentials or a banned/unknown account, and clear the session cookie on sign-out.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-AUTH-04</td><td>The system shall require an authenticated active session for challenges, notifications, scoring, leaderboards, profiles, season archives, recent results and full tournament pages; guest requests to member APIs shall be rejected and never receive member data.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-AUTH-05</td><td>The system shall re-read the authenticated user's role and account status from the database on each protected request; a banned or removed account shall be denied even when it presents a previously valid token.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-AUTH-06</td><td>The system shall deny supervisor-only endpoints to non-supervisors and shall prevent a supervisor from banning or deleting their own account; every supervisor mutation shall require the current database supervisor role.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-ACC-01</td><td>The system shall expose a member's full student ID only to that member and to authorized supervisors; leaderboards, public home and other members' views shall not reveal an unrelated member's full student ID.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-ACC-02</td><td>The system shall enforce role, ownership and match-assignment checks on the server for every protected read or mutation; hiding a control in the interface shall not be accepted as enforcement.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-ACC-03</td><td>The system shall rate-limit authentication and mutating endpoints, reject malformed inputs with no mutation, and record actor, action, target and reason in the audit log for privileged or destructive operations (including voids, bans, promotions, referee overrides and walkovers).</td><td class="priority">M</td></tr>
+      </tbody>
+    </table>
+
+    <h3>4.2 Everyday challenges and match scoring</h3>
+    <table>
+      <caption>Everyday challenge lifecycle requirements</caption>
+      <thead><tr><th scope="col">ID</th><th scope="col">Requirement</th><th scope="col">Priority</th></tr></thead>
+      <tbody>
+        <tr><td class="id">FR-CH-01</td><td>The system shall let an active player create a singles or doubles challenge by selecting the participating players and either selecting a neutral referee or choosing to referee personally; the referee shall not be one of the players in that challenge.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-CH-02</td><td>The system shall derive the challenge category from the format and players' genders, allow only eligible distinct active players, and reject any category mismatch, duplicate player, ineligible player or referee-as-player.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-CH-03</td><td>The system shall notify all players and the referee of a new challenge. A challenge shall not start until every player and the referee have accepted; any decline shall cancel the challenge; an unstarted challenge shall expire after 3 days; expired or declined challenges shall never affect ratings or statistics.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-CH-04</td><td>The system shall limit each user to 5 active challenges and reject creation when a participant is already at that limit.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-CH-05</td><td>The system shall allow only the creator to edit an unexpired pending or accepted challenge before start, and only the creator to delete a pending challenge; a material edit shall revalidate eligibility, reset affected approvals, reinvite required participants where needed and notify removed participants; a started match shall never be deletable through the challenge workflow.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-SC-01</td><td>The system shall score every everyday match as one game to 11 points with a win-by-2 requirement; only the assigned referee shall start the match after all approvals, and the referee shall submit the final score to make the result official.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-SC-02</td><td>Score submission shall be idempotent: one valid submission shall update the match, ratings, statistics, notifications and audit data exactly once, and a retry of the same result shall not double-apply any effect.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-SC-03</td><td>The assigned referee shall be able to correct a submitted score within 10 minutes after submission; a correction shall reverse and reapply the result once, and after the window the result shall be locked (subject only to a supervisor void).</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-SC-04</td><td>A supervisor shall be able to void only an already completed match, only with a mandatory reason; the system shall record the void and reason in the audit trail, reverse the net rating and statistic effects once, preserve the match in history as voided, and reject second void attempts.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-SC-05</td><td>The system shall reject start, score, correction and void requests from unauthorized users or in invalid lifecycle states without changing stored results.</td><td class="priority">M</td></tr>
+      </tbody>
+    </table>
+
+    <h3>4.3 Rankings, seasons, profiles and player home</h3>
+    <table>
+      <caption>Rating, season, profile and player-home requirements</caption>
+      <thead><tr><th scope="col">ID</th><th scope="col">Requirement</th><th scope="col">Priority</th></tr></thead>
+      <tbody>
+        <tr><td class="id">FR-RANK-01</td><td>The system shall maintain an Elo-style rating per player, per category and per season using baseline 1500, fixed K=32 and no score-margin effect; expected score shall be E = 1 / (1 + 10^((Rb − Ra)/400)); for doubles, team expectation shall use the average team rating and the same team delta shall apply individually to each player.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-RANK-02</td><td>The system shall support exactly five ranking categories: Men's Singles, Women's Singles, Men's Doubles, Women's Doubles and Mixed Doubles. Ratings and statistics from different categories shall never be merged into one overall rating.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-RANK-03</td><td>The system shall use two seasons per year in Asia/Shanghai: Fall from 1 September through 28/29 February, and Spring from 1 March through 31 August. At season rollover, the system shall archive the completed season's ratings and statistics, reset active ratings to the equal fresh baseline and preserve archived seasons read-only.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-RANK-04</td><td>A player shall be provisional with no numeric rank in a category until at least 5 matches have been recorded in that category that season; at 5 or more matches the player shall be ranked. Leaderboards shall place ranked entries before provisional entries and shall order entries deterministically by rating, matches and user ID as applicable.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-RANK-05</td><td>The system shall provide signed-in members a per-season, per-category leaderboard showing rating, rank where ranked, matches, wins, losses and win rate, excluding banned accounts.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-RANK-06</td><td>Tournament results shall never change season Elo ratings or everyday statistics; tournament achievements shall appear only as tournament records and trophies.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-PROF-01</td><td>The system shall provide a signed-in member a player profile showing that player's current-season category ratings and statistics, archived seasons, match history and tournament trophies; profile data shall be available only to authenticated members.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-PROF-02</td><td>The profile shall show each current category's rating, matches, wins, losses, win rate and ranked/provisional state; a ranked category with no available rank shall display an explicit unavailable-rank state and never be mislabeled provisional. Match history entries shall show match reference, participants, score, outcome, date when present and void reason for voided matches; unavailable profile data shall show a retry action distinct from empty data.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-PH-01</td><td>Player Home shall present one priority action per challenge in this order: resume live referee scoring, start a referee's accepted match, referee invitation, player invitation, then New challenge when no action is pending; the same challenge shall not be duplicated as two priority cards.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-PH-02</td><td>Player Home shall show statistics only for the selected category: rating, rank or provisional progress, matches, wins, losses and win rate; provisional categories shall not display a numeric rank and categories shall not be combined.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-PH-03</td><td>Player Home shall show at most five recent completed results with category, participants, score and won/lost outcome, excluding voided rows; complete match history shall remain on the profile route.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-PH-04</td><td>A new member with no history or categories shall see first-match guidance and no empty charts, zero ranks or fabricated statistics. A returning member with no current-season categories shall see an explicit empty-season message, and empty sections shall be hidden rather than rendered as decorative placeholders.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-PH-05</td><td>Player Home shall show the next relevant upcoming event when one exists and hide the event section when none exists. Event relevance shall use the fixture's eligible categories, and unavailable event data shall be distinguishable from no event.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-PH-06</td><td>Player Home sections (actions, statistics/recent form and event) shall load and recover independently; a failed request shall show its own alert and retry action without erasing successful sections. Controls shall meet the accessibility and touch-target rules, and long names shall remain available without page-level horizontal overflow.</td><td class="priority">M</td></tr>
+      </tbody>
+    </table>
+
+    <h3>4.4 Tournaments</h3>
+    <table>
+      <caption>Supervisor tournament requirements</caption>
+      <thead><tr><th scope="col">ID</th><th scope="col">Requirement</th><th scope="col">Priority</th></tr></thead>
+      <tbody>
+        <tr><td class="id">FR-TOUR-01</td><td>The system shall allow a supervisor to create, edit and delete an empty draft tournament with title, start/end dates, announcement, venue, enabled categories, per-category entry caps and registration deadlines, max entries per student, court count, one-game/best-of-three durations and changeover duration, and shall validate all fields.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-TOUR-02</td><td>The system shall allow a signed-in eligible player to register for an enabled category only when registration is open, within the deadline and cap, within the student max-entry limit, with valid gender/format eligibility, one entry per student/category and no duplicate partner; a partner need not accept but shall receive a notification. Registration withdrawal shall follow defined player/partner rules and notify affected users.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-TOUR-03</td><td>The system shall generate a random single-elimination draw with automatic byes, allow supervisor preview and publishing, lock the draw after publication with no redraw, and allow a pre-start draw void only with a recorded reason that reopens generation and is audited.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-TOUR-04</td><td>The system shall auto-schedule fixtures across the configured courts starting from 09:00 Asia/Shanghai on tournament dates, honoring match durations, changeover, round dependencies and referee availability; estimated times shall recalculate as results arrive and shall not be presented as guarantees.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-TOUR-05</td><td>The system shall maintain a supervisor referee roster and assign one eligible referee per fixture while balancing workload and avoiding simultaneous double-booking and participant conflicts where possible; a recorded supervisor override or substitute assignment shall be permitted and audited.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-TOUR-06</td><td>Tournament matches shall use one game to 11 (win by 2) except the third-place match and final, which shall be best of 3 games to 11 (win by 2); assigned referees shall score point-by-point using traditional side-out scoring with large targets, visible score/serve state and Undo before advancing, and the game shall lock at win by 2.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-TOUR-07</td><td>The assigned referee shall be able to declare a no-show walkover so the available opponent advances; a double no-show walkover shall automatically advance the next opponent as a bye, notify affected users and be recorded in the audit trail.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-TOUR-08</td><td>Signed-in members shall be able to view a full tournament page with announcement, categories, registration state, bracket/fixtures, court/time schedule and live scoreboards updated through Server-Sent Events with a polling fallback; guests shall receive only teaser-level tournament information without entries, fixtures or scores.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-TOUR-09</td><td>Published or closed tournament changes shall be limited to safe descriptive corrections that preserve the draw; completed events shall be immutable; draft deletion shall be rejected when dependent entries exist or a stale deletion loses a race; emergency corrections and supervisor overrides shall be recorded.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-TOUR-10</td><td>The system shall render completed tournament placements (champion, runner-up, third place) as trophies on player profiles and completed-tournament records, while leaving season ratings and everyday statistics unchanged.</td><td class="priority">M</td></tr>
+      </tbody>
+    </table>
+
+    <h3>4.5 Notifications, notices and public content</h3>
+    <table>
+      <caption>Notification and public-content requirements</caption>
+      <thead><tr><th scope="col">ID</th><th scope="col">Requirement</th><th scope="col">Priority</th></tr></thead>
+      <tbody>
+        <tr><td class="id">FR-NOTIF-01</td><td>The system shall create in-app notifications for challenge invitations/acceptances/declines/expiry/results, tournament registration/partner status, draw publication, fixture scheduling/changes, referee assignment/near-due/result and walkovers; a user shall only read and mark their own notifications, singly or all, and duplicate recipients/events shall be deduplicated.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-NOTIF-02</td><td>The system shall deliver live updates through an authenticated Server-Sent Events stream with snapshot support and a polling fallback; email, SMS and push delivery shall not be required in this release.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-PUB-01</td><td>A guest shall be able to view the public home with club identity, public court information and first-come/first-served statement, Join and Sign-in actions, notices, authorized gallery photos, how-it-works content, upcoming tournament teasers and completed tournament summaries without member-only data.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-PUB-02</td><td>The public home shall hide absent collections, distinguish failed requests from genuinely empty data, and never show invented counts, stock photos presented as club photos, booking controls, guaranteed access or "Coming soon" placeholder tiles.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-PUB-03</td><td>The system shall show published notices in a public read-only list with pinned items first, and shall allow supervisors to create, edit, pin and delete notices with audit logging; public tournament teasers shall expose no entries, fixtures or scores beyond placement/champion information.</td><td class="priority">M</td></tr>
+        <tr><td class="id">FR-PUB-04</td><td>The gallery shall work by touch, mouse and keyboard, provide captions without hover, open a full-screen viewer with position/previous/next/Escape/close controls and focus restoration, and respect reduced-motion preferences; only authorized photos with recorded credits may be used.</td><td class="priority">M</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="non-functional-requirements" class="page-break">
+    <h2>5. Non-functional requirements</h2>
+    <table>
+      <caption>Quality, security, accessibility, responsiveness, reliability and performance requirements</caption>
+      <thead><tr><th scope="col">ID</th><th scope="col">Requirement</th><th scope="col">Priority</th></tr></thead>
+      <tbody>
+        <tr><td class="id">NFR-SEC-01</td><td>The server shall fail closed when the JWT secret is missing, short or invalid, shall contain no hardcoded fallback secret, and shall never log tokens, passwords, password hashes or session cookies.</td><td class="priority">M</td></tr>
+        <tr><td class="id">NFR-SEC-02</td><td>All database access shall use prepared statements with bound parameters; inputs shall be validated before mutation; raw database errors shall not be returned to clients; unique and foreign-key constraints shall backstop race conditions and preserve referential integrity.</td><td class="priority">M</td></tr>
+        <tr><td class="id">NFR-PRIV-01</td><td>Repository fixtures, screenshots and public documentation shall use synthetic or authorized data only; real student records, personal database exports, secrets, local environment files and roster-bearing submission files shall not be committed to public Git history.</td><td class="priority">M</td></tr>
+        <tr><td class="id">NFR-A11Y-01</td><td>All interactive controls shall be operable by keyboard with visible focus, logical tab order, accessible names and associated labels; status shall not be conveyed by hue alone; reduced-motion preferences shall be respected; touch targets shall be at least 44×44 CSS px (at least 96×96 CSS px for referee scoring); normal text contrast shall be at least 4.5:1 and large text/controls at least 3:1.</td><td class="priority">M</td></tr>
+        <tr><td class="id">NFR-RESP-01</td><td>The interface shall remain usable from 320 through 1440 CSS px without page-level horizontal overflow, clipped controls or covered labels; logged-in phones shall expose the five primary tabs (Home, Play, Events, Rank, Me), preserve phone and desktop parity, Browser Back, filters, scroll positions and authorized deep links.</td><td class="priority">M</td></tr>
+        <tr><td class="id">NFR-REL-01</td><td>Form submissions shall retain entered values after errors, prevent duplicate in-flight writes and allow retry after failed requests; scoring and result mutations shall be idempotent; the interface shall not claim unsynced scores survive reload until that persistence has been explicitly implemented and tested.</td><td class="priority">M</td></tr>
+        <tr><td class="id">NFR-DATA-01</td><td>Changes that span match results, ratings, statistics, notifications, trophies and audit records shall either commit together or leave no partial effect; historical rows shall not be silently deleted to repair orphan references, and migration checks shall report violations before applying an unsafe upgrade.</td><td class="priority">M</td></tr>
+        <tr><td class="id">NFR-TIME-01</td><td>All business-day rules, season boundaries, tournament start days, registration deadlines and displayed business dates shall use Asia/Shanghai (UTC+8); persisted timestamps shall remain unambiguous UTC values converted at the boundary.</td><td class="priority">M</td></tr>
+        <tr><td class="id">NFR-PERF-01</td><td>Acceptance targets, not claimed measurements, for the release are: initial compressed JavaScript ≤150 KB and CSS ≤30 KB; first hero image ≤200 KB mobile and ≤350 KB desktop; gallery thumbnail ≤60 KB each; cold mobile initial transfer ≤600 KB; lab targets LCP ≤2.5 s, INP ≤200 ms and CLS ≤0.1; mobile Lighthouse performance ≥90 and accessibility ≥95. Evidence shall record revision, viewport, network profile and tests.</td><td class="priority">M</td></tr>
+        <tr><td class="id">NFR-QA-01</td><td>The release shall pass linting, TypeScript checks, the Node test suite and the production build through <code>npm run check</code>; changed behaviour shall have regression tests, and claimed completion shall include fresh command evidence and revision identification.</td><td class="priority">M</td></tr>
+        <tr><td class="id">NFR-COMPAT-01</td><td>The web application shall target modern mobile and desktop browsers, require Node.js 20 or newer for local development, and preserve the existing React + Vite + Tailwind front end, Cloudflare Pages Functions API and D1/SQLite data layer.</td><td class="priority">S</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="use-cases" class="page-break">
+    <h2>6. Use case specifications</h2>
+
+    <article class="usecase">
+      <h3>UC-01 — Register or sign in</h3>
+      <dl>
+        <dt>Actors</dt><dd>Guest, Player, Supervisor</dd>
+        <dt>Preconditions</dt><dd>Guest has access to the public site and no authenticated session is required to begin.</dd>
+        <dt>Main flow</dt><dd>1. Guest chooses Join NPC or Sign in. 2. For registration, guest submits student ID, name, gender and password; the system validates and creates an active Player account. 3. For sign-in, the user submits valid credentials; the system verifies the password, active status and role and sets a secure session cookie. 4. The signed-in user is taken to the authorized home surface.</dd>
+        <dt>Alternatives / exceptions</dt><dd>Malformed registration returns a field validation error; duplicate student ID returns conflict; wrong, banned or unknown login returns a generic authentication error; malformed login never touches the database.</dd>
+        <dt>Postconditions</dt><dd>An active account or authenticated session exists; secrets and password hashes are never exposed; the audit/security boundary remains intact.</dd>
+        <dt>Requirements</dt><dd>FR-AUTH-01–06, FR-ACC-01–03, NFR-SEC-01–02</dd>
+      </dl>
+    </article>
+
+    <article class="usecase">
+      <h3>UC-02 — Create, accept and manage an everyday challenge</h3>
+      <dl>
+        <dt>Actors</dt><dd>Player (creator/participants), assigned referee</dd>
+        <dt>Preconditions</dt><dd>All participants and the referee are eligible active accounts; the creator has an authenticated session.</dd>
+        <dt>Main flow</dt><dd>1. Creator chooses singles or doubles, participants and a neutral referee (or self-referees). 2. The system derives and validates the category and rejects ineligible or duplicate participants. 3. The system sends invitations to all required users and creates a pending challenge. 4. Each participant and the referee accepts. 5. When every required user has accepted, the challenge becomes ready for the assigned referee to start. 6. The referee starts the match after all approvals.</dd>
+        <dt>Alternatives / exceptions</dt><dd>Any decline cancels the challenge; pending challenges expire after 3 days; creation is rejected when a participant is at the 5-active-challenge limit; only the creator may edit an unexpired pending/accepted challenge before start, and material edits reset approvals and notify affected participants; a started match cannot be deleted through the challenge workflow.</dd>
+        <dt>Postconditions</dt><dd>Challenge is pending, accepted, started, declined or expired; notifications and audit events reflect the transition; no invalid status affects ratings.</dd>
+        <dt>Requirements</dt><dd>FR-CH-01–05, FR-NOTIF-01–03, FR-ACC-02–03</dd>
+      </dl>
+    </article>
+
+    <article class="usecase">
+      <h3>UC-03 — Start and score an everyday match</h3>
+      <dl>
+        <dt>Actors</dt><dd>Assigned Referee; Player (view); Supervisor (void only)</dd>
+        <dt>Preconditions</dt><dd>Challenge is accepted by all required users and not expired; the referee is assigned and authenticated; the match has not started.</dd>
+        <dt>Main flow</dt><dd>1. Referee starts the challenge. 2. Players play one game to 11 with win by 2. 3. Referee enters and submits the final score. 4. The system records the result, updates the correct category's ratings and statistics once, and notifies involved users. 5. The result appears in profiles, leaderboards and recent form.</dd>
+        <dt>Alternatives / exceptions</dt><dd>Unauthorized start is rejected; duplicate submission is idempotent and does not double-apply; referee correction is allowed within 10 minutes and reverses/reapplies once; after the window the result is locked; a supervisor may void only a completed match with a required reason, reversing net effects once and preserving a voided history row.</dd>
+        <dt>Postconditions</dt><dd>An official completed result or a preserved voided result exists; ratings, statistics, notifications and audit records are consistent.</dd>
+        <dt>Requirements</dt><dd>FR-SC-01–05, FR-RANK-01–05, FR-PROF-01–02, FR-ACC-03</dd>
+      </dl>
+    </article>
+
+    <article class="usecase">
+      <h3>UC-04 — View leaderboard and player profile</h3>
+      <dl>
+        <dt>Actors</dt><dd>Player (signed-in member)</dd>
+        <dt>Preconditions</dt><dd>The user has an active authenticated session.</dd>
+        <dt>Main flow</dt><dd>1. Member opens Rank and selects season/category. 2. The system shows ranked entries before provisional entries, with rating, rank/status, matches, wins, losses and win rate. 3. Member selects a player profile. 4. The profile shows current-season category cards, archived seasons, match history and trophies. 5. Player Home shows the member's prioritized action, selected-category stats, recent form and upcoming event.</dd>
+        <dt>Alternatives / exceptions</dt><dd>Guest receives no leaderboard/profile data; provisional entries show no numeric rank; banned accounts are excluded; a ranked category with missing rank shows `Rank unavailable`; empty history and empty season messages are explicit; a failed request shows an error with retry instead of fabricated values.</dd>
+        <dt>Postconditions</dt><dd>Read-only information is displayed for the authorized member; no mutation occurs.</dd>
+        <dt>Requirements</dt><dd>FR-RANK-02–05, FR-PROF-01–02, FR-PH-01–06, FR-AUTH-04–05</dd>
+      </dl>
+    </article>
+
+    <article class="usecase">
+      <h3>UC-05 — Register for and follow a tournament</h3>
+      <dl>
+        <dt>Actors</dt><dd>Player (signed-in member)</dd>
+        <dt>Preconditions</dt><dd>Tournament is published with enabled categories and registration is open, or it is already published/live.</dd>
+        <dt>Main flow</dt><dd>1. Player opens Events and selects a visible tournament. 2. For an open category, player registers alone or with a partner. 3. System validates eligibility, cap, deadline, max-entry limit and duplicate rules, confirms the entry and notifies the partner. 4. Supervisor publishes the draw; player opens the tournament page to see bracket, fixtures, assigned referee and live scores. 5. Completed placements appear as trophies on the profile.</dd>
+        <dt>Alternatives / exceptions</dt><dd>Ineligible, full, closed or duplicate registration is rejected without mutation; partner withdrawal/removal notifies the registrant; walkover advances the correct opponent; tournament placement never changes season rating; guests see teaser only, not entries/fixtures/scores.</dd>
+        <dt>Postconditions</dt><dd>Registration and tournament data are consistent; only authorized member data is shown; trophies are separated from rating records.</dd>
+        <dt>Requirements</dt><dd>FR-TOUR-02, FR-TOUR-04, FR-TOUR-06–08, FR-TOUR-10, FR-NOTIF-01–03</dd>
+      </dl>
+    </article>
+
+    <article class="usecase">
+      <h3>UC-06 — Supervise tournament setup, draw and live operation</h3>
+      <dl>
+        <dt>Actors</dt><dd>Supervisor</dd>
+        <dt>Preconditions</dt><dd>Authenticated user has current database role supervisor and active status.</dd>
+        <dt>Main flow</dt><dd>1. Supervisor creates and validates a draft tournament. 2. Supervisor opens registration and monitors entries. 3. Supervisor generates and publishes a random draw. 4. System auto-schedules fixtures and assigns referees from the roster. 5. Supervisor manages referee overrides/substitutes and monitors live matches and walkovers. 6. Completed tournament records and trophies become visible.</dd>
+        <dt>Alternatives / exceptions</dt><dd>Non-supervisor is denied; published edits restricted to safe descriptive corrections preserving draw; completed events immutable; stale deletions after entries/openings rejected; draw void before start requires reason and is audited; referee shortage refuses publish rather than leaving an invalid fixture.</dd>
+        <dt>Postconditions</dt><dd>Audited tournament state, fixtures, scores and placements; season ratings unchanged.</dd>
+        <dt>Requirements</dt><dd>FR-TOUR-01–10, FR-ACC-02–03, FR-NOTIF-01–02, NFR-REL-01</dd>
+      </dl>
+    </article>
+
+    <article class="usecase">
+      <h3>UC-07 — Publish notices and manage users</h3>
+      <dl>
+        <dt>Actors</dt><dd>Supervisor</dd>
+        <dt>Preconditions</dt><dd>Authenticated active supervisor.</dd>
+        <dt>Main flow</dt><dd>1. Supervisor creates, edits, pins or deletes a notice; it is audited and published notices appear pinned-first on the public home. 2. Supervisor lists/search users, bans or unbans, promotes another active player to supervisor or removes a player where authorized. 3. Privileged actions are audited with actor, target and reason.</dd>
+        <dt>Alternatives / exceptions</dt><dd>Self-ban or self-removal rejected; banned account cannot be promoted; player caller rejected; unknown target returns not found; invalid paging/input rejected before mutation.</dd>
+        <dt>Postconditions</dt><dd>Public content or account state reflects the permitted change with an audit record; no password/hash exposed.</dd>
+        <dt>Requirements</dt><dd>FR-AUTH-04–06, FR-ACC-01–03, FR-PUB-03, NFR-PRIV-01</dd>
+      </dl>
+    </article>
+  </section>
+
+  <section id="data-rules" class="page-break">
+    <h2>7. Data, privacy and integrity rules</h2>
+    <ul>
+      <li><strong>Identity and privacy:</strong> Account data is limited to credentials, role, status and profile fields needed by the product. Full student IDs are protected by FR-ACC-01. The public home never displays member-only ratings, profiles, histories or full tournament details.</li>
+      <li><strong>Ratings are derived records with auditability:</strong> Official everyday results drive rating and statistic changes; ambiguous retries and corrections must be idempotent; void and correction effects must be reversible exactly once. Tournament placements never enter the season rating ledger.</li>
+      <li><strong>Referential integrity and forward migrations:</strong> Ordered migrations establish foreign-key relationships and constraints for users, seasons, ratings, challenges, matches, tournaments, fixtures, notifications, notices and audit records. A migration must not silently delete orphaned history; violations are reported before an upgrade proceeds.</li>
+      <li><strong>Race safety:</strong> Unique constraints and guarded updates protect duplicate registrations, repeated score submissions, stale delete attempts, double bookings and duplicate notifications.</li>
+      <li><strong>Data minimization in evidence:</strong> Local verification uses synthetic accounts and local D1 only. Screenshots and public docs exclude personal data, secrets and local environment files.</li>
+    </ul>
+  </section>
+
+  <section id="player-traceability">
+    <h2>8. Player-home traceability (G14-09)</h2>
+    <p>
+      The player-experience scope for G14-09 contributes the following
+      requirements. Tests named below are the repository's automated checks
+      for the requirement; the G14-09 evidence record supplies phone/desktop
+      state coverage and limitations.
+    </p>
+    <table>
+      <thead><tr><th scope="col">Requirement</th><th scope="col">Implementation / behaviour</th><th scope="col">Verification reference</th></tr></thead>
+      <tbody>
+        <tr><td class="id">FR-PH-01</td><td><code>derivePlayerTasks</code> in <code>src/lib/playerDashboard.ts</code>; priority card in <code>PlayerHome.tsx</code></td><td><code>src/lib/playerDashboard.test.ts</code>; <code>tests/playerDashboard.test.ts</code> (new, invited, active referee ordering)</td></tr>
+        <tr><td class="id">FR-PH-02</td><td><code>selectCategoryStats</code>; selected-category card in <code>PlayerHome.tsx</code></td><td><code>src/lib/playerDashboard.test.ts</code>; <code>tests/playerDashboard.test.ts</code> (provisional, missing rank, isolated category)</td></tr>
+        <tr><td class="id">FR-PH-03</td><td><code>selectRecentResults</code> in <code>src/lib/playerDashboard.ts</code>; recent list in <code>PlayerHome.tsx</code></td><td><code>src/lib/playerDashboard.test.ts</code>; <code>tests/playerDashboard.test.ts</code> (five completed, voided excluded, order preserved)</td></tr>
+        <tr><td class="id">FR-PH-04</td><td>First-match and empty-season states in <code>PlayerHome.tsx</code></td><td><code>tests/playerDashboard.test.ts</code> (new member and empty season)</td></tr>
+        <tr><td class="id">FR-PH-05</td><td><code>selectUpcomingEvent</code> with Asia/Shanghai date and category relevance; event card in <code>PlayerHome.tsx</code></td><td><code>src/lib/playerDashboard.test.ts</code>; <code>tests/playerDashboard.test.ts</code> (event present/hidden)</td></tr>
+        <tr><td class="id">FR-PH-06</td><td>Independent request states and retry actions in <code>PlayerHome.tsx</code>; complete profile states in <code>Profile.tsx</code></td><td><code>tests/playerDashboard.test.ts</code>; <code>tests/playerProfile.test.ts</code>; G14-09 synthetic viewport evidence</td></tr>
+      </tbody>
+    </table>
+    <p class="small">
+      Known limitation to confirm during G14-09 verification: the current
+      public profile API returns at most the newest 50 match-history rows.
+      The profile must not be described as unlimited history unless that
+      server-side limit is resolved or explicitly accepted in the evidence
+      record.
+    </p>
+  </section>
+
+  <section id="glossary" class="page-break">
+    <h2>9. Glossary</h2>
+    <table>
+      <thead><tr><th scope="col">Term</th><th scope="col">Definition</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Asia/Shanghai</strong></td><td>UTC+8 time zone used for calendar dates, season boundaries, deadlines and tournament scheduling in the release.</td></tr>
+        <tr><td><strong>Assigned Referee</strong></td><td>A registered student assigned to a particular match to start, score, submit, correct within the window and control walkovers; not a permanent account role.</td></tr>
+        <tr><td><strong>Audit log</strong></td><td>Append-only record of privileged or destructive actions with actor, action, target, reason (when required) and timestamp.</td></tr>
+        <tr><td><strong>Challenge</strong></td><td>An invitation-based everyday singles or doubles match that requires unanimity of players and referee before start and affects season ratings once completed.</td></tr>
+        <tr><td><strong>Correction window</strong></td><td>The 10-minute period after an everyday score submission during which the assigned referee may submit a corrected score under idempotent reverse/reapply rules.</td></tr>
+        <tr><td><strong>Draw</strong></td><td>The random single-elimination bracket generated from registrations, including byes, before publication locks it.</td></tr>
+        <tr><td><strong>Elo rating</strong></td><td>A per-player, per-category seasonal strength estimate updated from expected outcomes using the approved baseline and K-factor.</td></tr>
+        <tr><td><strong>Fixture</strong></td><td>A scheduled tournament match between two bracket slots, with assigned court, round, referee and (when known) participants.</td></tr>
+        <tr><td><strong>Guest</strong></td><td>An unauthenticated visitor restricted to public home, notices, public court information, authorized gallery and teaser-level tournament summaries.</td></tr>
+        <tr><td><strong>Notice</strong></td><td>A club announcement managed by supervisors and shown on the public home; pinned notices appear first.</td></tr>
+        <tr><td><strong>Player Home</strong></td><td>The authenticated landing surface with prioritized action, selected-category performance, recent form, first-match guidance and upcoming event.</td></tr>
+        <tr><td><strong>Provisional</strong></td><td>A category status for a player with fewer than 5 matches in that category this season; displayed below ranked entries with no numeric rank.</td></tr>
+        <tr><td><strong>Ranked</strong></td><td>A category status for a player with at least 5 matches in that category this season; eligible for a numeric leaderboard rank.</td></tr>
+        <tr><td><strong>Rating</strong></td><td>The stored numeric Elo value for one player in one category in one season. Displayed values are rounded; stored values may be fractional.</td></tr>
+        <tr><td><strong>Season</strong></td><td>One of two yearly rating periods: Fall (1 September through 28/29 February) or Spring (1 March through 31 August), in Asia/Shanghai.</td></tr>
+        <tr><td><strong>SSE</strong></td><td>Server-Sent Events, used for live in-app and scoreboard updates with a polling fallback.</td></tr>
+        <tr><td><strong>Tournament</strong></td><td>A supervisor-run single-elimination event with registration, random draw, scheduled fixtures, assigned referees, live scoring and placements; separate from season ratings.</td></tr>
+        <tr><td><strong>Trophy</strong></td><td>A recorded tournament placement (champion, runner-up or third place) shown on a player's profile and completed-tournament record; never a rating input.</td></tr>
+        <tr><td><strong>Void</strong></td><td>A supervisor reversal of a completed everyday match for fraud or wrong data with a mandatory reason; history is preserved as voided and net rating/stat effects are reversed once.</td></tr>
+        <tr><td><strong>Walkover</strong></td><td>A tournament no-show declaration by the assigned referee that advances the available opponent; a double no-show advances the next opponent as a bye.</td></tr>
+      </tbody>
+    </table>
+
+    <p class="small">
+      End of Software Requirements Specification — NUIST Pickleball Club, Group 14.
+      This public source intentionally contains no roster, student IDs, secrets
+      or private submission data.
+    </p>
+  </section>
+</main>
+</body>
+</html>
