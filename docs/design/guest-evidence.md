@@ -57,6 +57,29 @@ Desktop initial transfer (1280x800, median of 3 identical runs): 629,471 B uncom
 
 Note: Google Fonts (`Inter`, `Space Grotesk`) are still requested via CSS `@import` from `fonts.googleapis.com`. That external stylesheet/font transfer was stubbed to 0 bytes in the measurement and is not included above; only Barlow Condensed is served locally. This is a known deviation from the "serve local font subsets" guidance — flag for Nahidul if offline/local fonts are required.
 
+## Logo decision (G14-08 coordination with Nahidul)
+
+Reviewed `src/components/Logo.tsx` against `DESIGN.md` identity rules and the logo restriction recorded in `docs/wireframes/permissions.md` (2026-12-24).
+Current implementation: `LogoMark` renders `/icon-192.png` (resized copy of `src/assets/Logo.png`, the official NUIST Pickleball Club mark) inside a white rounded tile; `LogoLockup` pairs it with the "NUIST / Pickleball Club" text wordmark, hiding the text below `sm` (symbol only on phones, full lockup on desktop). No custom NPC monogram was introduced.
+Nahidul decision (recorded 2026-12-24): **keep the current logo**; no change to `src/components/Logo.tsx` in this branch.
+
+## Route and navigation regression
+
+Tested against the production build (`npm run build` + `npm run preview`, revision `f8b867b`) in headless Chrome with synthetic API responses. Guest OS: local; viewports 390x844 and 1280x800; reduced motion.
+
+| Check | 390x844 phone | 1280x800 desktop |
+|---|---|---|
+| Guest section anchors: How it works, Events, Community, Courts, Gallery in order | Pass — click scrolls to each section; top at 108 px; Gallery at page bottom (top 250 px, visible) | Pass — all at top 64 px; Gallery at page bottom (top 358 px, visible) |
+| Anchor overlap / horizontal overflow | Header bottom 109 px vs target top 108 px (1 px under sticky header, heading visible); overflow 0 | Header bottom 64 px = target top 64 px; overflow 0 |
+| Join NPC → register view | Pass — `#/register`, "Create account" form | Pass — `#/register` |
+| Browser Back from register | Pass — returns `#/home`, guest hero visible | Pass — returns `#/home` |
+| Sign in → login view | Pass — `#/login`, form fields visible | Pass — `#/login` |
+| Browser Back from login | Pass — returns `#/home`, guest hero visible | Pass — returns `#/home` |
+| Demo sign-in (synthetic player) → member surface | Pass — bottom Mobile tabs: Home, Play, Events, Rank, Me; all five tabs navigate (`#/challenges`, `#/tournaments`, `#/leaderboard`, `#/profile/1`, `#/home`) | Pass — header Primary tabs: Tournaments, Leaderboard, Challenges, Profile; all navigate; bottom Mobile bar hidden |
+| Console/page errors during run | 0 | 0 |
+
+Test script: `/tmp/opencode/rakib-task5.cjs` (Playwright, local only, not committed). Mocks used synthetic player `202600000001`; no member-only data was written or displayed.
+
 ## Limits of this record
 
 - Local preview serves assets uncompressed; gzip figures are computed with `gzip -9`. Production CDN brotli/gzip should be equal or smaller.
