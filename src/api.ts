@@ -205,6 +205,36 @@ async function postJson(
   return data;
 }
 
+async function putJson(
+  path: string,
+  body: unknown,
+  fallback: string,
+): Promise<unknown> {
+  const response = await fetch(path, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await parseJson(response);
+  if (!response.ok) {
+    throw new ApiError(response.status, errorMessage(data, fallback));
+  }
+  return data;
+}
+
+async function deleteJson(path: string, fallback: string): Promise<unknown> {
+  const response = await fetch(path, {
+    method: "DELETE",
+    credentials: "same-origin",
+  });
+  const data = await parseJson(response);
+  if (!response.ok) {
+    throw new ApiError(response.status, errorMessage(data, fallback));
+  }
+  return data;
+}
+
 export interface CreateChallengeInput {
   format: "singles" | "doubles";
   category?: string;
@@ -223,6 +253,25 @@ export async function createChallenge(
     "Could not create the challenge. Please try again.",
   );
   return (data as { challenge: Challenge }).challenge;
+}
+
+export async function updateChallenge(
+  id: number,
+  input: CreateChallengeInput,
+): Promise<Challenge> {
+  const data = await putJson(
+    `/api/challenges/${id}`,
+    input,
+    "Could not update the challenge. Please try again.",
+  );
+  return (data as { challenge: Challenge }).challenge;
+}
+
+export async function deleteChallenge(id: number): Promise<void> {
+  await deleteJson(
+    `/api/challenges/${id}`,
+    "Could not delete the challenge. Please try again.",
+  );
 }
 
 export interface ChallengeListPage {
@@ -613,6 +662,30 @@ export async function createTournament(
   )) as TournamentDetail;
 }
 
+export async function updateTournament(
+  id: number,
+  input: {
+    title: string;
+    startsOn: string;
+    endsOn: string;
+    announcement: string;
+    venue: string;
+  },
+): Promise<TournamentDetail> {
+  return (await putJson(
+    `/api/supervisor/tournaments/${id}`,
+    input,
+    "Could not update the tournament.",
+  )) as TournamentDetail;
+}
+
+export async function deleteTournament(id: number): Promise<void> {
+  await deleteJson(
+    `/api/supervisor/tournaments/${id}`,
+    "Could not delete the tournament.",
+  );
+}
+
 export async function openTournamentRegistration(
   id: number,
 ): Promise<TournamentDetail> {
@@ -903,10 +976,21 @@ export async function pinNotice(id: number, pinned: boolean): Promise<Notice> {
   return (data as { notice: Notice }).notice;
 }
 
+export async function updateNotice(
+  id: number,
+  input: { title: string; body: string },
+): Promise<Notice> {
+  const data = await putJson(
+    `/api/supervisor/notices/${id}`,
+    input,
+    "Could not update the notice.",
+  );
+  return (data as { notice: Notice }).notice;
+}
+
 export async function deleteNotice(id: number): Promise<void> {
-  await postJson(
-    "/api/supervisor/notices/delete",
-    { id },
+  await deleteJson(
+    `/api/supervisor/notices/${id}`,
     "Could not delete the notice.",
   );
 }

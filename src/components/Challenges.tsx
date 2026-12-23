@@ -5,7 +5,9 @@ import {
   correctScore,
   createChallenge,
   declineChallenge,
+  deleteChallenge,
   listChallenges,
+  updateChallenge,
   startChallenge,
   getMatchScoring,
   voidMatch,
@@ -125,6 +127,10 @@ function ChallengeCard({
   const [showVoid, setShowVoid] = useState(false);
   const [voidReason, setVoidReason] = useState("");
   const [expanded, setExpanded] = useState(autoExpanded);
+  const [showEdit, setShowEdit] = useState(false);
+  const [editTeam1, setEditTeam1] = useState("");
+  const [editTeam2, setEditTeam2] = useState("");
+  const [editReferee, setEditReferee] = useState("");
   const articleRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -167,6 +173,43 @@ function ChallengeCard({
     new Date(match.correction_deadline).getTime() > nowMs;
   const canCorrect = isReferee && withinCorrection;
   const canVoid = user.role === "supervisor" && match?.status === "completed";
+  const isCreator = challenge.created_by === user.id;
+  const canEdit =
+    isCreator &&
+    (challenge.status === "pending" || challenge.status === "accepted");
+  const canDelete = isCreator && challenge.status === "pending";
+
+  function startEdit() {
+    const ids = (team: number) =>
+      challenge.players
+        .filter((p) => p.team === team)
+        .map((p) => p.student_id)
+        .join(", ");
+    setEditTeam1(ids(1));
+    setEditTeam2(ids(2));
+    setEditReferee(challenge.referee?.id === user.id ? "" : (challenge.referee?.student_id ?? ""));
+    setShowEdit(true);
+    setError(null);
+  }
+
+  async function saveEdit() {
+    const parse = (raw: string) =>
+      raw.split(",").map((s) => s.trim()).filter((s) => s !== "");
+    const refereeId = editReferee.trim();
+    await updateChallenge(challenge.id, {
+      format: isCategory(challenge.category)
+        ? CATEGORY_FORMAT[challenge.category]
+        : challenge.format === "doubles"
+          ? "doubles"
+          : "singles",
+      team1StudentIds: parse(editTeam1),
+      team2StudentIds: parse(editTeam2),
+      ...(refereeId === ""
+        ? { refereeSelf: true }
+        : { refereeStudentId: refereeId }),
+    });
+    setShowEdit(false);
+  }
 
   async function run(key: string, action: () => Promise<unknown>) {
     setBusy(key);
@@ -359,6 +402,30 @@ function ChallengeCard({
             {busy === "start-open" ? "Starting…" : "Start match"}
           </button>
         ) : null}
+        {canEdit && !showEdit ? (
+          <button
+            type="button"
+            disabled={busy !== null}
+            className={secondaryButtonClass}
+            onClick={startEdit}
+          >
+            Edit
+          </button>
+        ) : null}
+        {canDelete ? (
+          <button
+            type="button"
+            disabled={busy !== null}
+            className="min-h-11 rounded-full bg-red-700 px-4 text-sm font-semibold text-white disabled:opacity-50"
+            onClick={() => {
+              if (window.confirm("Delete this pending challenge? Participants will be notified.")) {
+                void run("delete", () => deleteChallenge(challenge.id));
+              }
+            }}
+          >
+            {busy === "delete" ? "Deleting…" : "Delete"}
+          </button>
+        ) : null}
         {canVoid && !showVoid ? (
           <button
             type="button"
@@ -370,6 +437,40 @@ function ChallengeCard({
           </button>
         ) : null}
       </div>
+
+      {showEdit ? (
+        <form
+          className="mt-4 grid gap-3 rounded-xl bg-slate-50 p-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run("edit", saveEdit);
+          }}
+        >
+          <p className="text-sm font-semibold text-ink">
+            Edit challenge — approvals will reset and everyone must accept again.
+          </p>
+          <label className={labelClass}>
+            Team 1 student IDs (comma-separated)
+            <input className={inputClass} value={editTeam1} onChange={(e) => setEditTeam1(e.target.value)} required aria-label="Team 1 student IDs" />
+          </label>
+          <label className={labelClass}>
+            Team 2 student IDs (comma-separated)
+            <input className={inputClass} value={editTeam2} onChange={(e) => setEditTeam2(e.target.value)} required aria-label="Team 2 student IDs" />
+          </label>
+          <label className={labelClass}>
+            Referee student ID (leave blank if you referee)
+            <input className={inputClass} value={editReferee} onChange={(e) => setEditReferee(e.target.value)} aria-label="Referee student ID" />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={busy !== null} className={actionButtonClass}>
+              {busy === "edit" ? "Saving…" : "Save changes"}
+            </button>
+            <button type="button" disabled={busy !== null} className={secondaryButtonClass} onClick={() => setShowEdit(false)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : null}
 
       {canSubmit && match ? (
         <button

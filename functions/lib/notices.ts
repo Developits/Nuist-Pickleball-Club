@@ -158,6 +158,88 @@ export const onRequestDeleteNotice: PagesFunction<AuthGuardEnv> = async ({
   );
 };
 
+function noticeIdFromParams(
+  params: Record<string, string | string[] | undefined>,
+): number | null {
+  const raw = params.id;
+  if (typeof raw !== "string" || !/^\d+$/.test(raw)) return null;
+  const id = Number(raw);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+export const onRequestUpdateNotice: PagesFunction<AuthGuardEnv> = async ({
+  request,
+  env,
+  params,
+}) => {
+  const guard = await requireSupervisor(request, env);
+  if (!guard.ok) return guard.response;
+  const id = noticeIdFromParams(params);
+  if (id === null) return jsonError(404, "not_found", "Notice not found.");
+  const body = await parseBody(request);
+  if (body instanceof Response) return body;
+  const fields = asObject(body);
+  if (fields instanceof Response) return fields;
+  const unexpected = Object.keys(fields).filter(
+    (k) => k !== "title" && k !== "body",
+  );
+  if (unexpected.length > 0) {
+    return jsonError(
+      400,
+      "validation_error",
+      `Unexpected field(s): ${unexpected.join(", ")}.`,
+    );
+  }
+  const title = typeof fields.title === "string" ? fields.title.trim() : "";
+  const text = typeof fields.body === "string" ? fields.body.trim() : "";
+  if (title.length === 0 || title.length > 200) {
+    return jsonError(400, "validation_error", "title is required (1-200 characters).");
+  }
+  if (text.length === 0 || text.length > 5000) {
+    return jsonError(400, "validation_error", "body is required (1-5000 characters).");
+  }
+  const result = await env.DB.prepare(
+    "UPDATE notices SET title = ?, body = ?, updated_at = ? WHERE id = ?",
+  )
+    .bind(title, text, new Date().toISOString(), id)
+    .run();
+  if (result.meta.changes === 0) {
+    return jsonError(404, "not_found", "Notice not found.");
+  }
+  await audit(env, guard.user.id, guard.user.student_id, "notice.update", id);
+  const row = await env.DB.prepare(
+    "SELECT id, title, body, pinned, created_by, created_at, updated_at FROM notices WHERE id = ?",
+  )
+    .bind(id)
+    .first<NoticeRow>();
+  return Response.json(
+    { notice: serialize(row!) },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+};
+
+export const onRequestDeleteNoticeById: PagesFunction<AuthGuardEnv> = async ({
+  request,
+  env,
+  params,
+}) => {
+  const guard = await requireSupervisor(request, env);
+  if (!guard.ok) return guard.response;
+  const id = noticeIdFromParams(params);
+  if (id === null) return jsonError(404, "not_found", "Notice not found.");
+  const result = await env.DB.prepare("DELETE FROM notices WHERE id = ?")
+    .bind(id)
+    .run();
+  if (result.meta.changes === 0) {
+    return jsonError(404, "not_found", "Notice not found.");
+  }
+  await audit(env, guard.user.id, guard.user.student_id, "notice.delete", id);
+  return Response.json(
+    { ok: true, removedId: id },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+};
+
 export const onRequestPinNotice: PagesFunction<AuthGuardEnv> = async ({
   request,
   env,

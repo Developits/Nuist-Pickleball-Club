@@ -529,3 +529,48 @@ test("list/detail visibility: involved users see it, outsiders are forbidden, mi
   );
   assert.equal(missing.status, 404);
 });
+
+test("challenges: PUT/DELETE by id — creator only, approvals reset, pending-only delete", async () => {
+  const { onRequestPut: putHandler, onRequestDelete: deleteHandler } = await import("../functions/api/challenges/[id].ts");
+  const db = createTestDb();
+  const players = seedPlayers(db);
+  const challenge = await createDoubles(db, players);
+
+  const putReq = async (user: SeededUser, body: unknown) => {
+    const token = await signSessionToken({ id: user.id, role: user.role }, TEST_SECRET);
+    return callWithId(putHandler, db, new Request("http://localhost/api/challenges/" + challenge.id, {
+      method: "PUT", headers: { Cookie: `session=${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body),
+    }), challenge.id);
+  };
+  const swapped = {
+    format: "doubles",
+    team1StudentIds: [players.creator.student_id, players.opp1.student_id],
+    team2StudentIds: [players.partner.student_id, players.opp2.student_id],
+    refereeStudentId: players.referee.student_id,
+  };
+
+  // Non-creator cannot edit.
+  assert.equal((await putReq(players.partner, swapped)).status, 403);
+  // Invalid player rejected.
+  assert.equal((await putReq(players.creator, { ...swapped, team2StudentIds: [players.partner.student_id, "202600000999"] })).status, 400);
+
+  const ok = await putReq(players.creator, swapped);
+  assert.equal(ok.status, 200);
+  const updated = ((await ok.json()) as { challenge: { status: string; players: { student_id: string; accepted: boolean }[]; referee_accepted: boolean } }).challenge;
+  assert.equal(updated.status, "pending");
+  // Creator auto-accepted; moved players must re-accept.
+  const byId = new Map(updated.players.map((p) => [p.student_id, p.accepted]));
+  assert.equal(byId.get(players.creator.student_id), true);
+  assert.equal(byId.get(players.opp1.student_id), false);
+  assert.equal(updated.referee_accepted, false);
+
+  const delReq = async (user: SeededUser) => {
+    const token = await signSessionToken({ id: user.id, role: user.role }, TEST_SECRET);
+    return callWithId(deleteHandler, db, new Request("http://localhost/api/challenges/" + challenge.id, {
+      method: "DELETE", headers: { Cookie: `session=${token}` },
+    }), challenge.id);
+  };
+  assert.equal((await delReq(players.partner)).status, 403);
+  assert.equal((await delReq(players.creator)).status, 200);
+  assert.equal((await delReq(players.creator)).status, 404);
+});

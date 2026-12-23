@@ -5,6 +5,7 @@ import {
   deleteNotice,
   listNotices,
   pinNotice,
+  updateNotice,
   type Notice,
 } from "../api.ts";
 
@@ -24,6 +25,9 @@ export function NoticesManagerView() {
   const [pinned, setPinned] = useState(false);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editBody, setEditBody] = useState("");
 
   async function load() {
     try {
@@ -81,6 +85,30 @@ export function NoticesManagerView() {
       await load();
     } catch (caught) {
       setError(errorText(caught, "Could not update the notice."));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function startEdit(notice: Notice) {
+    setEditingId(notice.id);
+    setEditTitle(notice.title);
+    setEditBody(notice.body);
+    setError(null);
+  }
+
+  async function saveEdit(noticeId: number) {
+    setBusyId(noticeId);
+    setError(null);
+    try {
+      await updateNotice(noticeId, {
+        title: editTitle.trim(),
+        body: editBody.trim(),
+      });
+      setEditingId(null);
+      await load();
+    } catch (caught) {
+      setError(errorText(caught, "Could not save the notice."));
     } finally {
       setBusyId(null);
     }
@@ -187,7 +215,63 @@ export function NoticesManagerView() {
                 <p className="mt-1 whitespace-pre-line text-sm text-slate-700">
                   {notice.body}
                 </p>
+                {editingId === notice.id ? (
+                  <form
+                    className="mt-3 grid gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void saveEdit(notice.id);
+                    }}
+                  >
+                    <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+                      Title
+                      <input
+                        className={inputClass}
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        maxLength={200}
+                        required
+                        aria-label="Edit title"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+                      Body
+                      <textarea
+                        className={inputClass + " min-h-24 py-2"}
+                        value={editBody}
+                        onChange={(e) => setEditBody(e.target.value)}
+                        maxLength={5000}
+                        required
+                        aria-label="Edit body"
+                      />
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="submit"
+                        disabled={busyId === notice.id || editTitle.trim() === "" || editBody.trim() === ""}
+                        className="min-h-11 rounded-full bg-court px-4 text-sm font-semibold text-white disabled:opacity-50"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold text-slate-800"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : null}
                 <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busyId === notice.id}
+                    onClick={() => startEdit(notice)}
+                    className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold text-slate-800 disabled:opacity-50"
+                  >
+                    Edit
+                  </button>
                   <button
                     type="button"
                     disabled={busyId === notice.id}

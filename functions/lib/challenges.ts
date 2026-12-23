@@ -526,6 +526,158 @@ export const onRequestCreateChallenge: PagesFunction<AuthGuardEnv> = async ({
 };
 
 // ---------------------------------------------------------------------------
+// Update / delete (creator only, before start)
+// ---------------------------------------------------------------------------
+
+export const onRequestUpdateChallenge: PagesFunction<AuthGuardEnv> = async ({
+  request,
+  env,
+  params,
+}) => {
+  const guard = await requireAuthenticatedUser(request, env);
+  if (!guard.ok) return guard.response;
+  const actor: AuthenticatedUser = guard.user;
+  const id = parseChallengeId(params);
+  if (id === null) return jsonError(404, "not_found", "Challenge not found.");
+  const now = new Date();
+  const nowIso = now.toISOString();
+  let challenge = await loadChallenge(env, id);
+  if (!challenge) return jsonError(404, "not_found", "Challenge not found.");
+  challenge = await expireChallengeIfStale(env, challenge, now);
+  if (challenge.created_by !== actor.id) {
+    return jsonError(403, "forbidden", "Only the creator can edit this challenge.");
+  }
+  if (challenge.status !== "pending" && challenge.status !== "accepted") {
+    return jsonError(409, "conflict", "Only a pending or accepted challenge can be edited.");
+  }
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError(400, "validation_error", "Request body must be valid JSON.");
+  }
+  const parsed = parseCreateChallengeBody(body);
+  if (!parsed.ok) return jsonError(400, "validation_error", parsed.message);
+
+  const resolveTeam = async (studentIds: string[]) => {
+    const users: UserSummary[] = [];
+    for (const studentId of studentIds) {
+      const user = await getUserByStudentId(env, studentId);
+      if (!user) return null;
+      users.push(user);
+    }
+    return users;
+  };
+  const team1Users = await resolveTeam(parsed.team1StudentIds);
+  const team2Users = await resolveTeam(parsed.team2StudentIds);
+  if (!team1Users || !team2Users) {
+    return jsonError(400, "validation_error", "A player student_id was not found.");
+  }
+  let referee: UserSummary;
+  if (parsed.refereeSelf) {
+    referee = { id: actor.id, student_id: actor.student_id, name: actor.name, gender: actor.gender, role: actor.role, status: actor.status };
+  } else {
+    const found = await getUserByStudentId(env, parsed.refereeStudentId!);
+    if (!found) return jsonError(400, "validation_error", "Referee student_id was not found.");
+    referee = found;
+  }
+  const playerIds = [...team1Users, ...team2Users].map((u) => u.id);
+  if (playerIds.includes(referee.id)) {
+    return jsonError(400, "validation_error", "The referee cannot also be a player in the match.");
+  }
+  if (!parsed.refereeSelf && !playerIds.includes(actor.id)) {
+    return jsonError(400, "validation_error", "You must be a player in the challenge you create, or referee it yourself.");
+  }
+  const involved = [...playerIds, referee.id];
+  const statusById = new Map([...team1Users, ...team2Users, referee].map((u) => [u.id, u.status]));
+  if (involved.some((uid) => statusById.get(uid) !== "active")) {
+    return jsonError(400, "validation_error", "All players and the referee must have active accounts.");
+  }
+  const derived = deriveCategory({
+    format: parsed.format,
+    team1: team1Users.map((u) => ({ id: u.id, gender: u.gender as "male" | "female" })),
+    team2: team2Users.map((u) => ({ id: u.id, gender: u.gender as "male" | "female" })),
+  });
+  if (!derived.ok) return jsonError(400, "validation_error", derived.message);
+  if (parsed.category !== null && parsed.category !== derived.category) {
+    return jsonError(400, "validation_error", `These players form ${CATEGORY_LABELS[derived.category]}, not ${CATEGORY_LABELS[parsed.category]}.`);
+  }
+  const category: Category = derived.category;
+  const previousInvolved = await involvedUserIds(env, challenge);
+  const expiresAt = new Date(now.getTime() + CHALLENGE_EXPIRY_MS).toISOString();
+  const statements: D1PreparedStatement[] = [
+    env.DB.prepare(
+      "UPDATE challenges SET format = ?, category = ?, status = 'pending', referee_id = ?, referee_accepted_at = ?, expires_at = ?, updated_at = ? WHERE id = ? AND created_by = ? AND status IN ('pending', 'accepted')",
+    ).bind(parsed.format, category, referee.id, parsed.refereeSelf ? nowIso : null, expiresAt, nowIso, id, actor.id),
+    env.DB.prepare("DELETE FROM challenge_participants WHERE challenge_id = ?").bind(id),
+  ];
+  const addParticipants = (users: UserSummary[], team: 1 | 2) => {
+    for (const user of users) {
+      statements.push(
+        env.DB.prepare(
+          "INSERT INTO challenge_participants (challenge_id, user_id, team, accepted_at) VALUES (?, ?, ?, ?)",
+        ).bind(id, user.id, team, user.id === actor.id ? nowIso : null),
+      );
+    }
+  };
+  addParticipants(team1Users, 1);
+  addParticipants(team2Users, 2);
+  const results = await env.DB.batch(statements);
+  if ((results[0]?.meta.changes ?? 0) === 0) {
+    return jsonError(409, "conflict", "Challenge changed; reload before editing.");
+  }
+  const removed = previousInvolved.filter((uid) => !involved.includes(uid) && uid !== actor.id);
+  await createNotifications(env, involved.filter((uid) => uid !== actor.id), "challenge_received", { challengeId: id, category });
+  if (removed.length > 0) {
+    await createNotifications(env, removed, "challenge_updated", { challengeId: id, category });
+  }
+  const row = await loadChallenge(env, id);
+  return jsonOk({ challenge: await serializeChallenge(env, row!) });
+};
+
+export const onRequestDeleteChallenge: PagesFunction<AuthGuardEnv> = async ({
+  request,
+  env,
+  params,
+}) => {
+  const guard = await requireAuthenticatedUser(request, env);
+  if (!guard.ok) return guard.response;
+  const actor: AuthenticatedUser = guard.user;
+  const id = parseChallengeId(params);
+  if (id === null) return jsonError(404, "not_found", "Challenge not found.");
+  const now = new Date();
+  let challenge = await loadChallenge(env, id);
+  if (!challenge) return jsonError(404, "not_found", "Challenge not found.");
+  challenge = await expireChallengeIfStale(env, challenge, now);
+  if (challenge.created_by !== actor.id) {
+    return jsonError(403, "forbidden", "Only the creator can delete this challenge.");
+  }
+  if (challenge.status !== "pending") {
+    return jsonError(409, "conflict", "Only a pending challenge can be deleted.");
+  }
+  const involved = await involvedUserIds(env, challenge);
+  const nowIso = now.toISOString();
+  const results = await env.DB.batch([
+    env.DB.prepare("DELETE FROM challenge_participants WHERE challenge_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM challenges WHERE id = ? AND created_by = ? AND status = 'pending'").bind(id, actor.id),
+    env.DB.prepare(
+      "INSERT INTO audit_log (actor_id, actor_student_id, action, target_id, target_student_id, reason) VALUES (?, ?, 'challenge.delete', ?, ?, NULL)",
+    ).bind(actor.id, actor.student_id, id, `challenge:${id}`),
+  ]);
+  if ((results[1]?.meta.changes ?? 0) === 0) {
+    return jsonError(409, "conflict", "Challenge changed; reload before deleting.");
+  }
+  void nowIso;
+  await createNotifications(
+    env,
+    involved.filter((uid) => uid !== actor.id),
+    "challenge_updated",
+    { challengeId: id, category: challenge.category },
+  );
+  return jsonOk({ ok: true, removedId: id });
+};
+
+// ---------------------------------------------------------------------------
 // List / detail
 // ---------------------------------------------------------------------------
 

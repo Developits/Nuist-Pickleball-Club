@@ -693,6 +693,92 @@ export const onRequestGetSupervisorTournament: PagesFunction<AuthGuardEnv> =
     return jsonOk(await getTournamentDetail(env, tournament, guard.user.id));
   };
 
+export const onRequestUpdateTournament: PagesFunction<AuthGuardEnv> = async ({
+  request,
+  env,
+  params,
+}) => {
+  const guard = await requireSupervisor(request, env);
+  if (!guard.ok) return guard.response;
+  const id = parsePositiveIntParam(params, "id");
+  if (id === null) return jsonError(404, "not_found", "Tournament not found.");
+  const tournament = await loadTournament(env, id);
+  if (!tournament) return jsonError(404, "not_found", "Tournament not found.");
+  if (!["draft", "registration_open", "closed"].includes(tournament.status)) {
+    return jsonError(409, "conflict", `Tournament in status ${tournament.status} cannot be edited.`);
+  }
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError(400, "validation_error", "Request body must be valid JSON.");
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return jsonError(400, "validation_error", "Request body must be a JSON object.");
+  }
+  const f = body as Record<string, unknown>;
+  const allowed = new Set(["title", "startsOn", "endsOn", "announcement", "venue"]);
+  const unexpected = Object.keys(f).filter((k) => !allowed.has(k));
+  if (unexpected.length > 0) {
+    return jsonError(400, "validation_error", `Unexpected field(s): ${unexpected.join(", ")}.`);
+  }
+  const title = f.title === undefined ? tournament.title : typeof f.title === "string" ? f.title.trim() : "";
+  if (title.length === 0 || title.length > 200) return jsonError(400, "validation_error", "title is required (1-200 characters).");
+  const startsOn = f.startsOn === undefined ? tournament.starts_on : f.startsOn;
+  const endsOn = f.endsOn === undefined ? tournament.ends_on : f.endsOn;
+  if (typeof startsOn !== "string" || !isValidDateOnly(startsOn) || typeof endsOn !== "string" || !isValidDateOnly(endsOn)) {
+    return jsonError(400, "validation_error", "startsOn and endsOn must be YYYY-MM-DD dates.");
+  }
+  if (endsOn < startsOn) return jsonError(400, "validation_error", "endsOn must be on or after startsOn.");
+  const announcement = f.announcement === undefined ? tournament.announcement : f.announcement;
+  if (typeof announcement !== "string" || announcement.length > 5000) return jsonError(400, "validation_error", "announcement must be a string up to 5000 characters.");
+  const venue = f.venue === undefined ? tournament.venue : f.venue;
+  if (typeof venue !== "string" || venue.length > 200) return jsonError(400, "validation_error", "venue must be a string up to 200 characters.");
+  const nowIso = new Date().toISOString();
+  // Status guard in the UPDATE prevents a concurrent status flip winning.
+  const result = await env.DB.prepare(
+    "UPDATE tournaments SET title = ?, starts_on = ?, ends_on = ?, announcement = ?, venue = ?, updated_at = ? WHERE id = ? AND status IN ('draft', 'registration_open', 'closed')",
+  ).bind(title, startsOn, endsOn, announcement, venue, nowIso, id).run();
+  if (result.meta.changes === 0) {
+    return jsonError(409, "conflict", "Tournament status changed; reload before editing.");
+  }
+  await env.DB.prepare(
+    "INSERT INTO audit_log (actor_id, actor_student_id, action, target_id, target_student_id, reason) VALUES (?, ?, 'tournament.update', ?, ?, NULL)",
+  ).bind(guard.user.id, guard.user.student_id, id, `tournament:${id}`).run();
+  const updated = (await loadTournament(env, id))!;
+  return jsonOk(await getTournamentDetail(env, updated, guard.user.id));
+};
+
+export const onRequestDeleteTournament: PagesFunction<AuthGuardEnv> = async ({
+  request,
+  env,
+  params,
+}) => {
+  const guard = await requireSupervisor(request, env);
+  if (!guard.ok) return guard.response;
+  const id = parsePositiveIntParam(params, "id");
+  if (id === null) return jsonError(404, "not_found", "Tournament not found.");
+  const tournament = await loadTournament(env, id);
+  if (!tournament) return jsonError(404, "not_found", "Tournament not found.");
+  if (tournament.status !== "draft") {
+    return jsonError(409, "conflict", "Only draft tournaments can be deleted.");
+  }
+  const deps = await env.DB.prepare(
+    "SELECT (SELECT COUNT(*) FROM tournament_entries WHERE tournament_id = ?) + (SELECT COUNT(*) FROM fixtures WHERE tournament_id = ?) AS n",
+  ).bind(id, id).first<{ n: number }>();
+  if ((deps?.n ?? 0) > 0) {
+    return jsonError(409, "conflict", "Tournament has entries or fixtures and cannot be deleted.");
+  }
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM tournament_categories WHERE tournament_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM tournaments WHERE id = ? AND status = 'draft'").bind(id),
+    env.DB.prepare(
+      "INSERT INTO audit_log (actor_id, actor_student_id, action, target_id, target_student_id, reason) VALUES (?, ?, 'tournament.delete', ?, ?, NULL)",
+    ).bind(guard.user.id, guard.user.student_id, id, `tournament:${id}`),
+  ]);
+  return jsonOk({ ok: true, removedId: id });
+};
+
 async function transitionStatus(
   request: Request,
   env: AuthGuardEnv,
