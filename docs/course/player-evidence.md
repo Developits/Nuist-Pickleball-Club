@@ -1,0 +1,111 @@
+# G14-09 Player Dashboard and Profile Evidence
+
+**Date:** 24 December 2026  
+**Scope:** Player Home (`src/components/PlayerHome.tsx`) and player profile (`src/components/Profile.tsx`)  
+**Application revision:** `97d80125da393b02600410b16fb169981131d12f` (clean detached worktree at task start)  
+**SRS reference:** `docs/course/srs.html`, requirements `FR-PH-01`–`FR-PH-06` and `FR-PROF-01`–`FR-PROF-02`
+
+All browser data below is synthetic. Demo accounts come from
+`scripts/seed-demo.ts`; additional accounts `202600000109` and
+`202600000110` were registered against local D1 through the local API.
+No real student records, production sessions, secrets, or private
+credentials are included in this record or its screenshots.
+
+## Verification summary
+
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, full test suite and build | `npm run check` | Passed: lint, typecheck, 219 tests passed, 0 failed, build passed |
+| Player model tests | `node --test src/lib/playerDashboard.test.ts` | 8 passed, 0 failed |
+| Player Home SSR tests | `node --test tests/playerDashboard.test.ts` | 9 passed, 0 failed |
+| Profile SSR tests | `node --test tests/playerProfile.test.ts` | 6 passed, 0 failed |
+| Combined focused tests | `node --test src/lib/playerDashboard.test.ts tests/playerDashboard.test.ts tests/playerProfile.test.ts` | 23 passed, 0 failed |
+
+Environment: Node `v26.13.1`, npm `11.20.0`, local Cloudflare D1 through
+Wrangler Pages dev at `http://localhost:8788`, Playwright Chromium
+through the OpenCode browser tool. The local `.dev.vars` secret was used
+from the existing local setup and was not copied into the repository or
+this evidence.
+
+## Synthetic state setup
+
+| State | Local setup | Evidence | Observed result |
+|---|---|---|---|
+| New member with long name | Synthetic account `202600000109`, name `Avery Very Long Synthetic Display Name For Player Dashboard Evidence`, no ratings and no matches | `new-member-long-name-phone.png` | Heading wraps fully; `New challenge` leads; `Start with your first match` guidance appears; no empty charts, zero ranks, recent list, or `None.` placeholders |
+| Invited player | Ben Carter (`202600000102`); pending challenge `#7` created by Chen Wei (`202600000103`) with referee David Kim (`202600000104`) not yet accepted | `invited-phone.png` | One priority card: `REVIEW INVITATION`, `Men's Singles · Chen Wei vs Ben Carter`, `Challenge #7 · Invited by Chen Wei`, `Accept`, `Decline`; no competing priority card |
+| Active referee | Grace Liu (`202600000203`); challenge `#8` David Kim vs Chen Wei, all accepted, Grace accepted and started the match | `active-referee-phone.png`, `active-referee-desktop.png` | `Resume scoring` is the single priority action for started match `#8`; no duplicate `LIVE` spectator row for the same match; returning stats remain visible |
+| Returning player | Alex Morgan (`202600000101`); seeded Men's Singles rating plus 5 completed Men's Singles matches and 1 completed Mixed Doubles match created through local API | `returning-phone.png`, `returning-desktop.png` | `New challenge` leads when no action waits; Men's Singles shows `Rank #1`, rating `1614`, `17` matches, `12–5` W–L, `71%` win rate; five recent completed results appear in newest-first order |
+| Provisional category | Same Alex account; select `Mixed Doubles` | `returning-mixed-provisional-phone.png` | `Provisional · 1 of 5 matches`; rating `1516`, `1` match, `1–0`, `100%`; no numeric rank; Men's Singles stats are not mixed in |
+| Empty season | Synthetic account `202600000110`; one completed match `#8` against Ben Carter, then local D1 deleted only that user's current `ratings` rows to simulate an empty current season while history remains | `empty-season-phone.png` | `No rated categories in this season yet.` plus `Recent results` with Match `#8`; distinct from the brand-new member guidance |
+| Profile detail | Alex Morgan profile opened from the `Me` tab | `profile-phone.png`, `profile-desktop.png` | Current-season category cards with complete stats; Mixed Doubles provisional progress; match history with `Match #6 · Dec 24, 2026`, full participants, score, Won/Lost; `No trophies yet.` shown explicitly |
+| Unavailable sections | Playwright route interception returned HTTP 500 for `/api/challenges**` and `/api/tournaments` only while `/api/players/2/profile` still returned successfully | `unavailable-data-phone.png` | Independent alerts and `Retry` controls for matches and events; Men's Singles statistics still rendered; no fabricated empty state |
+
+The unavailable-data screenshot intentionally generated three browser
+console errors for the synthetic 500 responses; no errors were treated
+as application evidence beyond the visible error and retry states.
+
+## Responsive, focus, and motion checks
+
+Playwright viewport checks used `document.documentElement.scrollWidth`
+against `window.innerWidth`.
+
+- Active-referee Player Home: no horizontal overflow at requested widths
+  `320`, `375`, `390`, `768`, `1280`, and `1440` CSS pixels. The `768`
+  request reported an inner width of `782`; `scrollWidth` matched inner
+  width for every run.
+- New-member Player Home with the long synthetic display name: no
+  horizontal overflow at all six requested widths; the full name
+  remained in the document heading.
+- Profile detail: no horizontal overflow at all six requested widths.
+- Keyboard check on Player Home at `390×844`: eight successive `Tab`
+  stops reached the club button (`48×48`), Notifications (`44×44`), Sign
+  out (`46×44`), and the five mobile tabs (`78×60` each). Each focused
+  control had a visible `solid 2.4px` outline and met the 44px minimum.
+- `prefers-reduced-motion: reduce` was emulated in Playwright; the Home
+  surfaces rendered with all content present and no horizontal overflow.
+
+## Screenshot files
+
+All images are in `docs/course/evidence/player/`:
+
+- `new-member-long-name-phone.png` — 390×844 CSS viewport, new member.
+- `invited-phone.png` — 390×844 CSS viewport, pending invitation.
+- `active-referee-phone.png` — 390×844 CSS viewport, started match as referee.
+- `active-referee-desktop.png` — 1280×900 CSS viewport, started match as referee.
+- `returning-phone.png` — 390×844 CSS viewport, returning player selected category and recent form.
+- `returning-desktop.png` — 1280 wide full-page capture, returning player.
+- `returning-mixed-provisional-phone.png` — 390×844 CSS viewport, provisional category.
+- `empty-season-phone.png` — 390×844 CSS viewport, empty season with history.
+- `profile-phone.png` — 390×844 CSS viewport, player profile top.
+- `profile-desktop.png` — 1280 wide full-page capture, player profile.
+- `unavailable-data-phone.png` — 390×844 CSS viewport, independent error/retry states with stats still loaded.
+
+## SRS traceability
+
+| SRS requirement | Implementation and automated check | Manual browser evidence |
+|---|---|---|
+| `FR-PH-01` priority actions | `derivePlayerTasks` in `src/lib/playerDashboard.ts`; `PlayerHomeView` priority card; `src/lib/playerDashboard.test.ts`, `tests/playerDashboard.test.ts` | `invited-phone.png`, `active-referee-phone.png`, `active-referee-desktop.png`, `returning-phone.png` |
+| `FR-PH-02` selected-category stats | `selectCategoryStats`; category selector and stats card in `PlayerHome.tsx`; model and SSR tests | `returning-phone.png`, `returning-mixed-provisional-phone.png` |
+| `FR-PH-03` recent form and full profile history | `selectRecentResults`; recent list in `PlayerHome.tsx`; complete history in `Profile.tsx`; model, Player Home, and Profile tests | `returning-phone.png`, `returning-desktop.png`, `profile-phone.png`, `profile-desktop.png` |
+| `FR-PH-04` new member and empty season | First-match guidance and empty-season state in `PlayerHome.tsx`; SSR tests | `new-member-long-name-phone.png`, `empty-season-phone.png` |
+| `FR-PH-05` upcoming relevant event | `selectUpcomingEvent` using Asia/Shanghai and category eligibility; event card in `PlayerHome.tsx`; model and SSR tests | Local demo fixture had no upcoming tournament, so the section correctly stayed hidden; event-present and event-absent rendering are covered by `src/lib/playerDashboard.test.ts` and `tests/playerDashboard.test.ts` |
+| `FR-PH-06` independent loading/error states and accessible layout | Independent request state in `PlayerHome.tsx`; retry states in `PlayerHome.tsx` and `Profile.tsx`; overflow and keyboard checks above | `unavailable-data-phone.png`; viewport/focus results in this record |
+| `FR-PROF-01`–`FR-PROF-02` profile detail | `ProfileView` and `PlayerProfileView` in `src/components/Profile.tsx`; `tests/playerProfile.test.ts` | `profile-phone.png`, `profile-desktop.png` |
+
+## Known limitations and open checks
+
+- The current public profile API in `functions/lib/publicProfile.ts`
+  returns at most the newest 50 matches. This remains an API-level
+  limitation; the profile UI has not been represented as unlimited
+  history. Confirm with Nahidul whether that cap is accepted for G14-09
+  or requires a coordinated pagination change.
+- The upcoming-event card was verified by automated SSR tests and the
+  hidden state was observed in the local demo because the demo seed
+  contains no upcoming tournament. A populated event card screenshot
+  would require a synthetic tournament fixture.
+- Browser verification used Playwright Chromium CSS viewports, not a
+  physical phone or a screen reader. No claim of physical-device or
+  screen-reader certification is made.
+- The evidence branch contains documentation and screenshots only; the
+  application behavior comes from the already-merged player dashboard
+  and profile changes at revision `97d8012`.
