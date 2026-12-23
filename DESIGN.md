@@ -1,4 +1,68 @@
-# DESIGN — UI/UX Redesign Proposal
+# NPC 2.0 — Mobile-first design system
+
+**Approved direction, 2026-12-23.** This is a specification. The [task board](TASKS.md) tracks delivery. The original audit and decisions remain below for context.
+
+## Course release
+
+Design for a student holding a phone at an outdoor court. The first screen should explain what needs attention and let the student act with one hand. Keep the paddle and ball mark. Use a bold athletic style for scores and headings, quieter surfaces for routine tasks.
+
+### Visual rules
+
+| Element | Specification |
+|---|---|
+| Palette | Use §2 tokens below. Deep green for navigation and primary actions, lime for emphasis with dark text. Reserve red for destructive actions and errors. |
+| Type | Space Grotesk headings, Inter body, system fallbacks. Body and inputs 16px/24px, secondary labels 14px/20px, compact navigation 12px/16px, heading 24px/30px. Use tabular score digits. |
+| Layout | 4px spacing unit, 8px between controls, 16px phone gutters, 24px section gaps, 16px card corners. Group related rows and remove empty wrappers. |
+| Interaction | Minimum 44×44px controls. Preserve 96px referee targets. Visible keyboard focus, logical tab order, labelled icons, no hover-only actions. |
+| Feedback | 150–200ms transitions, respect reduced motion. Use text plus icons for status. Minimum 4.5:1 normal text contrast, 3:1 large text and controls. |
+
+### Adaptive navigation
+
+- **320–767px:** Single column. Compact header with notifications and supervisor-only Manage. Put sign-out inside Me. Fixed five-tab bar: Home, Play, Events, Rank, Me. Reserve safe-area and keyboard clearance. Another player's profile retains its originating tab.
+- **768–1023px:** Allow two columns where both remain readable. Keep essential actions reachable in portrait.
+- **1024px and above:** Top navigation with personal profile, invitations badge and Manage. Limit content width to 1280px. Use main and secondary columns, filterable tables and a detail panel. Preserve all phone actions.
+- Preserve browser Back, selected filters, scroll positions and authorized deep links. Full-screen scoring hides navigation. On exit, explain pending sync and prevent accidental loss.
+
+### Screen and wireframe brief
+
+| Screen | First view and primary action | Next destination |
+|---|---|---|
+| Guest | Club identity, Join / Sign in, real notices and tournament teasers | Register or sign in |
+| Registration | Visible labels, student ID guidance, field errors and submit state | Sign in |
+| Login | Student ID, password, show password, clear recovery from errors | Home or authorized requested screen |
+| Home | Resume scoring, respond to invitations, New challenge, selected category stats, upcoming events, recent results, notices | Play, scoring or event detail |
+| Play | Active / Completed, distinct team names, match reference, role and status. Show Edit/Delete only when permitted | Challenge detail or creation wizard |
+| Events | Search, status filters, registration dates, venue, pagination | Details, registration, draw or live scores |
+| Rank | Season and category controls, ranking rows and personal position | Member profile |
+| Me | Personal category ratings, history, trophies and account actions | Match detail or sign out |
+| Manage | Overview, players, tournaments, notices, matches, referees, seasons and audit log | Role-checked list, detail or edit form |
+| Scoring | Both teams, score, server, side, Undo and sync state | Confirm result, then return to match |
+
+```text
+Phone Home                       Desktop Home
+NPC             Manage   Bell    NPC   Play   Events   Rank   Manage   Bell   Me
+Resume scoring · Match #…        Resume scoring / Invitations    Season & category
+Invitations · Accept / Decline   New challenge                   Upcoming events
+New challenge                    Recent results                  Club notices
+Season · category · rank
+Home   Play   Events   Rank   Me
+```
+
+Hide empty dashboard sections. When no action is pending, lead with New challenge. Distinguish similar games by participants and match reference. Show complete names in detail. Replace generic “Open” with “Resume scoring”, “Review invitation” or “View match”.
+
+### Shared states and acceptance
+
+Keep entered values after errors. Label each field and associate its error. During requests, show progress and prevent duplicate submits. Offer Retry on network failure. Show a useful next step for empty lists. Confirm deletion with the item name and consequences. Restore focus after dismissing dialogs. Announce score and sync changes without stealing focus. Never claim unsynced scores survive a reload until persistence is tested.
+
+Verify at 320, 375, 390, 768, 1280 and 1440 CSS pixels, with long names, keyboard-only navigation, zoom, slow requests and failed saves. No page-level horizontal overflow, covered buttons or clipped labels. Capture phone and desktop evidence. Create separate annotated wireframes with navigation arrows for D-2.
+
+### After submission
+
+Add light/dark/system themes and English/Simplified Chinese layouts. Test contrast and text expansion in each. Add Find a Game under Play, friends and invitations under Me, profile uploads and rating charts with text summaries. Show community court reports with age and automatic expiry to Unknown after 15 minutes. No reservations. Add court information to Manage. Show persistent queued, synced and conflict states only after the offline safeguards in [ARCHITECTURE.md](ARCHITECTURE.md) ship.
+
+---
+
+# Historical UI/UX redesign proposal
 
 **Status:** Implemented 2026-12-11 on branch `feat/epic10-ui-redesign` (Epic 10, TASKS.md T-1001–T-1005): PRD gating amendment, notices/search/teaser backends, brand tokens + logo, bottom-tab shell, public home, logged-in restyle, and QA screenshots (`docs/design/redesign/`). Local Lighthouse after redesign: Accessibility 100, SEO 100, Best Practices 96 (sole deduction is the pre-existing guest `/api/me` 401 console probe, unchanged by the redesign). Remaining owner inputs: real court facts/photos for the About/Gallery placeholders.
 **Evidence:** Playwright MCP Pixel 5 audit screenshots (local dev server, `docs/design/audit/`), the owner's Honor 90 Pro screen recording (T-902), and the production Lighthouse audit (Accessibility 100, Best Practices 100, SEO 100).

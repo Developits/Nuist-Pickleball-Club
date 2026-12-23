@@ -66,10 +66,20 @@ cp .dev.vars.example .dev.vars
 # Set JWT_SECRET in .dev.vars to a random value of at least 32 characters.
 npm run build
 npm run db:migrate:local
-npm run pages:dev
+npm run seed:demo                # synthetic classroom accounts (local only)
+npm run pages:dev                # http://localhost:8788, probe: /api/health
 ```
 
 Wrangler serves the built application and Functions and prints the local URL. Keep `.dev.vars` out of version control.
+
+Demo accounts (local only, created by `seed:demo`): supervisor
+`202600000001` / `DemoSuper2026!`; players `202600000101`–`104` and
+`202600000201`–`204` / `DemoPlayer2026!`. Course CRUD endpoints are
+documented in [`docs/api/crud.md`](docs/api/crud.md); the full route
+list is in [`docs/api/endpoints.md`](docs/api/endpoints.md). The
+consolidated fresh-install schema is `database/schema.sql`.
+
+## Scripts
 
 ## Database and first supervisor
 

@@ -4,6 +4,7 @@ import {
   addReferee,
   closeTournamentRegistration,
   createTournament,
+  deleteTournament,
   generateDraw,
   getSupervisorEntries,
   getTournament,
@@ -14,6 +15,7 @@ import {
   publishDraw,
   removeReferee,
   removeTournamentEntry,
+  updateTournament,
   voidDraw,
   type RosterReferee,
   type SupervisorEntries,
@@ -82,6 +84,12 @@ export function SupervisorTournamentsView({
   const [overrideByFixture, setOverrideByFixture] = useState<
     Record<number, string>
   >({});
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editStartsOn, setEditStartsOn] = useState("");
+  const [editEndsOn, setEditEndsOn] = useState("");
+  const [editVenue, setEditVenue] = useState("");
+  const [editAnnouncement, setEditAnnouncement] = useState("");
 
   async function load() {
     try {
@@ -293,6 +301,50 @@ export function SupervisorTournamentsView({
     }
   }
 
+  function startEdit(t: TournamentListItem["tournament"]) {
+    setEditingId(t.id);
+    setEditTitle(t.title);
+    setEditStartsOn(t.starts_on);
+    setEditEndsOn(t.ends_on);
+    setEditVenue(t.venue);
+    setEditAnnouncement(t.announcement);
+    setError(null);
+  }
+
+  async function saveEdit(id: number) {
+    setBusy(true);
+    setError(null);
+    try {
+      await updateTournament(id, {
+        title: editTitle.trim(),
+        startsOn: editStartsOn,
+        endsOn: editEndsOn,
+        announcement: editAnnouncement,
+        venue: editVenue.trim(),
+      });
+      setEditingId(null);
+      await load();
+    } catch (caught) {
+      setError(errorText(caught, "Could not save the tournament."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeTournament(id: number, title: string) {
+    if (!window.confirm(`Delete draft tournament “${title}”? This cannot be undone.`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteTournament(id);
+      await load();
+    } catch (caught) {
+      setError(errorText(caught, "Could not delete the tournament."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function onRemoveEntry(tournamentId: number, entryId: number) {
     setBusy(true);
     setError(null);
@@ -470,7 +522,67 @@ export function SupervisorTournamentsView({
                   {item.tournament.starts_on} to {item.tournament.ends_on} ·{" "}
                   {item.categories.reduce((n, c) => n + c.entry_count, 0)} entries
                 </p>
+                {editingId === item.tournament.id ? (
+                  <form
+                    className="mt-3 grid gap-3 rounded-xl bg-slate-50 p-3"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void saveEdit(item.tournament.id);
+                    }}
+                  >
+                    <label className={labelClass}>
+                      Title
+                      <input className={inputClass} value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required maxLength={200} />
+                    </label>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className={labelClass}>
+                        Starts on
+                        <input type="date" className={inputClass} value={editStartsOn} onChange={(e) => setEditStartsOn(e.target.value)} required />
+                      </label>
+                      <label className={labelClass}>
+                        Ends on
+                        <input type="date" className={inputClass} value={editEndsOn} onChange={(e) => setEditEndsOn(e.target.value)} required />
+                      </label>
+                    </div>
+                    <label className={labelClass}>
+                      Venue
+                      <input className={inputClass} value={editVenue} onChange={(e) => setEditVenue(e.target.value)} maxLength={200} />
+                    </label>
+                    <label className={labelClass}>
+                      Announcement
+                      <textarea className={inputClass + " min-h-24 py-2"} value={editAnnouncement} onChange={(e) => setEditAnnouncement(e.target.value)} maxLength={5000} />
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="submit" disabled={busy} className="min-h-11 rounded-full bg-court px-4 text-sm font-semibold text-white disabled:opacity-50">
+                        Save changes
+                      </button>
+                      <button type="button" onClick={() => setEditingId(null)} className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold">
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : null}
                 <div className="mt-3 flex flex-wrap gap-2">
+                  {["draft", "registration_open", "closed"].includes(item.tournament.status) ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => startEdit(item.tournament)}
+                      className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold disabled:opacity-50"
+                    >
+                      Edit
+                    </button>
+                  ) : null}
+                  {item.tournament.status === "draft" ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void removeTournament(item.tournament.id, item.tournament.title)}
+                      className="min-h-11 rounded-full bg-red-700 px-4 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      Delete draft
+                    </button>
+                  ) : null}
                   {item.tournament.status === "draft" ? (
                     <button
                       type="button"

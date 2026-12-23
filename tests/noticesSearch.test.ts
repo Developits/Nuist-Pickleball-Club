@@ -4,6 +4,10 @@ import { onRequestListNotices } from "../functions/lib/notices.ts";
 import { onRequestPost as createNoticeHandler } from "../functions/api/supervisor/notices.ts";
 import { onRequestPost as deleteNoticeHandler } from "../functions/api/supervisor/notices/delete.ts";
 import { onRequestPost as pinNoticeHandler } from "../functions/api/supervisor/notices/pin.ts";
+import {
+  onRequestDelete as deleteNoticeByIdHandler,
+  onRequestPut as updateNoticeHandler,
+} from "../functions/api/supervisor/notices/[id].ts";
 import { onRequestGet as searchHandler } from "../functions/api/players/search.ts";
 import { onRequestGet as teasersHandler } from "../functions/api/public/tournaments.ts";
 import { onRequestGet as tournamentsListHandler } from "../functions/api/tournaments.ts";
@@ -345,4 +349,61 @@ test("public teasers: upcoming + past with champions, drafts hidden; member list
     new Request("http://localhost/api/tournaments"),
   );
   assert.equal(guestList.status, 401);
+});
+
+test("notices: PUT/DELETE by id enforce supervisor, validation, 404", async () => {
+  const db = createTestDb();
+  const users = seedUsers(db);
+  const createdRes = await call(
+    createNoticeHandler,
+    db,
+    await jsonPost(users.supervisor, "http://localhost/api/supervisor/notices", {
+      title: "Old title",
+      body: "Old body",
+    }),
+  );
+  assert.equal(createdRes.status, 201);
+  const noticeId = ((await createdRes.json()) as { notice: { id: number } }).notice.id;
+
+  const put = async (user: SeededUser, id: number, body: unknown) => {
+    const token = await signSessionToken({ id: user.id, role: user.role }, TEST_SECRET);
+    return call(
+      updateNoticeHandler,
+      db,
+      new Request("http://localhost/api/supervisor/notices/" + id, {
+        method: "PUT",
+        headers: { Cookie: `session=${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+      { id: String(id) },
+    );
+  };
+
+  assert.equal((await put(users.alice, noticeId, { title: "X", body: "Y" })).status, 403);
+  assert.equal((await put(users.supervisor, noticeId, { title: "  ", body: "Y" })).status, 400);
+  assert.equal((await put(users.supervisor, noticeId, { title: "X", body: "Y", nope: 1 })).status, 400);
+  assert.equal((await put(users.supervisor, 9999, { title: "X", body: "Y" })).status, 404);
+
+  const ok = await put(users.supervisor, noticeId, { title: "New title", body: "New body" });
+  assert.equal(ok.status, 200);
+  const updated = ((await ok.json()) as { notice: { title: string; body: string } }).notice;
+  assert.equal(updated.title, "New title");
+  assert.equal(updated.body, "New body");
+
+  const del = async (user: SeededUser, id: number) => {
+    const token = await signSessionToken({ id: user.id, role: user.role }, TEST_SECRET);
+    return call(
+      deleteNoticeByIdHandler,
+      db,
+      new Request("http://localhost/api/supervisor/notices/" + id, {
+        method: "DELETE",
+        headers: { Cookie: `session=${token}` },
+      }),
+      { id: String(id) },
+    );
+  };
+  assert.equal((await del(users.alice, noticeId)).status, 403);
+  assert.equal((await del(users.supervisor, 9999)).status, 404);
+  assert.equal((await del(users.supervisor, noticeId)).status, 200);
+  assert.equal((await del(users.supervisor, noticeId)).status, 404);
 });

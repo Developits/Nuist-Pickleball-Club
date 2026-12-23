@@ -1,6 +1,15 @@
 # PRD — NUIST Pickleball Platform
 
-**Status:** Draft v1 — brainstorm complete (Rounds 1–7), pending final review
+**Status:** Group 14 approved the following release scope on 2026-12-23. Earlier sections describe the original baseline. These decisions supersede conflicts. Implementation and verification are tracked in [TASKS.md](TASKS.md).
+
+### Decision log — 2026-12-23
+
+- **Course release:** Keep NPC as a custom project for real NUIST use. Retain React, Pages Functions and D1. Prioritize three complete CRUD workflows, enforced relational integrity, mobile usability, desktop parity and evidence for the course. The [submission brief](docs/course/submission.md) governs dates and deliverables.
+- **Challenges:** Only the creator may edit an unexpired pending or accepted challenge before start. Revalidate eligibility, notify removed participants, reset approvals on material changes, reinvite everyone required and prevent start until unanimous approval. Only the creator may delete a pending challenge. Preserve an audit event. Never delete a started match through this workflow.
+- **Tournaments:** Supervisors may fully edit or delete empty drafts. Limit open/closed registration changes to safe descriptive fields. Restrict published changes to corrections that preserve the draw. Record emergency live corrections. Completed events are immutable. Supervisors can edit and delete notices.
+- **Access:** Keep immediate student signup. Protect full student IDs in APIs and screens; only the owner and authorized supervisors may see them. Preserve member-only rankings, profiles, histories and full tournament views. Referee remains a match assignment. Keep neutral referees and tournament results separate from season ratings.
+- **Next release:** English default with Simplified Chinese, light/dark/system themes, installable mobile experience, persistent offline scoring, profile photos and rating history, optional supervisor verification, friends and invitations, round robin and group stages. Find a Game collects requests and organizer approvals before a separate official challenge with a neutral referee and fresh consent.
+- **Public courts:** First come, first served. Availability reports expire after 15 minutes. Never offer bookings, priority or guaranteed access. No direct messaging or activity feed in this release.
 **Date:** 2026-12-10
 **Type:** New project (greenfield). The previous court-queue project is discarded; nothing from it carries over unless explicitly listed here.
 

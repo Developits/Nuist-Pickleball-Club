@@ -1,4 +1,89 @@
-# TASKS — NUIST Pickleball Platform
+# Group 14 — NPC course release implementation plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Present the working platform on December 24 and submit a reproducible, tested course release on December 26, 2026.
+
+**Architecture:** React SPA calls the separate Pages Functions API. The server enforces permissions and writes to D1. Keep migrations compatible with the existing deployment.
+
+**Tech Stack:** React 19, TypeScript, Tailwind 4, Cloudflare Pages Functions, D1/SQLite, Node test runner.
+
+**Spec:** [Teacher instructions and handoff](docs/course/submission.md) · [PRD](PRD.md) · [Design](DESIGN.md) · [Architecture](ARCHITECTURE.md)
+
+## Global constraints
+
+All times are China Standard Time (UTC+8). **December 24 at 13:45: one presenter with PPT. December 26 at 16:00: one ZIP emailed by the leader.** Internal targets below allow time for rehearsal and recovery.
+
+| Owner | Branch | First deliverable by Dec 24, 10:00 | Release responsibility |
+|---|---|---|---|
+| ISLAM MD NAHIDUL | `feat/course-database-integration` | Assemble slides and confirm speaker | Database, integration, D-2, final report, submission |
+| RAKIB NUR ALAM | `feat/course-tournament-crud` | Tournament screenshots and workflow | Tournament CRUD, D-2 wireframes and API evidence |
+| JAFOR ABDULLAH BIN | `feat/course-challenge-crud` | Player journey and challenge screenshots | Challenge CRUD, SRS and use cases |
+| TM FAHIM FAISAL | `feat/course-notice-crud` | Notice screen and verified test examples | Notice CRUD, D-3 and bug log |
+
+### How each member starts
+
+- [ ] After this board reaches GitHub, start with a clean working tree. Run `git switch main`, `git pull --ff-only origin main`, then `git switch -c <your-branch>` using the exact branch above. Check your own Git author identity.
+- [ ] Run `npm ci`. Follow the full-stack local setup in [README](README.md). Use local D1 and synthetic accounts. Never commit secrets or real student records.
+- [ ] Agree on request fields before coding. Keep each feature's client calls in its own `src/lib/` file using the existing request conventions. Coordinate shared `src/api.ts`, `src/App.tsx`, `package.json`, migrations and board edits with Nahidul.
+- [ ] For each task, write failing tests first, run the listed test, confirm the intended failure, implement, then rerun. Run `npm run check` before PR. Expect lint, type checks, tests and build to pass. Include new tests in the test script.
+- [ ] Commit your own small changes. Push with `git push -u origin HEAD`. Open a PR into `main` with task ID, routes, test results, phone/desktop screenshots, risks and review request. Keep genuine contributions visible. Nahidul coordinates merges and updates this board.
+
+## Review focus
+
+1. An old database contains orphan references. Stop migration and report them without deleting history.
+2. A tournament opens while a supervisor is deleting it. Reject the stale deletion.
+3. A referee starts a challenge during an edit. Only one valid transition may commit.
+4. A player directly calls a supervisor notice route. Reject the write even if the button is hidden.
+5. Network failure interrupts a phone submission. Keep the form recoverable and avoid duplicate writes.
+
+### G14-01 — Presentation first · All members · Not Started
+
+- [ ] Follow the [slide outline](docs/course/submission.md). Capture working screens with synthetic data. Explicitly separate shipped functionality from planned changes.
+- [ ] Nahidul assembles `docs/course/Presentation.pptx`. Confirm one speaker. Rehearse by Dec 24 noon. Open the deck on the classroom device and keep an offline copy. Commit the reviewed deck.
+
+### G14-02 — Database and integration · Nahidul · Done (2026-12-23, local verification pending remote migration approval)
+
+- [ ] Test an invalid participant, an orphaned historical row and a referenced user removal on disposable local D1. Record existing constraint gaps. Inspect `migrations/0004_create_seasons.sql`, `0006_create_challenges.sql`, `0008_create_matches.sql` and `0010_create_tournaments.sql`.
+- [x] Add `migrations/0015_course_foreign_keys.sql` (11 tables with FKs; fresh + FK-enforced probe verified) after verifying numbering. Link ratings to users/seasons, participants to challenges/users, matches to challenges, and game records to matches. Check tournament dependencies. Restrict destructive history changes and review `functions/lib/supervisorUsers.ts` for incompatible hard deletes. Preserve audit snapshots.
+- [ ] Verify fresh install and populated upgrade with `npm run db:migrate:local` on separate local copies. Check `PRAGMA foreign_key_check` returns zero rows, invalid inserts fail and existing history survives. Review functional dependencies for 3NF. Export `database/schema.sql` and verify a fresh import. Commit migration and evidence separately. Require backup and explicit release review before remote migration.
+- [ ] Coordinate shared UI changes in `src/App.tsx`, `src/components/PlayerHome.tsx` and `src/index.css` after feature PRs. Test the priority order, privacy, keyboard focus and 1280px layout from [DESIGN.md](DESIGN.md). Defer broad navigation rewrites if regression coverage is insufficient.
+
+### G14-03 — Tournaments · Rakib · Done (2026-12-23)
+
+- [ ] Extend `tests/tournaments.test.ts` for draft edits, unauthorized access, stale deletion after opening registration, existing entries and completed events. Run `node --test tests/tournaments.test.ts`.
+- [x] Implement `PUT` and `DELETE /api/supervisor/tournaments/:id` (verified live + tests/tournaments.test.ts) in `functions/api/supervisor/tournaments/[id].ts` and `functions/lib/tournaments.ts`. Validate title, venue, announcement and date range. Apply lifecycle restrictions in the PRD. Delete only empty drafts, handling dependent draft categories atomically.
+- [ ] Add search, filters, edit and named confirmation to `src/components/SupervisorTournaments.tsx`. Use `src/lib/tournamentAdmin.ts` for new calls. Verify successful CRUD after refresh and a 409 on stale deletion. Rerun tests, document in `docs/api/tournaments.md` and commit.
+- [ ] Produce `docs/wireframes/screens.pdf` with at least five annotated screens and navigation paths. Share with the D-2 owner.
+
+### G14-04 — Challenges and SRS · Jafor · CRUD done (2026-12-23); SRS pending
+
+- [ ] Extend `tests/challenges.test.ts` for non-owner rejection, expiry, approval reset, start/edit race and pending deletion. Run `node --test tests/challenges.test.ts`.
+- [x] Implement `PUT` and `DELETE /api/challenges/:id` (verified live + tests/challenges.test.ts) in `functions/api/challenges/[id].ts` and `functions/lib/challenges.ts`. Reuse creation fields, derive category server-side, enforce the PRD consent rules and atomically manage participants, notifications and deletion audit.
+- [ ] Add edit and delete to `src/components/Challenges.tsx` with `src/lib/challengeActions.ts`. Verify new participants must approve, removed users cannot act and started matches remain intact. Rerun tests, document in `docs/api/challenges.md` and commit.
+- [ ] Write `docs/course/SRS.pdf` and include the use case diagram. Check each requirement against actual release behavior.
+
+### G14-05 — Notices and tests · Fahim · CRUD done (2026-12-23); test report pending
+
+- [ ] Extend `tests/noticesSearch.test.ts` for blank fields, missing notice, unauthorized writes, edit preserving pin status and repeated deletion. Run `node --test tests/noticesSearch.test.ts`.
+- [x] Add `functions/api/supervisor/notices/[id].ts` (verified live + tests/noticesSearch.test.ts) and extend `functions/lib/notices.ts` with supervisor-only `PUT` (title, body) and `DELETE /api/supervisor/notices/:id`. Preserve compatibility with existing clients.
+- [ ] Update `src/components/NoticesManager.tsx` using `src/lib/noticeAdmin.ts`. Simulate failed saves on a phone, retain inputs, retry once and verify a single change. Confirm public list updates. Rerun tests, document in `docs/api/notices.md` and commit.
+- [ ] Gather every member's evidence in `docs/course/Test-Report.pdf`. Include failures, fixes and retests. Check the integrated revision before reporting pass counts.
+
+### G14-06 — Integration and delivery · Nahidul with all reviewers · Not Started
+
+- [ ] By Dec 25 noon, review module PRs. Standardize JSON success responses for PUT and DELETE, 400 validation, 401 missing session, 403 insufficient permission, 404 missing resource and 409 state conflicts. Compare all routes against `docs/api/endpoints.md`. Verify each module as its intended role.
+- [ ] By Dec 25 evening, finish `docs/course/System-Design-Report.pdf`, `docs/diagrams/` and `README.md`. Include real setup steps, local demo accounts, citations and the GitHub URL. Verify the public deployment and phone experience before claiming bonus evidence.
+- [ ] Dec 26 morning: close P0/P1 defects, run `npm run check`, retest clean setup and critical flows. Record commit and results. Freeze and tag `v1.0-test` only after verification. No optional feature work during freeze.
+- [ ] Assemble `docs/course/private/Final-Course-Report.pdf`, source appendix and ZIP. Complete the [submission checklist](docs/course/submission.md). Target send by 15:00. Confirm sent attachment before 16:00.
+
+### After submission — planned, unassigned
+
+Track durable offline scoring first, then bilingual themes and navigation, Find a Game, public court reports, optional verification, friends, profile uploads and charts, round robin and group stages. See [PRD](PRD.md) for constraints.
+
+---
+
+# Historical tasks — NUIST Pickleball Platform
 
 Source of truth for product decisions: `PRD.md`. Technical design: `ARCHITECTURE.md`. Working rules: `AGENT.md`.
 **Status key:** `Not Started` · `In Progress` · `Blocked` · `Done` · update the Status and check the box when acceptance criteria pass.

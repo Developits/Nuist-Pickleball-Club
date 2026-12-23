@@ -491,3 +491,48 @@ test("supervisor entries view flags anomalies and removal audits + notifies", as
     409,
   );
 });
+
+test("tournaments: PUT/DELETE by id enforce lifecycle and permissions", async () => {
+  const { onRequestPut: putHandler, onRequestDelete: deleteHandler } = await import("../functions/api/supervisor/tournaments/[id].ts");
+  const db = createTestDb();
+  const users = seedUsers(db);
+  const created = (await (await call(createHandler, db, await jsonPost(users.supervisor, "http://localhost/api/supervisor/tournaments", createBody()))).json()) as { tournament: { id: number } };
+  const id = created.tournament.id;
+
+  const put = async (user: SeededUser, body: unknown) => {
+    const token = await signSessionToken({ id: user.id, role: user.role }, TEST_SECRET);
+    return call(putHandler, db, new Request("http://localhost/api/supervisor/tournaments/" + id, {
+      method: "PUT", headers: { Cookie: `session=${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body),
+    }), { id: String(id) });
+  };
+  const valid = { title: "Renamed Open", startsOn: "2027-03-11", endsOn: "2027-03-13", announcement: "Updated", venue: "Court 2" };
+
+  assert.equal((await put(users.m1, valid)).status, 403);
+  assert.equal((await put(users.supervisor, { ...valid, endsOn: "2027-03-01" })).status, 400);
+  assert.equal((await put(users.supervisor, { ...valid, status: "live" })).status, 400);
+  const ok = await put(users.supervisor, valid);
+  assert.equal(ok.status, 200);
+  assert.equal(((await ok.json()) as { tournament: { title: string } }).tournament.title, "Renamed Open");
+
+  const del = async (user: SeededUser) => {
+    const token = await signSessionToken({ id: user.id, role: user.role }, TEST_SECRET);
+    return call(deleteHandler, db, new Request("http://localhost/api/supervisor/tournaments/" + id, {
+      method: "DELETE", headers: { Cookie: `session=${token}` },
+    }), { id: String(id) });
+  };
+  assert.equal((await del(users.m1)).status, 403);
+
+  // Open registration: delete must be refused.
+  const openRes = await call(openHandler, db, await jsonPost(users.supervisor, "http://localhost/x", {}), { id: String(id) });
+  assert.equal(openRes.status, 200);
+  assert.equal((await del(users.supervisor)).status, 409);
+  assert.equal((await put(users.supervisor, { ...valid, title: "Still editable while open" })).status, 200);
+
+  // Fresh draft can be deleted.
+  const second = (await (await call(createHandler, db, await jsonPost(users.supervisor, "http://localhost/api/supervisor/tournaments", createBody({ title: "Delete me" })))).json()) as { tournament: { id: number } };
+  const token = await signSessionToken({ id: users.supervisor.id, role: users.supervisor.role }, TEST_SECRET);
+  const del2 = await call(deleteHandler, db, new Request("http://localhost/api/supervisor/tournaments/" + second.tournament.id, {
+    method: "DELETE", headers: { Cookie: `session=${token}` },
+  }), { id: String(second.tournament.id) });
+  assert.equal(del2.status, 200);
+});
