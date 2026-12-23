@@ -17,9 +17,9 @@ Requesting member: Rakib (public homepage, gallery, guest motion, responsive nav
 | `npc-chase.webp` / `-small` | Gallery ("Chasing the ball") | Confirmed authorized | Confirmed | Confirmed | Rakib confirmation, 2026-12-24 |
 | `npc-outdoor.webp` / `-small` | Gallery ("In the sunshine") | Confirmed authorized | Confirmed | Confirmed | Rakib confirmation, 2026-12-24 |
 | `npc-ready.webp` / `-small` | Gallery ("Ready position") | Confirmed authorized | Confirmed | Confirmed | Rakib confirmation, 2026-12-24 |
-| `wechat-group.png` | Community section (club WeChat invite QR) | **Unconfirmed** — not covered by the photo confirmation | n/a | Text checked in component | Open: confirm with club supervisor / Nahidul |
+| `wechat-group.png` | Community section (club WeChat invite QR) | Confirmed authorized | n/a | Text checked in component | Rakib (WeChat group admin, supplied the invite QR), 2026-12-24 |
 
-The confirmation question asked whether the club photos published on the guest homepage (hero, gallery, courts) were confirmed as authorized for publication, including crops and captions. The answer was yes, recorded against Rakib on 2026-12-24. The WeChat QR image was not part of that question and stays unconfirmed until its owner confirms. No placeholders are used for the confirmed photos.
+The confirmation question asked whether the club photos published on the guest homepage (hero, gallery, courts) were confirmed as authorized for publication, including crops and captions. The answer was yes, recorded against Rakib on 2026-12-24. The WeChat QR was separately confirmed by Rakib as admin of the WeChat group that supplied it (2026-12-24). No placeholders are used for the confirmed photos.
 
 ## Logo restrictions
 
