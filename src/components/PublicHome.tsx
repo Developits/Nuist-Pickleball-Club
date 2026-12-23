@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   listNotices,
   listPublicTeasers,
@@ -7,7 +7,9 @@ import {
   type TournamentTeaser,
 } from "../api.ts";
 import { CATEGORY_LABELS, isCategory } from "../lib/category.ts";
-import { LogoMark } from "./Logo.tsx";
+
+const AMAP_URL = "https://surl.amap.com/2Kr67FH01s513";
+const INVITE_EXPIRES = Date.parse("2026-12-30T00:00:00+08:00");
 
 function categoryLabel(category: string): string {
   return isCategory(category) ? CATEGORY_LABELS[category] : category;
@@ -34,6 +36,147 @@ const STATUS_LABELS: Record<string, string> = {
   completed: "Completed",
 };
 
+const HERO_FACTS = [
+  { value: "05", label: "Ranking categories" },
+  { value: "02", label: "Fall + Spring seasons" },
+  { value: "1v1 / 2v2", label: "Singles & doubles" },
+  { value: "LIVE", label: "Tournament scoring" },
+];
+
+const STEPS = [
+  {
+    title: "Create an account",
+    body: "Register with your student ID.",
+  },
+  {
+    title: "Play everyday matches",
+    body: "Challenge anyone. Everyone accepts, the referee records it.",
+  },
+  {
+    title: "Climb the rankings",
+    body: "Ratings update after every official result.",
+  },
+];
+
+type GalleryTone = "forest" | "lime" | "sky" | "orange" | "mint";
+
+interface GalleryItem {
+  id: string;
+  kicker: string;
+  title: string;
+  caption: string;
+  tone: GalleryTone;
+  /** Add an approved public image path here when photos are ready. */
+  image?: string;
+}
+
+const GALLERY_ITEMS: GalleryItem[] = [
+  {
+    id: "match-day",
+    kicker: "Match day",
+    title: "The next rally starts here.",
+    caption: "Everyday singles and doubles on the NUIST courts.",
+    tone: "forest",
+  },
+  {
+    id: "community",
+    kicker: "Community",
+    title: "Meet your next doubles partner.",
+    caption: "Students from every year and every level of play.",
+    tone: "lime",
+  },
+  {
+    id: "tournaments",
+    kicker: "Tournaments",
+    title: "Brackets. Referees. Live scores.",
+    caption: "Supervisor-run events from registration to champion.",
+    tone: "sky",
+  },
+  {
+    id: "courts",
+    kicker: "Our courts",
+    title: "Open courts. First come, first served.",
+    caption: "Public pickleball courts at NUIST.",
+    tone: "orange",
+  },
+  {
+    id: "celebrations",
+    kicker: "Club life",
+    title: "A place to play, compete and belong.",
+    caption: "Season rankings, new friends and good rallies.",
+    tone: "mint",
+  },
+];
+
+function CourtPlaceholder({ compact = false }: { compact?: boolean }) {
+  const id = useId();
+  return (
+    <svg
+      viewBox="0 0 520 420"
+      className={compact ? "h-36 w-full" : "h-full min-h-64 w-full"}
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <linearGradient id={`${id}-surface`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#14785b" />
+          <stop offset="0.55" stopColor="#0b4938" />
+          <stop offset="1" stopColor="#071f19" />
+        </linearGradient>
+        <radialGradient id={`${id}-glow`} cx="50%" cy="50%" r="50%">
+          <stop offset="0" stopColor="#c6f44d" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#c6f44d" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="520" height="420" fill={`url(#${id}-surface)`} />
+      <g fill="none" stroke="#f8f8f3" strokeOpacity="0.76" strokeWidth="3">
+        <rect x="42" y="44" width="436" height="332" rx="6" />
+        <path d="M42 210h436M260 44v332M42 132h436M42 288h436" />
+        <rect x="108" y="132" width="304" height="156" rx="2" />
+        <path d="M176 132v156M344 132v156" />
+      </g>
+      <g transform="rotate(-18 380 130)" opacity="0.95">
+        <rect x="330" y="62" width="94" height="118" rx="42" fill="#071f19" stroke="#c6f44d" strokeWidth="5" />
+        <rect x="366" y="174" width="24" height="78" rx="12" fill="#071f19" stroke="#c6f44d" strokeWidth="4" />
+        <circle cx="356" cy="104" r="5" fill="#c6f44d" />
+        <circle cx="382" cy="96" r="5" fill="#c6f44d" />
+        <circle cx="402" cy="126" r="5" fill="#c6f44d" />
+        <circle cx="358" cy="144" r="5" fill="#c6f44d" />
+      </g>
+      <circle cx="112" cy="300" r="58" fill={`url(#${id}-glow)`} />
+      <circle cx="112" cy="300" r="28" fill="#c6f44d" />
+      <circle cx="102" cy="292" r="3.5" fill="#071f19" />
+      <circle cx="121" cy="292" r="3.5" fill="#071f19" />
+      <circle cx="111" cy="307" r="3.5" fill="#071f19" />
+      <circle cx="126" cy="310" r="3.5" fill="#071f19" />
+      <circle cx="98" cy="311" r="3.5" fill="#071f19" />
+    </svg>
+  );
+}
+
+function GalleryArt({ item }: { item: GalleryItem }) {
+  if (item.image) {
+    return (
+      <img
+        src={item.image}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className="gallery-art gallery-art--photo"
+      />
+    );
+  }
+  return (
+    <span
+      className={`gallery-art gallery-art--${item.tone}`}
+      aria-hidden="true"
+    >
+      <CourtPlaceholder compact />
+    </span>
+  );
+}
+
 function UpcomingCard({
   tournament,
   onSignIn,
@@ -42,7 +185,7 @@ function UpcomingCard({
   onSignIn: () => void;
 }) {
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <article className="public-event-card" data-reveal>
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-ball px-3 py-1 text-xs font-bold tracking-wide text-court-deep uppercase">
           {STATUS_LABELS[tournament.status] ?? tournament.status}
@@ -55,9 +198,7 @@ function UpcomingCard({
         {tournament.title}
       </h3>
       {tournament.venue ? (
-        <p className="mt-1 text-sm text-slate-600">
-          {tournament.venue}
-        </p>
+        <p className="mt-1 text-sm text-slate-600">{tournament.venue}</p>
       ) : null}
       {tournament.categories.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -74,7 +215,7 @@ function UpcomingCard({
       <button
         type="button"
         onClick={onSignIn}
-        className="mt-4 min-h-11 rounded-full bg-court px-5 text-sm font-semibold text-white"
+        className="public-button public-button--dark mt-5"
       >
         Sign in to view details &amp; register
       </button>
@@ -84,7 +225,7 @@ function UpcomingCard({
 
 function PastTournamentCard({ tournament }: { tournament: TournamentTeaser }) {
   return (
-    <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" data-reveal>
       <div className="bg-court px-5 py-4">
         <p className="text-sm font-medium text-ball">
           {formatDateRange(tournament.starts_on, tournament.ends_on)}
@@ -105,7 +246,7 @@ function PastTournamentCard({ tournament }: { tournament: TournamentTeaser }) {
                   {categoryLabel(entry.category)}
                 </p>
                 <p className="mt-1 text-base font-semibold text-ink">
-                  🏆 {entry.champion}
+                  Champion: {entry.champion}
                 </p>
                 <p className="text-sm text-slate-600">
                   Runner-up: {entry.runnerUp}
@@ -124,35 +265,97 @@ function PastTournamentCard({ tournament }: { tournament: TournamentTeaser }) {
   );
 }
 
-const GALLERY_PLACEHOLDERS = [
-  {
-    title: "Our courts",
-    caption: "Coming soon.",
-  },
-  {
-    title: "Match days",
-    caption: "Coming soon.",
-  },
-  {
-    title: "Community",
-    caption: "Coming soon.",
-  },
-];
+function GalleryViewer({
+  items,
+  activeIndex,
+  onClose,
+  onChange,
+}: {
+  items: GalleryItem[];
+  activeIndex: number | null;
+  onClose: () => void;
+  onChange: (index: number) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const open = activeIndex !== null;
+  useLayoutEffect(() => {
+    const node = dialog.current;
+    if (!open || !node) return;
+    node.showModal();
+    return () => node.close();
+  }, [open]);
+  if (activeIndex === null) return null;
+  const item = items[activeIndex];
+  if (!item) return null;
+  const move = (delta: number) => {
+    onChange((activeIndex + delta + items.length) % items.length);
+  };
 
-const STEPS = [
-  {
-    title: "Create an account",
-    body: "Register with your student ID.",
-  },
-  {
-    title: "Play everyday matches",
-    body: "Challenge anyone. Everyone accepts, the referee records it.",
-  },
-  {
-    title: "Climb the rankings",
-    body: "Ratings update instantly. Tournaments seeded every term.",
-  },
-];
+  return (
+    <dialog
+      ref={dialog}
+      className="gallery-dialog m-auto w-full max-w-4xl bg-transparent p-3 text-white backdrop:bg-court-deep/95"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gallery-viewer-title"
+      onClick={onClose}
+    >
+      <div
+        className="rounded-3xl border border-white/15 bg-court p-4 sm:p-6"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs font-bold tracking-[0.22em] text-ball uppercase">
+            {item.kicker} · {activeIndex + 1}/{items.length}
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close gallery"
+            className="public-icon-button"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        <div className="mt-4 overflow-hidden rounded-2xl">
+          <GalleryArt item={item} />
+        </div>
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 id="gallery-viewer-title" className="font-display text-2xl font-bold">
+              {item.title}
+            </h2>
+            <p className="mt-1 max-w-xl text-sm text-white/75">{item.caption}</p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => move(-1)}
+              aria-label="Previous gallery image"
+              className="public-icon-button"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => move(1)}
+              aria-label="Next gallery image"
+              className="public-icon-button"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  );
+}
 
 export function PublicHomeView({
   onCreateAccount,
@@ -163,6 +366,16 @@ export function PublicHomeView({
 }) {
   const [notices, setNotices] = useState<Notice[] | null>(null);
   const [teasers, setTeasers] = useState<PublicTeasers | null>(null);
+  const [noticeError, setNoticeError] = useState(false);
+  const [teaserError, setTeaserError] = useState(false);
+  const [activePhoto, setActivePhoto] = useState<number | null>(null);
+  const [showInvite, setShowInvite] = useState(() => Date.now() < INVITE_EXPIRES);
+
+  useEffect(() => {
+    if (!showInvite) return;
+    const timer = window.setTimeout(() => setShowInvite(false), INVITE_EXPIRES - Date.now());
+    return () => window.clearTimeout(timer);
+  }, [showInvite]);
 
   useEffect(() => {
     let cancelled = false;
@@ -171,266 +384,404 @@ export function PublicHomeView({
         if (!cancelled) setNotices(rows);
       })
       .catch(() => {
-        if (!cancelled) setNotices([]);
+        if (!cancelled) {
+          setNotices([]);
+          setNoticeError(true);
+        }
       });
     listPublicTeasers()
       .then((data) => {
         if (!cancelled) setTeasers(data);
       })
       .catch(() => {
-        if (!cancelled) setTeasers({ upcoming: [], past: [] });
+        if (!cancelled) {
+          setTeasers({ upcoming: [], past: [] });
+          setTeaserError(true);
+        }
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
+  useEffect(() => {
+    if (activePhoto === null) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setActivePhoto(null);
+      if (event.key === "ArrowRight") {
+        setActivePhoto((current) =>
+          current === null ? null : (current + 1) % GALLERY_ITEMS.length,
+        );
+      }
+      if (event.key === "ArrowLeft") {
+        setActivePhoto((current) =>
+          current === null
+            ? null
+            : (current - 1 + GALLERY_ITEMS.length) % GALLERY_ITEMS.length,
+        );
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [activePhoto]);
+
+  useEffect(() => {
+    const elements = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-reveal]"),
+    );
+    const reduce =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || typeof IntersectionObserver === "undefined") {
+      elements.forEach((element) => element.classList.add("is-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12 },
+    );
+    elements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [notices, teasers]);
+
+  const hasUpdates =
+    (notices?.length ?? 0) > 0 ||
+    (teasers?.upcoming.length ?? 0) > 0 ||
+    noticeError ||
+    teaserError;
+
   return (
-    <div>
-      {/* Hero */}
-      <section className="bg-court-deep text-white">
-        <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:py-14">
-          <LogoMark className="h-16 w-16 text-ball" />
-          <h1 className="font-display mt-6 max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl">
-            Pickleball at NUIST
-          </h1>
-          <p className="mt-4 max-w-xl text-lg text-white/85">
-            Daily matches, season rankings, live-scored tournaments.
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <button
-              type="button"
-              onClick={onCreateAccount}
-              className="min-h-12 flex-1 rounded-full bg-ball px-6 text-base font-bold text-court-deep sm:flex-none sm:px-8"
+    <div className="public-home">
+      <section className="public-hero" aria-labelledby="public-hero-heading">
+        <div className="public-hero-ball" aria-hidden="true" />
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-7 px-4 py-8 sm:px-6 sm:py-12 md:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:py-16">
+          <div className="relative z-10">
+            <div className="flex items-center gap-3">
+              <p className="text-xs font-bold tracking-[0.16em] text-ball uppercase">
+                NUIST Pickleball Club
+              </p>
+            </div>
+            <h1
+              id="public-hero-heading"
+              className="mt-4 leading-[0.95] font-extrabold tracking-tight"
             >
-              Create account
-            </button>
-            <button
-              type="button"
-              onClick={onSignIn}
-              className="min-h-12 flex-1 rounded-full border border-white/50 px-6 text-base font-semibold text-white sm:flex-none sm:px-8"
-            >
-              Sign in
-            </button>
+              <span className="block">YOUR CAMPUS.</span>
+              <span className="block text-ball">YOUR COURT.</span>
+            </h1>
+            <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/80">
+              Find your next match and meet the NUIST pickleball community.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={onCreateAccount}
+                className="public-button public-button--lime"
+              >
+                Join NPC
+                <span aria-hidden="true">↗</span>
+              </button>
+              <button
+                type="button"
+                onClick={onSignIn}
+                className="public-button public-button--outline"
+              >
+                Sign in
+              </button>
+            </div>
+            <p className="mt-6 text-sm text-white/65">
+              Public courts · First come, first served
+            </p>
           </div>
-          <ul className="mt-10 flex flex-wrap gap-2 text-sm font-medium">
-            <li className="rounded-full bg-white/10 px-4 py-2">
-              5 ranking categories
-            </li>
-            <li className="rounded-full bg-white/10 px-4 py-2">
-              Fall + Spring seasons
-            </li>
-            <li className="rounded-full bg-white/10 px-4 py-2">
-              Live tournament scoring
-            </li>
-          </ul>
+          <div className="public-hero-frame relative z-10" aria-label="Club court placeholder">
+            <CourtPlaceholder />
+            <div className="public-hero-tag">
+              <span className="h-2 w-2 rounded-full bg-ball" aria-hidden="true" />
+              NUIST · Club courts
+            </div>
+          </div>
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-5xl px-4">
-        {/* Notices */}
-        <section aria-labelledby="notices-heading" className="py-10">
-          <h2
-            id="notices-heading"
-            className="font-display text-2xl font-bold text-ink"
-          >
-            Club notices
-          </h2>
-          {notices === null ? (
-            <p className="mt-3 text-base text-slate-500">Loading…</p>
-          ) : notices.length === 0 ? (
-            <p className="mt-3 text-base text-slate-600">No notices yet.</p>
-          ) : (
-            <div className="mt-4 grid gap-4">
-              {notices.map((notice) => (
-                <article
-                  key={notice.id}
-                  className={`rounded-2xl border bg-white p-5 shadow-sm ${
-                    notice.pinned ? "border-l-4 border-l-ball" : "border-slate-200"
-                  }`}
+      <section aria-label="Club facts" className="border-y border-slate-200 bg-white">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-2 sm:grid-cols-4">
+          {HERO_FACTS.map((fact) => (
+            <div key={fact.label} className="px-5 py-5 sm:px-6 sm:py-6" data-reveal>
+              <p className="font-display text-2xl font-bold text-court-deep sm:text-3xl">
+                {fact.value}
+              </p>
+              <p className="mt-1 text-sm text-slate-600">{fact.label}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        {hasUpdates ? (
+          <section id="events" aria-labelledby="happening-heading" className="pt-10 sm:pt-14">
+            <div className="flex flex-wrap items-end justify-between gap-3" data-reveal>
+              <div>
+                <p className="public-kicker">Club pulse</p>
+                <h2
+                  id="happening-heading"
+                  className="font-display mt-2 text-3xl font-bold text-ink sm:text-4xl"
                 >
-                  <div className="flex flex-wrap items-center gap-2">
-                    {notice.pinned ? (
-                      <span className="rounded-full bg-ball px-3 py-1 text-xs font-bold tracking-wide text-court-deep uppercase">
-                        Pinned
-                      </span>
-                    ) : null}
-                    <h3 className="text-lg font-bold text-ink">
-                      {notice.title}
-                    </h3>
-                  </div>
-                  <p className="mt-2 whitespace-pre-line text-base text-slate-700">
-                    {notice.body}
-                  </p>
-                  <p className="mt-3 text-sm text-slate-500">
-                    {new Date(notice.created_at).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
-                  </p>
-                </article>
-              ))}
+                  What&apos;s happening
+                </h2>
+              </div>
             </div>
-          )}
-        </section>
 
-        {/* Upcoming tournaments */}
-        <section aria-labelledby="upcoming-heading" className="pb-10">
-          <h2
-            id="upcoming-heading"
-            className="font-display text-2xl font-bold text-ink"
-          >
-            Next tournaments
-          </h2>
-          {teasers === null ? (
-            <p className="mt-3 text-base text-slate-500">Loading…</p>
-          ) : teasers.upcoming.length === 0 ? (
-            <p className="mt-3 text-base text-slate-600">
-              No tournaments announced yet.
-            </p>
-          ) : (
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              {teasers.upcoming.map((tournament) => (
-                <UpcomingCard
-                  key={tournament.id}
-                  tournament={tournament}
-                  onSignIn={onSignIn}
-                />
-              ))}
+            {teaserError || noticeError ? (
+              <p role="status" className="mt-4 text-sm text-slate-600">
+                Club updates are unavailable right now. Please try again shortly.
+              </p>
+            ) : null}
+
+            {teasers && teasers.upcoming.length > 0 ? (
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                {teasers.upcoming.map((tournament) => (
+                  <UpcomingCard
+                    key={tournament.id}
+                    tournament={tournament}
+                    onSignIn={onSignIn}
+                  />
+                ))}
+              </div>
+            ) : null}
+
+            {notices && notices.length > 0 ? (
+              <div className="mt-4 grid gap-4 md:grid-cols-2">
+                {notices.map((notice) => (
+                  <article
+                    key={notice.id}
+                    className={`rounded-2xl border bg-white p-5 shadow-sm ${
+                      notice.pinned
+                        ? "border-l-4 border-l-ball"
+                        : "border-slate-200"
+                    }`}
+                    data-reveal
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      {notice.pinned ? (
+                        <span className="rounded-full bg-ball px-3 py-1 text-xs font-bold tracking-wide text-court-deep uppercase">
+                          Pinned
+                        </span>
+                      ) : null}
+                      <h3 className="text-lg font-bold text-ink">
+                        {notice.title}
+                      </h3>
+                    </div>
+                    <p className="mt-2 whitespace-pre-line text-base text-slate-700">
+                      {notice.body}
+                    </p>
+                    <p className="mt-3 text-sm text-slate-500">
+                      {new Date(notice.created_at).toLocaleDateString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+
+        <section id="community" aria-labelledby="community-heading" className="pt-10 sm:pt-14">
+          <div className="flex flex-wrap items-center justify-between gap-5 rounded-3xl bg-court-deep p-5 text-white sm:p-8">
+            <div className="min-w-0 flex-[1_1_16rem]">
+              <p className="public-kicker text-ball">Community</p>
+              <h2 id="community-heading" className="mt-2 font-display text-3xl font-bold sm:text-4xl">
+                Find a doubles partner
+              </h2>
+              <p className="mt-3 max-w-md text-white/85">
+                {showInvite
+                  ? "Scan in WeChat to join the club chat. On your phone, save the code and open it from your album in WeChat Scan."
+                  : "Meet other players at the public courts and ask a club member for a fresh WeChat invite."}
+              </p>
+              {showInvite && <p className="mt-3 text-sm text-ball">Invite expires December 30, 2026.</p>}
             </div>
-          )}
-        </section>
-
-        {/* About the courts */}
-        <section aria-labelledby="courts-heading" className="pb-10">
-          <h2
-            id="courts-heading"
-            className="font-display text-2xl font-bold text-ink"
-          >
-            About our courts
-          </h2>
-          <div className="mt-4 rounded-2xl bg-court p-6 text-white sm:p-8">
-            <p className="max-w-2xl text-base text-white/90">
-              Courts reserved for members. Ranked after 5 matches per
-              category.
-            </p>
-            <ul className="mt-6 grid gap-3 text-base sm:grid-cols-3">
-              <li className="rounded-xl bg-white/10 p-4">
-                <strong className="block font-display">Everyday play</strong>
-                <span className="text-white/80">
-                  Singles &amp; doubles · member referees
-                </span>
-              </li>
-              <li className="rounded-xl bg-white/10 p-4">
-                <strong className="block font-display">Tournaments</strong>
-                <span className="text-white/80">
-                  Seeded brackets · live scoring
-                </span>
-              </li>
-              <li className="rounded-xl bg-white/10 p-4">
-                <strong className="block font-display">For members</strong>
-                <span className="text-white/80">
-                  Rankings · live scores
-                </span>
-              </li>
-            </ul>
+            {showInvite && (
+              <img src="/wechat-group.png" alt="NUIST Pickleball Club WeChat group QR code"
+                width="224" height="224" className="mx-auto rounded-xl sm:mx-0" />
+            )}
           </div>
         </section>
 
-        {/* Past tournaments */}
-        <section aria-labelledby="past-heading" className="pb-10">
-          <h2
-            id="past-heading"
-            className="font-display text-2xl font-bold text-ink"
-          >
-            Previous tournaments
-          </h2>
-          {teasers === null ? (
-            <p className="mt-3 text-base text-slate-500">Loading…</p>
-          ) : teasers.past.length === 0 ? (
-            <p className="mt-3 text-base text-slate-600">
-              No completed tournaments yet.
+        <section aria-labelledby="gallery-heading" id="gallery" className="pt-10 sm:pt-14">
+          <div className="flex flex-wrap items-end justify-between gap-3" data-reveal>
+            <div>
+              <p className="public-kicker">Club life</p>
+              <h2
+                id="gallery-heading"
+                className="font-display mt-2 text-3xl font-bold text-ink sm:text-4xl"
+              >
+                On the court
+              </h2>
+            </div>
+            <p className="max-w-sm text-sm text-slate-600">
+              A look at the people, rallies and moments that make up NUIST Pickleball Club.
             </p>
-          ) : (
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          </div>
+          <div className="gallery-strip mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2">
+            {GALLERY_ITEMS.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActivePhoto(index)}
+                aria-label={`Open gallery image: ${item.title}`}
+                className={`public-gallery-card group ${index === 0 ? "lg:col-span-2 lg:row-span-2" : ""}`}
+                data-reveal
+              >
+                <GalleryArt item={item} />
+                <span className="public-gallery-caption">
+                  <span className="text-xs font-bold tracking-[0.18em] text-ball uppercase">
+                    {item.kicker}
+                  </span>
+                  <span className="mt-1 block text-lg font-semibold text-white">
+                    {item.title}
+                  </span>
+                </span>
+                <span className="public-gallery-expand" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M21 16v5h-5" />
+                  </svg>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="courts-heading" id="courts" className="py-12 sm:py-16">
+          <div className="grid grid-cols-1 gap-6 rounded-3xl bg-court-deep p-5 text-white sm:p-8 md:grid-cols-[1.1fr_0.9fr] md:items-center">
+            <div data-reveal>
+              <p className="public-kicker text-ball">Find the court</p>
+              <h2
+                id="courts-heading"
+                className="font-display mt-2 text-3xl font-bold sm:text-4xl"
+              >
+                Open courts. First come, first served.
+              </h2>
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-white/80">
+                Our pickleball courts are public and open to everyone. Bring a paddle, meet a partner and play.
+              </p>
+              <ul className="mt-5 flex flex-wrap gap-2 text-sm font-medium">
+                <li className="rounded-full bg-white/10 px-3 py-1.5">Outdoor</li>
+                <li className="rounded-full bg-white/10 px-3 py-1.5">Public access</li>
+                <li className="rounded-full bg-white/10 px-3 py-1.5">Singles &amp; doubles</li>
+              </ul>
+              <a
+                href={AMAP_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="public-button public-button--lime mt-6 inline-flex"
+              >
+                Open in Amap
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-white/15" data-reveal>
+              <div className="gallery-art gallery-art--court">
+                <CourtPlaceholder />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {teasers && teasers.past.length > 0 ? (
+          <section aria-labelledby="past-heading" className="pb-12 sm:pb-16">
+            <div data-reveal>
+              <p className="public-kicker">From the archive</p>
+              <h2
+                id="past-heading"
+                className="font-display mt-2 text-3xl font-bold text-ink sm:text-4xl"
+              >
+                Previous tournaments
+              </h2>
+            </div>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
               {teasers.past.map((tournament) => (
                 <PastTournamentCard key={tournament.id} tournament={tournament} />
               ))}
             </div>
-          )}
-        </section>
+          </section>
+        ) : null}
 
-        {/* Gallery */}
-        <section aria-labelledby="gallery-heading" className="pb-10">
-          <h2
-            id="gallery-heading"
-            className="font-display text-2xl font-bold text-ink"
-          >
-            Gallery
-          </h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            {GALLERY_PLACEHOLDERS.map((item) => (
-              <figure
-                key={item.title}
-                className="rounded-2xl border border-dashed border-slate-300 bg-white p-6"
-              >
-                <div className="flex h-32 items-center justify-center rounded-xl bg-paper">
-                  <LogoMark className="h-12 w-12 text-court/40" />
-                </div>
-                <figcaption className="mt-4">
-                  <strong className="block text-base text-ink">
-                    {item.title}
-                  </strong>
-                  <span className="text-sm text-slate-600">{item.caption}</span>
-                </figcaption>
-              </figure>
-            ))}
+        <section aria-labelledby="how-heading" className="py-12 sm:py-16">
+          <div data-reveal>
+            <p className="public-kicker">Simple to start</p>
+            <h2
+              id="how-heading"
+              className="font-display mt-2 text-3xl font-bold text-ink sm:text-4xl"
+            >
+              How it works
+            </h2>
           </div>
-        </section>
-
-        {/* How it works */}
-        <section aria-labelledby="how-heading" className="pb-14">
-          <h2
-            id="how-heading"
-            className="font-display text-2xl font-bold text-ink"
-          >
-            How it works
-          </h2>
-          <ol className="mt-4 grid gap-4 sm:grid-cols-3">
+          <ol className="mt-6 grid gap-4 sm:grid-cols-3">
             {STEPS.map((step, index) => (
               <li
                 key={step.title}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="public-step-card"
+                data-reveal
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ball font-display text-base font-bold text-court-deep">
-                  {index + 1}
-                </span>
-                <strong className="mt-3 block text-base text-ink">
-                  {step.title}
-                </strong>
+                <span className="public-step-number">{String(index + 1).padStart(2, "0")}</span>
+                <strong className="mt-4 block text-lg text-ink">{step.title}</strong>
                 <p className="mt-1 text-base text-slate-600">{step.body}</p>
               </li>
             ))}
           </ol>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <button
-              type="button"
-              onClick={onCreateAccount}
-              className="min-h-12 flex-1 rounded-full bg-court px-6 text-base font-semibold text-white sm:flex-none sm:px-8"
+        </section>
+
+        <section className="pb-16" aria-labelledby="final-cta-heading" data-reveal>
+          <div className="overflow-hidden rounded-3xl bg-court-deep px-6 py-12 text-white sm:px-10 sm:py-16">
+            <p className="public-kicker text-ball">NUIST Pickleball Club</p>
+            <h2
+              id="final-cta-heading"
+              className="font-display mt-3 max-w-2xl text-4xl leading-none font-bold sm:text-6xl"
             >
-              Create account
-            </button>
-            <button
-              type="button"
-              onClick={onSignIn}
-              className="min-h-12 flex-1 rounded-full border border-slate-300 bg-white px-6 text-base font-semibold text-ink sm:flex-none sm:px-8"
-            >
-              Sign in
-            </button>
+              SEE YOU ON THE COURT.
+            </h2>
+            <p className="mt-4 max-w-xl text-base text-white/75">
+              Join the community and get your next match started.
+            </p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={onCreateAccount}
+                className="public-button public-button--lime"
+              >
+                Join NPC
+                <span aria-hidden="true">↗</span>
+              </button>
+              <button
+                type="button"
+                onClick={onSignIn}
+                className="public-button public-button--outline"
+              >
+                Sign in
+              </button>
+            </div>
           </div>
         </section>
       </div>
+
+      <GalleryViewer
+        items={GALLERY_ITEMS}
+        activeIndex={activePhoto}
+        onClose={() => setActivePhoto(null)}
+        onChange={setActivePhoto}
+      />
     </div>
   );
 }

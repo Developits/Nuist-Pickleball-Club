@@ -1,6 +1,14 @@
 # AGENT — How to work on this project
 
-Instructions for any human or AI agent picking up work here. Read in order: **`PRD.md` → `TASKS.md` → `ARCHITECTURE.md` → this file.**
+Read `PRD.md`, the active Group 14 board in `TASKS.md`, `ARCHITECTURE.md`, `DESIGN.md` and this file. Current decisions take precedence over historical proposals.
+
+## Group 14 contribution boundaries
+
+- Work only within the requesting member's assigned scope. Rakib owns the public homepage, gallery, guest motion and responsive navigation. He opens his own PR. Coordinate shared header and logo edits with Nahidul before implementation.
+- Do not implement another member's assigned tasks without an explicit handoff. Record who did the work, the review evidence and the actual PR. PR #40 is shared baseline history.
+- Each contributor uses their own authenticated account. Never request credentials, switch author identities or publish work on someone else's behalf. Leave commits, pushes and PR creation to the contributor unless explicitly requested for that change. Merge, deployment and remote migration require separate authorization.
+- For design review, compare three phone and desktop concepts before building. Use only authorized photos, remove location metadata and record image credits. Avoid real student information in screenshots.
+- For implementation, test, debug and retest before updating task status. For documentation-only requests, check the relevant links, decisions and diff. Keep application code untouched.
 
 ## 1. Golden rules
 
@@ -13,12 +21,12 @@ Instructions for any human or AI agent picking up work here. Read in order: **`P
 
 ## 2. Task workflow
 
-1. Pick the next `Not Started` task in `TASKS.md` whose dependencies are `Done` (suggested build order is at the bottom of `TASKS.md`).
+1. Select an assigned task from the active Group 14 board. Confirm its dependencies and check for concurrent edits.
 2. Set it `In Progress`. State assumptions explicitly before coding if anything is unclear.
 3. Implement the smallest thing that satisfies the task's acceptance criteria — match existing patterns, touch nothing unrelated.
 4. Verify: run the task's tests + `npm run check` (lint + tests + build) — all must pass. For rating/scoring logic, add the worked-example tests from `ARCHITECTURE.md §4`, not just happy paths.
 5. Mark `Done`, update `TASKS.md` status, and note anything the next task needs to know (in the task entry or PR description).
-6. Commit in small, conventional commits (`feat:`, `fix:`, `docs:`, `test:`). Never commit secrets, `.dev.vars`, `dist/`, `.wrangler/`, or local DB files.
+6. Contributors use small, conventional commits (`feat:`, `fix:`, `docs:`, `test:`). Never commit secrets, `.dev.vars`, `dist/`, `.wrangler/`, or local DB files.
 
 ## 3. Definition of done
 
@@ -46,6 +54,5 @@ Instructions for any human or AI agent picking up work here. Read in order: **`P
 
 ## 6. Current status (update this section as work proceeds)
 
-- **Phase:** All epics complete through T-904 (2026-12-11) — Epics 0–9 done, including QA (T-901/T-903) and launch (T-904 runbook + production season initialized). Production: https://nuist-pickleball-club.pages.dev
-- **Next step:** Launch operations per `docs/RUNBOOK.md`: scheduled rollovers and tournaments; baseline 1500 owner-confirmed and Honor header verified fixed on device (both 2026-12-11).
-- **Build order:** See bottom of `TASKS.md` (everyday loop first: Epics 0–4; tournaments: Epics 5–7; hardening/QA throughout).
+- **Phase:** PR #40 merged. Round 5 design direction approved. Concept comparison and implementation remain open.
+- **Next step:** Rakib prepares G14-07. The other owners follow their assignments in `TASKS.md`. Use `docs/RUNBOOK.md` for operations.
