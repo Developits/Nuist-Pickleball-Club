@@ -127,10 +127,11 @@ function hashFor(view: View, playerId: number | null, tournamentId: number | nul
 }
 
 const PUBLIC_SECTIONS = [
-  { id: "community", label: "Community" },
+  { id: "how", label: "How it works" },
   { id: "events", label: "Events" },
-  { id: "gallery", label: "Gallery" },
+  { id: "community", label: "Community" },
   { id: "courts", label: "Courts" },
+  { id: "gallery", label: "Gallery" },
 ];
 
 function scrollToPublicSection(id: string) {
