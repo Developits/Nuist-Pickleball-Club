@@ -4,12 +4,23 @@
 
 ### Decision log — 2026-12-23
 
+**Round 5 — approved experience, pending implementation.** These decisions supersede earlier visual proposals. Compare three compositions before selecting the final layout. See [DESIGN.md](DESIGN.md) and G14-07 through G14-11 in [TASKS.md](TASKS.md).
+
+- **Guest journey:** Show the NUIST Pickleball Club identity and “YOUR CAMPUS. YOUR COURT.” Give visitors direct access to Join NPC, Sign in, real club photos, relevant events and public court information. A first-time visitor must be able to learn where to play without registering.
+- **Content integrity:** Hide absent collections and use verified facts for a quiet club day. Distinguish failed requests from empty data. Never show invented counts, stock images presented as NUIST or “Coming soon” gallery tiles. State that public courts are first come, first served.
+- **Interaction:** Manual gallery browsing works with touch, mouse and keyboard. Decorative motion must never interrupt reading, scrolling, signing in or scoring. Keep text on essential actions and all five mobile tabs.
+- **Player home:** Prioritize referee duties, then invitations, then starting a challenge. Show selected-category performance, up to five recent results and the next relevant event when available. Provide first-match guidance for new members. Keep full histories, standings and event lists on their dedicated pages.
+- **Release sequence:** Verify the site, freeze the demonstration revision, then capture screenshots and prepare slides and script. One presenter introduces NPC and demonstrates the running website. Keep unfinished enhancements out of the demonstration claims.
+
 - **Course release:** Keep NPC as a custom project for real NUIST use. Retain React, Pages Functions and D1. Prioritize three complete CRUD workflows, enforced relational integrity, mobile usability, desktop parity and evidence for the course. The [submission brief](docs/course/submission.md) governs dates and deliverables.
 - **Challenges:** Only the creator may edit an unexpired pending or accepted challenge before start. Revalidate eligibility, notify removed participants, reset approvals on material changes, reinvite everyone required and prevent start until unanimous approval. Only the creator may delete a pending challenge. Preserve an audit event. Never delete a started match through this workflow.
 - **Tournaments:** Supervisors may fully edit or delete empty drafts. Limit open/closed registration changes to safe descriptive fields. Restrict published changes to corrections that preserve the draw. Record emergency live corrections. Completed events are immutable. Supervisors can edit and delete notices.
 - **Access:** Keep immediate student signup. Protect full student IDs in APIs and screens; only the owner and authorized supervisors may see them. Preserve member-only rankings, profiles, histories and full tournament views. Referee remains a match assignment. Keep neutral referees and tournament results separate from season ratings.
 - **Next release:** English default with Simplified Chinese, light/dark/system themes, installable mobile experience, persistent offline scoring, profile photos and rating history, optional supervisor verification, friends and invitations, round robin and group stages. Find a Game collects requests and organizer approvals before a separate official challenge with a neutral referee and fresh consent.
 - **Public courts:** First come, first served. Availability reports expire after 15 minutes. Never offer bookings, priority or guaranteed access. No direct messaging or activity feed in this release.
+
+### Original project baseline
+
 **Date:** 2026-12-10
 **Type:** New project (greenfield). The previous court-queue project is discarded; nothing from it carries over unless explicitly listed here.
 

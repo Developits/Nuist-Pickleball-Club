@@ -4,14 +4,73 @@
 
 ## Course release
 
-Design for a student holding a phone at an outdoor court. The first screen should explain what needs attention and let the student act with one hand. Keep the paddle and ball mark. Use a bold athletic style for scores and headings, quieter surfaces for routine tasks.
+Design for a student holding a phone at an outdoor court. The public site invites students to join through authentic photography. The signed-in app prioritizes one-handed actions, legible scores and useful personal information. The Round 5 direction below supersedes the historical proposal.
+
+### Concept review before implementation
+
+Rakib will compare the same content at 390px and 1280px for each concept. Include the logo, sign-in path, first screen and gallery preview. Compare readability over bright photographs, thumb reach, visual distinctiveness and loading cost.
+
+| Concept | Composition | What to evaluate |
+|---|---|---|
+| A · Premium Athletic | Full-width action shot, oversized condensed type, one lime action | Does the crop preserve the paddle, ball and headline? |
+| B · Community | Group portrait, welcoming copy, swipeable photo strip | Can a new student see who plays and how to join? |
+| C · Hybrid Digital Court | Action photo framed by court lines, perforated ball motif, candid gallery | Does the court geometry guide attention without covering the photo? |
+
+**Preferred direction:** C, combining A's typography with B's community photography. Final composition awaits comparison. No motion or imagery is required to understand the page.
+
+### Identity
+
+Develop an NPC monogram with court geometry and a perforated ball in negative space. Check existing official branding before replacing the current mark. Test a one-color version at 16px, a compact symbol with NPC on phones and the full NUIST Pickleball Club wordmark on desktop. Reserve a secondary athletic emblem for merchandise.
+
+| Role | Palette | Application |
+|---|---|---|
+| Foundation | Midnight Court `#071F19`, Court Green `#0B4938` | Hero overlay, navigation, primary controls |
+| Action | Active Green `#14785B`, Electric Lime `#C6F44D` | Hover and selected states; dark text on lime |
+| Surfaces | Warm Ivory `#F8F8F3`, Soft Mint `#E4F5E9`, Graphite `#17221E` | Backgrounds, quiet highlights and body copy |
+| Accents | Athletic Orange `#FF7849`, Sky Blue `#46B9F2`, Coral Red `#D83A48` | Highlights, event cues, destructive states; verify contrast for each pairing |
+
+Aim for 60% neutral surfaces, 25% green, 10% lime and 5% contextual accents. Never rely on hue alone.
+
+### Public homepage sequence
+
+1. **Header:** Symbol and NPC on mobile, Join NPC within reach and a labelled menu containing Sign in. Desktop adds Community, Events, Gallery and Courts. Change from a photo overlay to solid green on scroll. Keep focus visible over both.
+2. **Hero:** About 80–90% of the small viewport height, expandable for zoomed text. Eyebrow “NUIST PICKLEBALL CLUB”, headline “YOUR CAMPUS. YOUR COURT.”, supporting line “Find your next match and meet the NUIST pickleball community.” Primary Join NPC and secondary Sign in. Use up to three manually selected photos: action, community, tournament. No autoplay. Hide arrows and counter for one image.
+3. **Club facts:** Use verified aggregates only. Fall back to five ranking categories, two seasons and singles/doubles if counts are unavailable.
+4. **What's happening:** Highlight one authorized event teaser or pinned announcement. Invite sign-in for private details. Omit the section on quiet days.
+5. **Gallery:** One lead photo and four supporting crops on wide screens. On phones, show a swipeable strip with a glimpse of the next photo. Offer a full-screen viewer with caption, position, previous, next, close and Escape. Restore focus on close. Preserve browser zoom. Make captions available without hover.
+6. **Courts:** Use a real location photo, confirmed directions and “Public courts · First come, first served.” Show no reservation control. Omit unconfirmed details.
+7. **How it works:** Join, Challenge, Compete. Connect the steps with a dotted ball path. End on a group photo with “SEE YOU ON THE COURT.” and one Join NPC action.
+
+### Motion and controls
+
+| Interaction | Behavior |
+|---|---|
+| First visit | Draw the monogram and settle the ball once per session in 500–700ms. Never delay interaction. |
+| Hero | Fine pointers gently influence the decorative ball and primary button artwork within fixed bounds. Keep the native pointer and hit areas stationary. Touch gets a brief bounce on decorative taps only. |
+| Scrolling | A thin court line and ball indicate page progress. Reveal sections once in 300–450ms. Counters settle immediately for reduced motion. |
+| Photos | Hover zoom up to 3% in a clipped frame, with equivalent keyboard focus and tap access. |
+| Application | Press 80–120ms, hover 150–200ms, tabs 180–220ms, sheets 220–280ms, score feedback 180–250ms. Show actual scores immediately. |
+
+Use individually imported SVG icons for familiar secondary actions such as search, filters, notifications, settings, edit, share, back and close. Give each an accessible name and a desktop tooltip where helpful. Keep visible text for Join, Accept, Decline, Start match, Submit score, Save and destructive confirmations. Use 20–24px icons inside 44px or larger targets.
+
+### Player home states
+
+| Situation | Show first | Avoid |
+|---|---|---|
+| Refereeing live | Teams, current score, sync status and Resume scoring | A second card for the same match |
+| Invitation waiting | Inviter, opponents, category, Accept and Decline | Duplicating the notification feed |
+| First visit | First-match guidance and New challenge | Empty charts, zero ranks or unavailable actions |
+| Returning player | New challenge, category selector, rating, rank, win rate and up to five recent results | Combining different categories into one rating |
+| Supervisor | Same player experience plus Manage and urgent items | Administrative forms on Home |
+
+Show trends only when trustworthy ordered history exists. Provide a text equivalent for charts. Follow with the next relevant event and a relevant announcement if present. Keep complete statistics in Me. Do not show Find a Game until the feature works.
 
 ### Visual rules
 
 | Element | Specification |
 |---|---|
-| Palette | Use §2 tokens below. Deep green for navigation and primary actions, lime for emphasis with dark text. Reserve red for destructive actions and errors. |
-| Type | Space Grotesk headings, Inter body, system fallbacks. Body and inputs 16px/24px, secondary labels 14px/20px, compact navigation 12px/16px, heading 24px/30px. Use tabular score digits. |
+| Palette | Use the Round 5 identity above. Reserve red for destructive actions and errors. |
+| Type | Self-host Barlow Condensed ExtraBold for athletic headlines and Inter for interface text. Use system fallbacks, including Chinese. Body and inputs 16px/24px, secondary labels 14px/20px, compact navigation 12px/16px, heading 24px/30px. Use tabular score digits. |
 | Layout | 4px spacing unit, 8px between controls, 16px phone gutters, 24px section gaps, 16px card corners. Group related rows and remove empty wrappers. |
 | Interaction | Minimum 44×44px controls. Preserve 96px referee targets. Visible keyboard focus, logical tab order, labelled icons, no hover-only actions. |
 | Feedback | 150–200ms transitions, respect reduced motion. Use text plus icons for status. Minimum 4.5:1 normal text contrast, 3:1 large text and controls. |

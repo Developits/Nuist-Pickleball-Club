@@ -1,6 +1,6 @@
 # Group 14 — NPC course release implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+**Start here:** Work only on your assigned scope. Each member opens their own PR. See [AGENT.md](AGENT.md) for handoffs.
 
 **Goal:** Present the working platform on December 24 and submit a reproducible, tested course release on December 26, 2026.
 
@@ -14,12 +14,41 @@
 
 All times are China Standard Time (UTC+8). **December 24 at 13:45: one presenter with PPT. December 26 at 16:00: one ZIP emailed by the leader.** Internal targets below allow time for rehearsal and recovery.
 
-| Owner | Branch | First deliverable by Dec 24, 10:00 | Release responsibility |
+**Baseline:** [PR #40](https://github.com/Developits/Nuist-Pickleball-Club/pull/40) merged the three CRUD changes, migration 0015, demo seed and navigation together. These were not separate teammate PRs. The assignments below cover remaining work. Record actual authors and PR links when work lands.
+
+| Owner | Suggested branch | New scope | Course responsibility |
 |---|---|---|---|
-| ISLAM MD NAHIDUL | `feat/course-database-integration` | Assemble slides and confirm speaker | Database, integration, D-2, final report, submission |
-| RAKIB NUR ALAM | `feat/course-tournament-crud` | Tournament screenshots and workflow | Tournament CRUD, D-2 wireframes and API evidence |
-| JAFOR ABDULLAH BIN | `feat/course-challenge-crud` | Player journey and challenge screenshots | Challenge CRUD, SRS and use cases |
-| TM FAHIM FAISAL | `feat/course-notice-crud` | Notice screen and verified test examples | Notice CRUD, D-3 and bug log |
+| ISLAM MD NAHIDUL | `feat/shared-ui-scoring` | Shared tokens, scoring, integration | Database review, D-2, deck, final report and submission |
+| RAKIB NUR ALAM | `feat/public-home-gallery` | Public home, gallery, motion and responsive navigation | D-2 wireframes and guest journey evidence |
+| JAFOR ABDULLAH BIN | `feat/player-dashboard` | Player home, profile and statistics | SRS, use cases and player evidence |
+| TM FAHIM FAISAL | `feat/supervisor-accessibility` | Supervisor experience, accessibility and testing | D-3 and bug log |
+
+### G14-07 — Concept comparison · Rakib · Not Started
+
+- [ ] Confirm photo publication permissions, crops, captions, court facts and any official logo restrictions. Use labelled placeholders in mockups only.
+- [ ] Compare Premium Athletic, Community and Hybrid Digital Court at 390px and 1280px. Show header, logo, hero, actions and gallery in each. Share six views with the team before implementation. Record the chosen composition in `DESIGN.md`.
+
+### G14-08 — Public website · Rakib · Blocked on G14-07
+
+- [ ] Coordinate `src/App.tsx` navigation and `src/components/Logo.tsx` with Nahidul. Own `src/components/PublicHome.tsx`, gallery assets and scoped motion. Keep sign-in, Join NPC, member routes and browser Back usable.
+- [ ] Build the approved hero, conditional announcements, gallery, public court details and join flow. Verify first-come access, no fabricated statistics, no empty placeholders and no member-only data.
+- [ ] Test touch, keyboard, reduced motion, missing images and slow connections. Attach phone and desktop evidence plus initial transfer sizes to your own PR. Use the [design criteria](DESIGN.md) and [performance targets](ARCHITECTURE.md).
+- [ ] Produce `docs/wireframes/screens.pdf` with at least five **distinct** screens and navigation paths for D-2. Include teammates' member and supervisor screens. Multiple hero variants count as one screen.
+
+### G14-09 — Player experience · Jafor · Not Started
+
+- [ ] Own `src/components/PlayerHome.tsx` and `src/components/Profile.tsx`. Test new, invited, active referee and returning player states. Show one priority action, accurate category stats and recent form. Keep full history in Profile.
+- [ ] Verify unavailable data, provisional rankings, empty seasons and long names. Attach evidence and the SRS cross-reference to your PR.
+
+### G14-10 — Supervisor and accessibility · Fahim · Not Started
+
+- [ ] Own `src/components/SupervisorTournaments.tsx` and `src/components/NoticesManager.tsx`. Improve findability, named delete confirmations, keyboard focus, validation and failed-save recovery.
+- [ ] Verify role restrictions, narrow screens, zoom and reduced motion. Report actual defects, fixes and retest evidence in D-3.
+
+### G14-11 — Shared design and scoring · Nahidul · Not Started
+
+- [ ] Own `src/index.css`, `src/components/EverydayScoring.tsx` and `src/components/RefereeScoring.tsx`. Agree token names with Rakib before parallel work. Preserve large scoring targets, visible sync status and Undo.
+- [ ] Review integrated navigation, score accuracy, live updates and the performance budget. Freeze the last verified build for the demonstration. Defer unverified effects.
 
 ### How each member starts
 
@@ -37,37 +66,38 @@ All times are China Standard Time (UTC+8). **December 24 at 13:45: one presenter
 4. A player directly calls a supervisor notice route. Reject the write even if the button is hidden.
 5. Network failure interrupts a phone submission. Keep the form recoverable and avoid duplicate writes.
 
-### G14-01 — Presentation first · All members · Not Started
+### G14-01 — Live demo, then slide preparation · All members · Not Started
+
+- [ ] Test the website first. Rehearse sign-in, invitation, referee scoring, spectator updates and rankings with synthetic accounts. Verify the local fallback. Record the exact revision before capturing screenshots.
+- [ ] On Dec 24 morning, prepare the PPT and speaker script against that revision. In class, introduce the project with the deck **before** demonstrating the website live.
 
 - [ ] Follow the [slide outline](docs/course/submission.md). Capture working screens with synthetic data. Explicitly separate shipped functionality from planned changes.
 - [ ] Nahidul assembles `docs/course/Presentation.pptx`. Confirm one speaker. Rehearse by Dec 24 noon. Open the deck on the classroom device and keep an offline copy. Commit the reviewed deck.
 
-### G14-02 — Database and integration · Nahidul · Done (2026-12-23, local verification pending remote migration approval)
+### G14-02 — Database and integration · Nahidul · Migration applied; review pending
 
 - [ ] Test an invalid participant, an orphaned historical row and a referenced user removal on disposable local D1. Record existing constraint gaps. Inspect `migrations/0004_create_seasons.sql`, `0006_create_challenges.sql`, `0008_create_matches.sql` and `0010_create_tournaments.sql`.
-- [x] Add `migrations/0015_course_foreign_keys.sql` (11 tables with FKs; fresh + FK-enforced probe verified) after verifying numbering. Link ratings to users/seasons, participants to challenges/users, matches to challenges, and game records to matches. Check tournament dependencies. Restrict destructive history changes and review `functions/lib/supervisorUsers.ts` for incompatible hard deletes. Preserve audit snapshots.
-- [ ] Verify fresh install and populated upgrade with `npm run db:migrate:local` on separate local copies. Check `PRAGMA foreign_key_check` returns zero rows, invalid inserts fail and existing history survives. Review functional dependencies for 3NF. Export `database/schema.sql` and verify a fresh import. Commit migration and evidence separately. Require backup and explicit release review before remote migration.
-- [ ] Coordinate shared UI changes in `src/App.tsx`, `src/components/PlayerHome.tsx` and `src/index.css` after feature PRs. Test the priority order, privacy, keyboard focus and 1280px layout from [DESIGN.md](DESIGN.md). Defer broad navigation rewrites if regression coverage is insufficient.
+- [x] Migration 0015 applied locally and remotely Dec 23. Remote foreign key check returned zero violations. Fresh `database/schema.sql` import verified: 23 tables, 11 with foreign keys.
+- [ ] Verify populated upgrades and deletion behavior on disposable copies. Review cascading participant deletion, `matches.challenge_id` integrity and 3NF before documenting guarantees.
 
-### G14-03 — Tournaments · Rakib · Done (2026-12-23)
+### G14-03 — Tournaments · PR #40 baseline; remaining checks with Fahim
 
 - [ ] Extend `tests/tournaments.test.ts` for draft edits, unauthorized access, stale deletion after opening registration, existing entries and completed events. Run `node --test tests/tournaments.test.ts`.
 - [x] Implement `PUT` and `DELETE /api/supervisor/tournaments/:id` (verified live + tests/tournaments.test.ts) in `functions/api/supervisor/tournaments/[id].ts` and `functions/lib/tournaments.ts`. Validate title, venue, announcement and date range. Apply lifecycle restrictions in the PRD. Delete only empty drafts, handling dependent draft categories atomically.
-- [ ] Add search, filters, edit and named confirmation to `src/components/SupervisorTournaments.tsx`. Use `src/lib/tournamentAdmin.ts` for new calls. Verify successful CRUD after refresh and a 409 on stale deletion. Rerun tests, document in `docs/api/tournaments.md` and commit.
-- [ ] Produce `docs/wireframes/screens.pdf` with at least five annotated screens and navigation paths. Share with the D-2 owner.
+- [ ] Verify search, filters, edit and named confirmation under G14-10. Confirm a stale deletion returns 409 and preserves categories and audit integrity.
 
-### G14-04 — Challenges and SRS · Jafor · CRUD done (2026-12-23); SRS pending
+### G14-04 — Challenges · PR #40 baseline; SRS and verification with Jafor
 
 - [ ] Extend `tests/challenges.test.ts` for non-owner rejection, expiry, approval reset, start/edit race and pending deletion. Run `node --test tests/challenges.test.ts`.
-- [x] Implement `PUT` and `DELETE /api/challenges/:id` (verified live + tests/challenges.test.ts) in `functions/api/challenges/[id].ts` and `functions/lib/challenges.ts`. Reuse creation fields, derive category server-side, enforce the PRD consent rules and atomically manage participants, notifications and deletion audit.
-- [ ] Add edit and delete to `src/components/Challenges.tsx` with `src/lib/challengeActions.ts`. Verify new participants must approve, removed users cannot act and started matches remain intact. Rerun tests, document in `docs/api/challenges.md` and commit.
+- [x] PR #40 added `PUT` and `DELETE /api/challenges/:id` and the editing interface.
+- [ ] Verify reapproval, removed users, notification consistency and preservation of started matches during concurrent edits or deletion.
 - [ ] Write `docs/course/SRS.pdf` and include the use case diagram. Check each requirement against actual release behavior.
 
-### G14-05 — Notices and tests · Fahim · CRUD done (2026-12-23); test report pending
+### G14-05 — Notices · PR #40 baseline; D-3 and verification with Fahim
 
 - [ ] Extend `tests/noticesSearch.test.ts` for blank fields, missing notice, unauthorized writes, edit preserving pin status and repeated deletion. Run `node --test tests/noticesSearch.test.ts`.
 - [x] Add `functions/api/supervisor/notices/[id].ts` (verified live + tests/noticesSearch.test.ts) and extend `functions/lib/notices.ts` with supervisor-only `PUT` (title, body) and `DELETE /api/supervisor/notices/:id`. Preserve compatibility with existing clients.
-- [ ] Update `src/components/NoticesManager.tsx` using `src/lib/noticeAdmin.ts`. Simulate failed saves on a phone, retain inputs, retry once and verify a single change. Confirm public list updates. Rerun tests, document in `docs/api/notices.md` and commit.
+- [ ] Simulate failed saves on a phone, retain inputs, retry once and verify a single change. Confirm public list updates.
 - [ ] Gather every member's evidence in `docs/course/Test-Report.pdf`. Include failures, fixes and retests. Check the integrated revision before reporting pass counts.
 
 ### G14-06 — Integration and delivery · Nahidul with all reviewers · Not Started

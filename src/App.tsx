@@ -126,6 +126,25 @@ function hashFor(view: View, playerId: number | null, tournamentId: number | nul
   return `#/${view}`;
 }
 
+const PUBLIC_SECTIONS = [
+  { id: "community", label: "Community" },
+  { id: "events", label: "Events" },
+  { id: "gallery", label: "Gallery" },
+  { id: "courts", label: "Courts" },
+];
+
+function scrollToPublicSection(id: string) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  const reduce =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  target.scrollIntoView({
+    behavior: reduce ? "auto" : "smooth",
+    block: "start",
+  });
+}
+
 function parseHash(): { view: View; playerId: number | null; tournamentId: number | null } {
   const fallback = { view: "home" as View, playerId: null, tournamentId: null };
   if (typeof window === "undefined") return fallback;
@@ -348,7 +367,9 @@ export default function App() {
       className="flex min-h-dvh flex-col bg-paper text-ink"
     >
       <header className="sticky top-0 z-40 bg-court-deep text-white shadow-md">
-        <div className="mx-auto flex min-h-16 w-full max-w-5xl items-center justify-between gap-3 px-4">
+        <div className={`mx-auto flex min-h-16 w-full items-center justify-between px-4 ${
+          !user && view === "home" ? "guest-header max-w-6xl sm:px-6" : "max-w-5xl gap-3"
+        }`}>
           <button
             type="button"
             onClick={goHome}
@@ -466,26 +487,46 @@ export default function App() {
               </div>
             </>
           ) : (
-            <nav aria-label="Account" className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginNotice(null);
-                  setView("login");
-                }}
-                className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-white"
-              >
-                Sign in
-              </button>
-              <button
-                type="button"
-                onClick={() => setView("register")}
-                className="min-h-11 shrink-0 whitespace-nowrap rounded-full bg-ball px-4 text-sm font-bold text-court-deep"
-              >
-                <span className="sm:hidden">Join</span>
-                <span className="hidden sm:inline">Create account</span>
-              </button>
-            </nav>
+            <div className="contents">
+              {view === "home" ? (
+                <nav
+                  aria-label="Public sections"
+                  className="guest-sections flex items-center justify-between"
+                >
+                  {PUBLIC_SECTIONS.map((section) => (
+                    <button
+                      key={section.id}
+                      data-section={section.id}
+                      type="button"
+                      onClick={() => scrollToPublicSection(section.id)}
+                      className="min-h-11 min-w-11 rounded-full text-xs font-semibold text-white transition-colors hover:bg-white/10 hover:text-ball sm:px-3 sm:text-sm"
+                    >
+                      {section.label}
+                    </button>
+                  ))}
+                </nav>
+              ) : null}
+              <nav aria-label="Account" className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginNotice(null);
+                    setView("login");
+                  }}
+                  className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-white"
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView("register")}
+                  className="min-h-11 shrink-0 whitespace-nowrap rounded-full bg-ball px-4 text-sm font-bold text-court-deep"
+                >
+                  <span className="sm:hidden">Join</span>
+                  <span className="hidden sm:inline">Join NPC</span>
+                </button>
+              </nav>
+            </div>
           )}
         </div>
       </header>

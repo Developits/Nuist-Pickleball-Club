@@ -1,6 +1,37 @@
 # ARCHITECTURE — NUIST Pickleball Platform
 
-## Group 14 release design — 2026-12-23 (planned)
+## Round 5 — responsive UI and delivery constraints
+
+**Status:** Design approved; implementation and measurements pending. See [DESIGN.md](DESIGN.md) for interaction rules and [TASKS.md](TASKS.md) for owners.
+
+### Component boundaries
+
+- `src/App.tsx` owns routing, access-aware navigation and session state. Rakib coordinates responsive changes with Nahidul. Preserve authorized deep links, Back and keyboard focus. Keep the guest header separate from the five member tabs.
+- `src/components/PublicHome.tsx` composes the hero, club facts, current highlights, gallery and court information. Use `/api/notices` and `/api/public/tournaments` for public information. Do not fetch private player data to calculate public counts. Show verified static facts until approved public totals exist.
+- `src/components/Logo.tsx` supplies responsive mark variants. `src/index.css` holds shared palette, typography, focus and reduced-motion rules. Keep gallery styles and pointer events local to guest surfaces.
+- `src/components/PlayerHome.tsx` prioritizes existing challenges, invitations and personal category data. Share active challenge results with badge consumers where possible. Avoid fetching every player's profile or polling hidden cards. Use only verified history for trends; show a textual summary when history is missing. `Profile.tsx` owns detailed records.
+
+### Image and interaction delivery
+
+1. Keep original photographs outside the public build. Record permission, credit, caption, alt text and focal point. Strip EXIF metadata and export responsive AVIF/WebP variants with a compatible fallback. Reserve dimensions to prevent layout shift.
+2. Prioritize only the first hero image. Lazy-load below-fold thumbnails and request full-size gallery images on demand. Serve local font subsets with system fallbacks. Avoid video backgrounds, embedded maps, large animation packages and whole icon sets.
+3. Use native scroll snapping with explicit controls, CSS transforms and opacity, lightweight SVG paths and one-time viewport reveals. Limit fine-pointer effects to the visible hero and schedule at most one update per animation frame. Stop on page hide, pointer exit or unmount. Do not capture scrolling gestures or record pointer positions.
+4. Honor reduced motion by displaying final states immediately. The native cursor, keyboard actions and readable text remain available without animation. Keep guest effects out of scoring and authentication.
+
+### Acceptance targets, not measured results
+
+| Metric | Target |
+|---|---|
+| Initial compressed JavaScript / CSS | ≤150 KB / ≤30 KB |
+| First hero image, mobile / desktop | ≤200 KB / ≤350 KB |
+| Gallery thumbnail | ≤60 KB each |
+| Cold mobile initial transfer including fonts, images and API responses | ≤600 KB |
+| LCP / INP / CLS | ≤2.5s / ≤200ms / ≤0.1 |
+| Mobile Lighthouse performance / accessibility | ≥90 / ≥95 |
+
+Record the build revision, viewport, network profile, cold-cache transfer and median of three mobile lab runs. Capture phone and 1280px desktop evidence. Report field INP separately when available; a lab score cannot establish it. Test missing images, failed API responses, offline recovery, long names, keyboard-only operation and reduced motion. Defer optional effects before compromising login or scoring.
+
+## Group 14 release design — 2026-12-23
 
 The [product decisions](PRD.md) and [release checklist](TASKS.md) distinguish requirements from deployed behavior.
 
