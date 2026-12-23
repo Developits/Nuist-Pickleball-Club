@@ -107,18 +107,79 @@ function BellIcon() {
   );
 }
 
+const VIEW_HASHES: View[] = [
+  "home",
+  "login",
+  "register",
+  "challenges",
+  "notifications",
+  "leaderboard",
+  "profile",
+  "tournaments",
+  "tournament",
+  "supervisor",
+];
+
+function hashFor(view: View, playerId: number | null, tournamentId: number | null): string {
+  if (view === "profile" && playerId !== null) return `#/profile/${playerId}`;
+  if (view === "tournament" && tournamentId !== null) return `#/tournament/${tournamentId}`;
+  return `#/${view}`;
+}
+
+function parseHash(): { view: View; playerId: number | null; tournamentId: number | null } {
+  const fallback = { view: "home" as View, playerId: null, tournamentId: null };
+  if (typeof window === "undefined") return fallback;
+  const parts = window.location.hash.replace(/^#\//, "").split("/").filter(Boolean);
+  const candidate = parts[0] as View | undefined;
+  if (!candidate || !VIEW_HASHES.includes(candidate)) return fallback;
+  const num = (raw: string | undefined): number | null => {
+    if (!raw || !/^\d+$/.test(raw)) return null;
+    const n = Number(raw);
+    return Number.isInteger(n) && n > 0 ? n : null;
+  };
+  return {
+    view: candidate,
+    playerId: candidate === "profile" ? num(parts[1]) : null,
+    tournamentId: candidate === "tournament" ? num(parts[1]) : null,
+  };
+}
+
 export default function App() {
-  const [view, setView] = useState<View>("home");
+  const [initialRoute] = useState(parseHash);
+  const [view, setView] = useState<View>(initialRoute.view);
   const [user, setUser] = useState<PublicUser | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [prefillStudentId, setPrefillStudentId] = useState("");
   const [loginNotice, setLoginNotice] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
-  const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
-  const [selectedTournamentId, setSelectedTournamentId] = useState<number | null>(
-    null,
+  const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(
+    initialRoute.playerId,
   );
+  const [selectedTournamentId, setSelectedTournamentId] = useState<number | null>(
+    initialRoute.tournamentId,
+  );
+
+  // Hash routing: address bar mirrors the current view so refresh and
+  // browser Back/Forward work. pushState only when the hash differs,
+  // which automatically skips entries created by popstate navigation.
+  useEffect(() => {
+    const hash = hashFor(view, selectedPlayerId, selectedTournamentId);
+    if (window.location.hash !== hash) {
+      window.history.pushState(null, "", hash);
+    }
+  }, [view, selectedPlayerId, selectedTournamentId]);
+
+  useEffect(() => {
+    function onPopState() {
+      const route = parseHash();
+      setView(route.view);
+      if (route.playerId !== null) setSelectedPlayerId(route.playerId);
+      if (route.tournamentId !== null) setSelectedTournamentId(route.tournamentId);
+    }
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
   const [focusChallengeId, setFocusChallengeId] = useState<number | null>(null);
 
   useEffect(() => {
@@ -265,14 +326,15 @@ export default function App() {
 
   const bottomTabs = user
     ? [
-        { label: "Home", icon: <HomeIcon />, active: view === "home", onClick: goHome, badge: 0 },
-        { label: "Challenges", icon: <TargetIcon />, active: view === "challenges", onClick: () => openChallenges(), badge: pendingCount },
-        { label: "Tournaments", icon: <TrophyIcon />, active: view === "tournaments" || view === "tournament", onClick: () => setView("tournaments"), badge: 0 },
-        { label: "Leaderboard", icon: <ChartIcon />, active: view === "leaderboard", onClick: () => setView("leaderboard"), badge: 0 },
+        { label: "Home", ariaLabel: "Home", icon: <HomeIcon />, active: view === "home", onClick: goHome, badge: 0 },
+        { label: "Play", ariaLabel: "Challenges", icon: <TargetIcon />, active: view === "challenges", onClick: () => openChallenges(), badge: pendingCount },
+        { label: "Events", ariaLabel: "Tournaments", icon: <TrophyIcon />, active: view === "tournaments" || view === "tournament", onClick: () => setView("tournaments"), badge: 0 },
+        { label: "Rank", ariaLabel: "Leaderboard", icon: <ChartIcon />, active: view === "leaderboard", onClick: () => setView("leaderboard"), badge: 0 },
         {
-          label: "Profile",
+          label: "Me",
+          ariaLabel: "My profile",
           icon: <UserIcon />,
-          active: view === "profile",
+          active: view === "profile" && selectedPlayerId === user.id,
           onClick: () => {
             if (user.id !== undefined) openPlayer(user.id);
           },
@@ -322,9 +384,24 @@ export default function App() {
                   type="button"
                   onClick={() => openChallenges()}
                   aria-current={view === "challenges" ? "page" : undefined}
-                  className={navClass(view === "challenges")}
+                  className={`${navClass(view === "challenges")} relative`}
                 >
                   Challenges
+                  {pendingCount > 0 ? (
+                    <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ball px-1 text-[11px] font-bold text-court-deep">
+                      {pendingCount > 99 ? "99+" : pendingCount}
+                    </span>
+                  ) : null}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (user.id !== undefined) openPlayer(user.id);
+                  }}
+                  aria-current={view === "profile" && selectedPlayerId === user.id ? "page" : undefined}
+                  className={navClass(view === "profile" && selectedPlayerId === user.id)}
+                >
+                  Profile
                 </button>
                 {user.role === "supervisor" ? (
                   <button
@@ -499,6 +576,7 @@ export default function App() {
               <button
                 key={tab.label}
                 type="button"
+                aria-label={tab.ariaLabel ?? tab.label}
                 onClick={tab.onClick}
                 aria-current={tab.active ? "page" : undefined}
                 className={`relative flex min-h-[60px] flex-col items-center justify-center gap-0.5 px-1 py-2 ${tab.active ? "text-ball" : "text-white/70"}`}

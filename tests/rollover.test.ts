@@ -26,16 +26,19 @@ function seedStaleSeason(db: Db) {
   const row = run.get(prev.label, prev.startsOn, prev.endsOn) as unknown as {
     id: number;
   };
+  // Ratings must reference real users (FK enforced since migration 0015).
+  const u1 = db.seedUser({ studentId: "202600000101", name: "Rated One", gender: "male" });
+  const u2 = db.seedUser({ studentId: "202600000102", name: "Rated Two", gender: "male" });
   db.db
     .prepare(
-      "INSERT INTO ratings (user_id, season_id, category, rating, matches, wins, losses) VALUES (101, ?, 'mens_singles', 1600, 9, 6, 3)",
+      "INSERT INTO ratings (user_id, season_id, category, rating, matches, wins, losses) VALUES (?, ?, 'mens_singles', 1600, 9, 6, 3)",
     )
-    .run(row.id);
+    .run(u1.id, row.id);
   db.db
     .prepare(
-      "INSERT INTO ratings (user_id, season_id, category, rating, matches, wins, losses) VALUES (102, ?, 'mens_singles', 1400, 9, 3, 6)",
+      "INSERT INTO ratings (user_id, season_id, category, rating, matches, wins, losses) VALUES (?, ?, 'mens_singles', 1400, 9, 3, 6)",
     )
-    .run(row.id);
+    .run(u2.id, row.id);
   return { current, prev, seasonId: row.id };
 }
 
