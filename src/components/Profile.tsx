@@ -2,9 +2,12 @@ import { useEffect, useState } from "react";
 import {
   ApiError,
   getPublicProfile,
+  type ProfileCategory,
   type PublicProfile,
 } from "../api.ts";
 import { CATEGORY_LABELS, isCategory, type Category } from "../lib/category.ts";
+import { PROVISIONAL_MATCH_THRESHOLD } from "../lib/rating.ts";
+import { SEASON_TIME_ZONE } from "../lib/season.ts";
 
 function categoryLabel(category: string): string {
   return isCategory(category) ? CATEGORY_LABELS[category as Category] : category;
@@ -15,13 +18,282 @@ function teamText(
   team: number,
 ): string {
   return players
-    .filter((p) => p.team === team)
-    .map((p) => p.name)
+    .filter((player) => player.team === team)
+    .map((player) => player.name)
     .join(" + ");
+}
+
+function standingText(category: ProfileCategory): string {
+  if (category.tier === "provisional") {
+    return `Provisional · ${Math.min(category.matches, PROVISIONAL_MATCH_THRESHOLD)} of ${PROVISIONAL_MATCH_THRESHOLD} matches`;
+  }
+  return typeof category.rank === "number" && category.rank > 0
+    ? `Rank #${category.rank}`
+    : "Rank unavailable";
+}
+
+function formatMatchDate(value: string | null): string | null {
+  if (value === null) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: SEASON_TIME_ZONE,
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
+}
+
+function matchOutcome(match: PublicProfile["matches"][number]): string {
+  if (match.status === "voided") {
+    return `Voided${match.void_reason ? `: ${match.void_reason}` : ""}`;
+  }
+  if (match.won === true) return "Won";
+  if (match.won === false) return "Lost";
+  return match.status;
 }
 
 const groupClass =
   "mt-3 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm";
+
+export interface ProfileViewProps {
+  profile: PublicProfile | null;
+  loading: boolean;
+  error: string | null;
+  onBack?: () => void;
+  onRetry: () => void;
+}
+
+export function ProfileView({
+  profile,
+  loading,
+  error,
+  onBack,
+  onRetry,
+}: ProfileViewProps) {
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 py-10">
+      {onBack ? (
+        <button
+          type="button"
+          onClick={onBack}
+          className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold text-slate-800"
+        >
+          ← Leaderboard
+        </button>
+      ) : null}
+
+      {error ? (
+        <div
+          role="alert"
+          className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-red-50 px-4 py-3 text-base text-red-800"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            aria-label="Retry profile"
+            onClick={onRetry}
+            className="min-h-11 rounded-full border border-red-300 bg-white px-4 text-sm font-semibold text-red-800"
+          >
+            Retry
+          </button>
+        </div>
+      ) : null}
+
+      {loading ? (
+        <div className="mt-6 grid gap-2" aria-label="Loading profile">
+          <div className="h-9 w-48 animate-pulse rounded-lg bg-slate-200/70" />
+          {[0, 1, 2].map((index) => (
+            <div
+              key={index}
+              className="h-[60px] animate-pulse rounded-2xl bg-slate-200/70"
+            />
+          ))}
+        </div>
+      ) : profile ? (
+        <>
+          <h1
+            className={`break-words font-display text-3xl font-bold tracking-tight text-ink ${onBack ? "mt-6" : ""}`}
+          >
+            {profile.player.name}
+          </h1>
+          <p className="mt-1 break-words text-base text-slate-500">
+            {profile.player.student_id} ·{" "}
+            {profile.player.gender === "male" ? "Male" : "Female"}
+          </p>
+
+          <p className="mt-8 text-sm font-semibold text-slate-500">
+            Current season
+          </p>
+          <h2 className="break-words font-display text-xl font-semibold text-ink">
+            {profile.currentSeason.label}
+          </h2>
+          {profile.categories.length === 0 ? (
+            <p className="mt-2 text-base text-slate-600">
+              No rated categories in this season yet.
+            </p>
+          ) : (
+            <ul className={groupClass}>
+              {profile.categories.map((category) => (
+                <li
+                  key={category.category}
+                  className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <span className="min-w-0">
+                    <span className="block break-words text-[15px] font-semibold text-ink">
+                      {categoryLabel(category.category)}
+                    </span>
+                    <span className="block text-sm text-slate-500">
+                      {standingText(category)}
+                    </span>
+                  </span>
+                  <span className="shrink-0 tabular-nums sm:text-right">
+                    <span className="text-base font-bold text-ink">
+                      {Math.round(category.rating)}
+                    </span>
+                    <span className="text-sm text-slate-600">
+                      {" "}
+                      · {category.matches} matches · {category.wins}W–
+                      {category.losses}L · {Math.round(category.win_rate * 100)}
+                      %
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {profile.archivedSeasons.length > 0 ? (
+            <>
+              <h2 className="mt-10 font-display text-xl font-semibold text-ink">
+                Archived seasons
+              </h2>
+              <div className="mt-3 grid gap-3">
+                {profile.archivedSeasons.map((archived) => (
+                  <article
+                    key={archived.season.id ?? archived.season.label}
+                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+                  >
+                    <h3 className="break-words text-[15px] font-semibold text-ink">
+                      {archived.season.label}
+                    </h3>
+                    {archived.categories.length === 0 ? (
+                      <p className="mt-2 text-sm text-slate-600">
+                        No archived ratings.
+                      </p>
+                    ) : (
+                      <ul className="mt-2 grid gap-2">
+                        {archived.categories.map((category) => (
+                          <li
+                            key={category.category}
+                            className="flex flex-col gap-1 text-sm text-slate-600 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3"
+                          >
+                            <span className="min-w-0 break-words">
+                              {categoryLabel(category.category)}
+                            </span>
+                            <span className="shrink-0 tabular-nums sm:text-right">
+                              {Math.round(category.rating)} ·{" "}
+                              {category.matches} matches · {category.wins}W–
+                              {category.losses}L ·{" "}
+                              {Math.round(category.win_rate * 100)}%
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </>
+          ) : null}
+
+          <h2 className="mt-10 font-display text-xl font-semibold text-ink">
+            Match history
+          </h2>
+          {profile.matches.length === 0 ? (
+            <p className="mt-2 text-base text-slate-600">
+              No finished matches yet.
+            </p>
+          ) : (
+            <ul className={groupClass}>
+              {profile.matches.map((match) => {
+                const date = formatMatchDate(match.submitted_at);
+                return (
+                  <li
+                    key={match.match_id}
+                    data-match-id={match.match_id}
+                    className="px-4 py-3"
+                  >
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-[15px] font-semibold text-ink">
+                          {categoryLabel(match.category)} ·{" "}
+                          {teamText(match.players, 1)} vs{" "}
+                          {teamText(match.players, 2)}
+                        </p>
+                        <p className="mt-1 text-sm text-slate-500">
+                          Match #{match.match_id}
+                          {date ? ` · ${date}` : ""}
+                        </p>
+                        <p
+                          className={`mt-1 break-words text-sm font-medium ${
+                            match.status === "voided"
+                              ? "text-red-700"
+                              : match.won
+                                ? "text-emerald-700"
+                                : "text-slate-600"
+                          }`}
+                        >
+                          {matchOutcome(match)}
+                        </p>
+                      </div>
+                      <p className="shrink-0 text-sm font-bold tabular-nums text-slate-700 sm:text-right">
+                        {match.team1_score !== null &&
+                        match.team2_score !== null
+                          ? `${match.team1_score}–${match.team2_score}`
+                          : "—"}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <h2 className="mt-10 font-display text-xl font-semibold text-ink">
+            Trophies
+          </h2>
+          {profile.trophies.length === 0 ? (
+            <p className="mt-2 text-base text-slate-600">No trophies yet.</p>
+          ) : (
+            <ul className={groupClass}>
+              {profile.trophies.map((trophy, index) => (
+                <li
+                  key={`${trophy.tournamentId}-${trophy.category}-${index}`}
+                  className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3"
+                >
+                  <span className="w-fit shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
+                    {trophy.placement === "champion"
+                      ? "Champion"
+                      : trophy.placement === "runner_up"
+                        ? "Runner-up"
+                        : "3rd place"}
+                  </span>
+                  <span className="min-w-0 flex-1 break-words text-[15px] font-semibold text-ink">
+                    {trophy.tournamentTitle}
+                  </span>
+                  <span className="shrink-0 break-words text-sm text-slate-500 sm:text-right">
+                    {categoryLabel(trophy.category)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : null}
+    </div>
+  );
+}
 
 export function PlayerProfileView({
   userId,
@@ -33,15 +305,13 @@ export function PlayerProfileView({
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     getPublicProfile(userId)
       .then((result) => {
-        if (!cancelled) {
-          setProfile(result);
-          setError(null);
-        }
+        if (!cancelled) setProfile(result);
       })
       .catch((caught: unknown) => {
         if (!cancelled) {
@@ -59,181 +329,21 @@ export function PlayerProfileView({
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, attempt]);
+
+  function retry() {
+    setLoading(true);
+    setError(null);
+    setAttempt((current) => current + 1);
+  }
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-10">
-      {onBack ? (
-        <button
-          type="button"
-          onClick={onBack}
-          className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold text-slate-800"
-        >
-          ← Leaderboard
-        </button>
-      ) : null}
-
-      {error ? (
-        <p role="alert" className="mt-6 rounded-lg bg-red-50 px-4 py-3 text-base text-red-800">
-          {error}
-        </p>
-      ) : null}
-
-      {loading ? (
-        <div className="mt-6 grid gap-2" aria-label="Loading profile">
-          <div className="h-9 w-48 animate-pulse rounded-lg bg-slate-200/70" />
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="h-[60px] animate-pulse rounded-2xl bg-slate-200/70"
-            />
-          ))}
-        </div>
-      ) : profile ? (
-        <>
-          <h1
-            className={`font-display text-3xl font-bold tracking-tight text-ink ${onBack ? "mt-6" : ""}`}
-          >
-            {profile.player.name}
-          </h1>
-          <p className="mt-1 text-base text-slate-500">
-            {profile.player.student_id} ·{" "}
-            {profile.player.gender === "male" ? "Male" : "Female"}
-          </p>
-
-          <h2 className="mt-8 text-xl font-semibold text-ink">
-            {profile.currentSeason.label}
-          </h2>
-          {profile.categories.length === 0 ? (
-            <p className="mt-2 text-base text-slate-600">None yet.</p>
-          ) : (
-            <div className={groupClass}>
-              {profile.categories.map((c) => (
-                <div key={c.category} className="flex items-center gap-3 px-4 py-3">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-semibold text-ink">
-                      {categoryLabel(c.category)}
-                    </span>
-                    <span className="block text-sm text-slate-500">
-                      {c.tier === "ranked" ? `Rank #${c.rank}` : "Provisional"}
-                    </span>
-                  </span>
-                  <span className="shrink-0 tabular-nums">
-                    <span className="text-base font-bold text-ink">
-                      {Math.round(c.rating)}
-                    </span>{" "}
-                    <span className="text-sm text-slate-500">
-                      ({c.wins}W–{c.losses}L · {Math.round(c.win_rate * 100)}%)
-                    </span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {profile.archivedSeasons.length > 0 ? (
-            <>
-              <h2 className="mt-10 text-xl font-semibold text-ink">
-                Archived seasons
-              </h2>
-              <div className={groupClass}>
-                {profile.archivedSeasons.map((archived) => (
-                  <div
-                    key={archived.season.id ?? archived.season.label}
-                    className="px-4 py-3"
-                  >
-                    <p className="text-[15px] font-semibold text-ink">
-                      {archived.season.label}
-                    </p>
-                    {archived.categories.map((c) => (
-                      <p
-                        key={c.category}
-                        className="mt-1 flex items-baseline justify-between gap-3 text-sm text-slate-600"
-                      >
-                        <span className="min-w-0 flex-1 truncate">
-                          {categoryLabel(c.category)}
-                        </span>
-                        <span className="shrink-0 tabular-nums">
-                          {Math.round(c.rating)} ({c.wins}W–{c.losses}L ·{" "}
-                          {Math.round(c.win_rate * 100)}%)
-                        </span>
-                      </p>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : null}
-
-          <h2 className="mt-10 text-xl font-semibold text-ink">
-            Match history
-          </h2>
-          {profile.matches.length === 0 ? (
-            <p className="mt-2 text-base text-slate-600">None yet.</p>
-          ) : (
-            <ul className={groupClass}>
-              {profile.matches.map((m) => (
-                <li key={m.match_id} className="px-4 py-3">
-                  <p className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">
-                      {categoryLabel(m.category)} · {teamText(m.players, 1)} vs{" "}
-                      {teamText(m.players, 2)}
-                    </span>
-                    <span className="shrink-0 text-sm font-bold tabular-nums text-slate-600">
-                      {m.team1_score !== null && m.team2_score !== null
-                        ? `${m.team1_score}–${m.team2_score}`
-                        : ""}
-                    </span>
-                  </p>
-                  <p
-                    className={`mt-0.5 text-sm font-medium ${
-                      m.status === "voided"
-                        ? "text-red-700"
-                        : m.won
-                          ? "text-emerald-700"
-                          : "text-slate-500"
-                    }`}
-                  >
-                    {m.status === "voided"
-                      ? `Voided${m.void_reason ? `: ${m.void_reason}` : ""}`
-                      : m.won
-                        ? "Won"
-                        : "Lost"}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <h2 className="mt-10 text-xl font-semibold text-ink">Trophies</h2>
-          {profile.trophies.length === 0 ? (
-            <p className="mt-2 text-base text-slate-600">None yet.</p>
-          ) : (
-            <ul className={groupClass}>
-              {profile.trophies.map((trophy, i) => (
-                <li
-                  key={`${trophy.tournamentId}-${trophy.category}-${i}`}
-                  className="flex items-center gap-3 px-4 py-3"
-                >
-                  <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
-                    {trophy.placement === "champion"
-                      ? "Champion"
-                      : trophy.placement === "runner_up"
-                        ? "Runner-up"
-                        : "3rd place"}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">
-                    {trophy.tournamentTitle}
-                  </span>
-                  <span className="shrink-0 text-sm text-slate-500">
-                    {categoryLabel(trophy.category)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      ) : null}
-    </div>
+    <ProfileView
+      profile={profile}
+      loading={loading}
+      error={error}
+      onBack={onBack}
+      onRetry={retry}
+    />
   );
 }
