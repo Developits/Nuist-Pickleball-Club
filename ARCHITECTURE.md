@@ -1,5 +1,22 @@
 # ARCHITECTURE — NUIST Pickleball Platform
 
+## Group 14 release design — 2026-12-23 (planned)
+
+The [product decisions](PRD.md) and [release checklist](TASKS.md) distinguish requirements from deployed behavior.
+
+```mermaid
+flowchart TD
+  UI["Presentation: React SPA on phones and computers"] -->|HTTPS JSON and session cookie| API["Application: Cloudflare Pages Functions"]
+  API -->|Authorized live events via SSE| UI
+  API -->|Prepared SQL and atomic batches| DB["Data: D1 / SQLite"]
+```
+
+Keep the SPA and API logically separate in the same deployment. Check session, current role, ownership and lifecycle on the server for every mutation. Recheck the expected state at write time. Commit dependent rows, notifications and audit events consistently. Reject stale edits with 409. Exclude student numbers from member-facing responses for other players.
+
+For the course migration, check existing rows before adding constraints. Preserve historical references and independent audit snapshots. Verify constraints on both a fresh database and a populated local upgrade. Record the final schema and actual relationships in D-2.
+
+For later offline scoring, persist each pending event in IndexedDB before acknowledging local storage. Scope queues by account and match, replay in order with stable operation IDs and recheck authority on reconnect. Stop on conflicts, show the official score alongside pending events and require reconciliation before finalization. Never replay another account's queue. Test reload, duplicate delivery, reassignment and storage failure before advertising offline durability.
+
 **Status:** Confirmed in **T-001** (2026-12-10). Product rules live in `PRD.md`; this document covers *how* we build it, not *what*.
 
 ## 1. Principles

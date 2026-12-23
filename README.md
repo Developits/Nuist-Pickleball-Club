@@ -42,8 +42,16 @@ exercise the login/registration forms, which call `/api/*`:
 cp .dev.vars.example .dev.vars   # then set a random JWT_SECRET (≥32 chars)
 npm run build
 npm run db:migrate:local
+npm run seed:demo                # synthetic classroom accounts (local only)
 npm run pages:dev                # http://localhost:8788, probe: /api/health
 ```
+
+Demo accounts (local only, created by `seed:demo`): supervisor
+`202600000001` / `DemoSuper2026!`; players `202600000101`–`104` and
+`202600000201`–`204` / `DemoPlayer2026!`. Course CRUD endpoints are
+documented in [`docs/api/crud.md`](docs/api/crud.md); the full route
+list is in [`docs/api/endpoints.md`](docs/api/endpoints.md). The
+consolidated fresh-install schema is `database/schema.sql`.
 
 ## Scripts
 
