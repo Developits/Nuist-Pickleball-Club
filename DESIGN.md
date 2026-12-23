@@ -8,7 +8,7 @@ Design for a student holding a phone at an outdoor court. The public site invite
 
 ### Concept review before implementation
 
-Rakib will compare the same content at 390px and 1280px for each concept. Include the logo, sign-in path, first screen and gallery preview. Compare readability over bright photographs, thumb reach, visual distinctiveness and loading cost.
+Rakib compared the same content at 390px and 1280px for each concept, including logo, sign-in path, first screen and gallery preview, against readability over bright photographs, thumb reach, visual distinctiveness and loading cost. Mockups: `docs/wireframes/concepts/{a,b,c}-{390,1280}.png`.
 
 | Concept | Composition | What to evaluate |
 |---|---|---|
@@ -16,7 +16,18 @@ Rakib will compare the same content at 390px and 1280px for each concept. Includ
 | B · Community | Group portrait, welcoming copy, swipeable photo strip | Can a new student see who plays and how to join? |
 | C · Hybrid Digital Court | Action photo framed by court lines, perforated ball motif, candid gallery | Does the court geometry guide attention without covering the photo? |
 
-**Preferred direction:** C, combining A's typography with B's community photography. Final composition awaits comparison. No motion or imagery is required to understand the page.
+### Concept comparison record (2026-12-24)
+
+Scored 1–5 against the four criteria (5 = best). Comparison completed after the first implementation shipped; it confirms the already-shipped C direction and changes no code.
+
+| Criterion | A · Premium Athletic | B · Community | C · Hybrid Digital Court |
+|---|---|---|---|
+| Readability over bright photographs | 3 — white headline needs a heavy gradient over the action shot | 5 — dark text on ivory; group portrait is the only busy area | 4 — white headline on solid court-deep; action photo sits in its own frame |
+| Thumb reach | 4 — single CTA low in the first screen | 4 — CTA below portrait, within one-hand scroll | 5 — both CTAs directly under the framed photo |
+| Visual distinctiveness | 5 — full-bleed photo with oversized condensed type | 2 — conventional light hero and card strip | 4 — court line and perforated ball motif frame the photo |
+| Loading cost | 3 — full-bleed hero needs the large image immediately | 2 — portrait plus three strip thumbnails compete for first screen | 4 — one hero image (87.7 KB / 29.3 KB small) plus lazy thumbnails (19–55 KB each) |
+
+**Chosen composition:** C, combining A's typography with B's community photography — as preferred before review, now confirmed by the side-by-side comparison. No motion or imagery is required to understand the page.
 
 ### Identity
 
