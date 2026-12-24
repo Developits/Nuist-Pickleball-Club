@@ -17,9 +17,10 @@
   - `functions/lib/tournaments.ts` — atomic guarded draft delete.
   - `docs/api/crud.md`, `docs/course/test-evidence/**`, `docs/design/supervisor-evidence/README.md`.
   - `package.json` merge resolution includes both `tests/supervisorUi.test.ts` and player tests.
-- [ ] Confirm `npm run check` on merged revision: current branch at `784496d` passed lint, typecheck, **229/229 tests** and production build.
-- [ ] Confirm review notes/risks:
-  - D-3 browser QA complete: D3-01–14 PASS with all 41/41 manifest evidence files (33 rows) captured. BUG-002/003/004/005 found/fixed/verified; D3-08 failed-save evidence complete.
+- [x] Confirm `npm run check` on merged revision: final evidence audit at `bcee506` (latest code `ad04965`) passed lint, typecheck, **232/232 tests** and production build.
+- [x] Confirm review notes/risks:
+  - D-3 browser QA complete: D3-01–14 PASS with all 41/41 manifest evidence files (33 rows) captured and audited. BUG-002/003/004/005 found/fixed/verified; D3-08 failed-save evidence complete; 5/5 defects Verified, 0 open.
+  - Test-Report assembled: `docs/course/test-report.html` + `docs/course/Test-Report.pdf` (11 A4 pages, searchable, no secrets/real data/TBD). Nahidul database/scoring evidence and final freeze/tag remain labelled pending limitations, not passes.
   - Main evidence at `97d8012` reports 219 tests; Jafor's latest pagination evidence on local `feat/profile-history-pagination` (`219bd22`) reports 221 tests and still needs merge/coordination.
 
 ## 2. G14 status checklist for `TASKS.md` (do not edit board yourself)
@@ -40,7 +41,7 @@
 - [x] Failed-save recovery implemented in `NoticesManager.tsx` (retain inputs, Retry publish/save, reconcile before repost, idempotent PUT).
 - [x] Browser failed-save simulation on phone completed: D3-08 PASS at `b5545a1` — failed PUT retained title/body/pin, Retry once saved one change, public API updated pinned, one update audit; screenshots `notices-failed-save-390.png`, `notices-retry-success-390.png`.
 - [x] D3-14 slow-network duplicate-write evidence and D3-10–13 browser evidence completed: D3-10–14 PASS at `c21f0df` / `ad04965`; 20 remaining screenshots captured; final evidence gathering review ready for Test-Report/PR.
-- [ ] `Test-Report.pdf`: inputs prepared in `docs/course/test-evidence/test-report-inputs.md`; final PDF still needs pending items and leader assembly.
+- [x] `Test-Report.pdf`: assembled in `docs/course/Test-Report.pdf` with `docs/course/test-report.html`; 11 A4 pages, searchable, required sections, 35 functional cases, 8 unit results, API matrix, 5 verified defects; pending leader items explicitly marked. Leader should review and replace pending limitations if evidence arrives before submission.
 
 ## 3. Missing evidence requested from Nahidul
 
@@ -50,10 +51,10 @@
 
 ## 4. Final Test-Report assembly request
 
-- [ ] Collect `team-index.md` evidence from all members; resolve or explicitly mark pending items (D-3 browser QA, Nahidul database/integration evidence, player pagination merge).
-- [ ] Use `test-report-inputs.md` as report source: environment/revision, plan, 20 gathered functional cases + outcomes, ≥5 unit results, valid/invalid API matrix, severity/fix/retest evidence.
-- [ ] After D-3 browser QA runs, add supervisor browser cases/results and screenshot links from `docs/design/supervisor-evidence/`.
-- [ ] Produce `docs/course/Test-Report.pdf` with environment, revision, plan, ≥15 functional cases across roles, steps/expected/actual/pass-fail, ≥5 unit results, valid/invalid API checks, severity, fix status and regression evidence; verify PDF opens and contains no secrets/personal data.
+- [x] Collect `team-index.md` evidence from all members; resolve or explicitly mark pending items (Nahidul database/integration evidence and final freeze/tag marked pending; D-3 browser QA complete; player pagination merge note recorded).
+- [x] Use `test-report-inputs.md` as report source: environment/revision, plan, 21 role/API cases + 14 D3 browser cases with outcomes, 8 unit results, valid/invalid API matrix, severity/fix/retest evidence.
+- [x] After D-3 browser QA runs, add supervisor browser cases/results and screenshot links from `docs/design/supervisor-evidence/` into `docs/course/test-report.html` and `docs/course/Test-Report.pdf`.
+- [x] Produce `docs/course/Test-Report.pdf` with environment, revision, plan, ≥15 functional cases across roles, steps/expected/actual/pass-fail, ≥5 unit results, valid/invalid API checks, severity, fix status and regression evidence; verify PDF opens, text is searchable, 11 A4 pages, and contains no secrets/personal data/TBD.
 - [ ] Confirm final ZIP/submission checklist in `docs/course/submission.md` (leader owns private archive/email).
 
 ## 5. Delivery note

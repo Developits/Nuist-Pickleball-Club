@@ -41,3 +41,5 @@ When fixing a defect in scope:
 ## Current open defects
 
 No open defects. BUG-001 through BUG-005 are Verified; all D3-01–14 browser cases passed.
+
+**Final audit (2026-12-24, revision `bcee506` / latest code `ad04965`):** 5 Verified, 0 Open, 0 In progress, 0 Deferred; all regression evidence paths resolve; `npm run check` 232/232 tests pass. Task 5 audit found no new defects.
