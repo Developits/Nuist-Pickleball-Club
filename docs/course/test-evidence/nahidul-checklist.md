@@ -4,7 +4,7 @@
 **To:** ISLAM MD NAHIDUL (@Developits)  
 **Date:** 2026-12-24  
 **Branch:** `feat/supervisor-accessibility`  
-**PR:** `<pending — insert PR URL before sending>`  
+**PR:** https://github.com/Developits/Nuist-Pickleball-Club/pull/49  
 **Evidence inputs:** [`team-index.md`](team-index.md), [`test-report-inputs.md`](test-report-inputs.md), [`D-3.md`](D-3.md), [`bug-log.md`](bug-log.md)
 
 ## 1. Review and merge request
