@@ -554,7 +554,11 @@ export default function App() {
       <main className="flex-1">
         {activeView === "home" &&
           (user ? (
-            <PlayerHome user={user} onOpenChallenge={openChallenges} />
+            <PlayerHome
+              user={user}
+              onOpenChallenge={openChallenges}
+              onOpenTournament={openTournament}
+            />
           ) : (
             <PublicHomeView
               onCreateAccount={() => setView("register")}

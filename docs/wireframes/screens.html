@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NPC — D-2 Wireframes (Rakib, G14-08)</title>
+<style>
+  @page { size: A4 portrait; margin: 12mm; }
+  body { font-family: sans-serif; color: #111827; margin: 0; }
+  .screen { page-break-after: always; }
+  .screen:last-child { page-break-after: auto; }
+  h1 { font-size: 22pt; margin: 0 0 4mm; }
+  h2 { font-size: 15pt; margin: 0 0 2mm; }
+  .meta { font-size: 10pt; color: #475569; margin: 0 0 4mm; }
+  img.shot { width: 100%; max-height: 235mm; object-fit: contain; border: 1px solid #cbd5e1; border-radius: 4mm; }
+  img.shot.narrow { width: 62%; display: block; margin: 0 auto; }
+  ul { font-size: 11pt; line-height: 1.5; }
+  .note { font-size: 10pt; color: #475569; }
+</style>
+</head>
+<body>
+
+<section class="screen">
+  <h1>NPC public website — wireframes</h1>
+  <p class="meta">G14-08 deliverable · Rakib (public home, gallery, guest navigation) · Base revision 7d7f31f (main, PR #42 merged) · Guest captures 2026-12-24 on branch feat/public-home-evidence</p>
+  <p>Distinct screens: guest home, guest events, guest gallery, sign-in, player home, supervisor home. Phone (390px) and desktop (1280px) captures are shown for the guest home; viewport variants of one screen count as one screen.</p>
+  <p class="note">Events capture uses synthetic demo data (one upcoming tournament, one pinned notice) served locally. Player and supervisor captures are earlier teammate captures from 2026-12-11 (docs/design/redesign/), reused with source labelled because current captures were not available at assembly time.</p>
+</section>
+
+<section class="screen">
+  <h2>1 · Guest home — phone 390px</h2>
+  <p class="meta">Route: guest home · Capture: 2026-12-24, revision 7d7f31f</p>
+  <img class="shot narrow" src="../design/redesign/guest-home-390.png" alt="Guest home on phone">
+</section>
+
+<section class="screen">
+  <h2>2 · Guest home — desktop 1280px</h2>
+  <p class="meta">Route: guest home · Capture: 2026-12-24, revision 7d7f31f</p>
+  <img class="shot" src="../design/redesign/guest-home-1280.png" alt="Guest home on desktop">
+</section>
+
+<section class="screen">
+  <h2>3 · Guest events — phone 390px</h2>
+  <p class="meta">Route: guest home #events · Synthetic demo event and pinned notice · Capture: 2026-12-24</p>
+  <img class="shot narrow" src="../design/redesign/guest-events-390.png" alt="Guest events section">
+</section>
+
+<section class="screen">
+  <h2>4 · Guest gallery — desktop 1280px</h2>
+  <p class="meta">Route: guest home #gallery · Four-photo preview, View all photos opens the full viewer · Capture: 2026-12-24</p>
+  <img class="shot" src="../design/redesign/guest-gallery-1280.png" alt="Guest gallery section">
+</section>
+
+<section class="screen">
+  <h2>5 · Sign-in — phone 390px</h2>
+  <p class="meta">Route: sign-in view from header or hero · Capture: 2026-12-24</p>
+  <img class="shot narrow" src="../design/redesign/guest-signin-390.png" alt="Sign-in form on phone">
+</section>
+
+<section class="screen">
+  <h2>6 · Player home (teammate screen)</h2>
+  <p class="meta">Owner: Jafor · Earlier capture 2026-12-11, reused and labelled · Source: docs/design/redesign/player-home-top.png</p>
+  <img class="shot" src="../design/redesign/player-home-top.png" alt="Player home">
+</section>
+
+<section class="screen">
+  <h2>7 · Supervisor home (teammate screen)</h2>
+  <p class="meta">Owner: Fahim · Earlier capture 2026-12-11, reused and labelled · Source: docs/design/redesign/supervisor.png</p>
+  <img class="shot" src="../design/redesign/supervisor.png" alt="Supervisor home">
+</section>
+
+<section class="screen">
+  <h2>Navigation paths</h2>
+  <ul>
+    <li><strong>Guest:</strong> header sections in page order — How it works (#how) → Events (#events) → Community (#community) → Courts (#courts) → Gallery (#gallery). Events link appears only when the events section renders.</li>
+    <li><strong>Join:</strong> Join NPC (header or hero) → registration view. <strong>Sign in:</strong> header or hero → sign-in view. Browser Back returns to the previous view.</li>
+    <li><strong>Member:</strong> bottom tabs — Home, Play (challenges), Events (tournaments), Rank (leaderboard), Me (profile). Supervisor adds the Manage entry.</li>
+    <li><strong>Gallery:</strong> thumbnail or View all photos → full-screen viewer with caption, Previous/Next, Close, Escape, and arrow-key navigation across all photos.</li>
+  </ul>
+</section>
+
+</body>
+</html>
