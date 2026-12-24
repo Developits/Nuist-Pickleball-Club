@@ -1,0 +1,102 @@
+{
+  "base": "http://127.0.0.1:8799",
+  "revision": "c618044322cc49a4d20a62bbfaa7e1d688874ef6",
+  "date": "2026-12-24T01:56:52.002Z",
+  "accounts": [
+    "202600000001 supervisor",
+    "202600000101 Alex",
+    "202600000102 Ben",
+    "202600000103 Chen spectator",
+    "202600000203 Grace referee"
+  ],
+  "challenge": {
+    "challengeId": 1,
+    "checks": [
+      {
+        "name": "synthetic challenge prepared",
+        "detail": "Challenge #1: Alex Morgan vs Ben Carter, referee Grace Liu"
+      },
+      {
+        "name": "invitation screen",
+        "detail": "Ben sign-in shows REVIEW INVITATION with Accept/Decline; screenshot invitation-390.png"
+      },
+      {
+        "name": "accept invitation",
+        "detail": "Ben accepted invitation through UI"
+      },
+      {
+        "name": "referee start match",
+        "detail": "Grace accepted and started match; live scoring overlay opened"
+      },
+      {
+        "name": "toss and setup",
+        "detail": "Coin call/flip, serve choice, side choice, first servers, Start game"
+      },
+      {
+        "name": "referee scoring",
+        "detail": "Rally taps recorded in live scoring; screenshot referee-scoring-390.png"
+      },
+      {
+        "name": "spectator live update",
+        "detail": "Non-referee participant page showed Live score and updated after next rally"
+      },
+      {
+        "name": "submit result",
+        "detail": "Completed game submitted; scoring overlay closed"
+      },
+      {
+        "name": "rankings updated",
+        "detail": "Leaderboard shows Alex (1633.0410806213015) and Ben (1541.9589193786985); screenshot rankings-390.png"
+      }
+    ],
+    "benPageErrors": [],
+    "gracePageErrors": [],
+    "leaderboard": {
+      "alex": {
+        "user_id": 2,
+        "student_id": "202600000101",
+        "name": "Alex Morgan",
+        "gender": "male",
+        "rating": 1633.0410806213015,
+        "matches": 13,
+        "wins": 10,
+        "losses": 3,
+        "win_rate": 0.7692307692307693,
+        "tier": "ranked",
+        "rank": 1
+      },
+      "ben": {
+        "user_id": 3,
+        "student_id": "202600000102",
+        "name": "Ben Carter",
+        "gender": "male",
+        "rating": 1541.9589193786985,
+        "matches": 11,
+        "wins": 6,
+        "losses": 5,
+        "win_rate": 0.5454545454545454,
+        "tier": "ranked",
+        "rank": 2
+      }
+    }
+  },
+  "tournament": {
+    "tournamentId": 1,
+    "fixtureId": 1,
+    "checks": [
+      {
+        "name": "synthetic tournament draw published",
+        "detail": "Tournament #1, fixture #1: Final mens_singles"
+      },
+      {
+        "name": "spectator fixture started",
+        "detail": "Referee started fixture; tournament/spectator live view should update"
+      },
+      {
+        "name": "tournament spectator SSE update",
+        "detail": "Signed-in member page updated Game 1: 0–0 → 1–0 without reload; screenshot tournament-spectator-live-390.png"
+      }
+    ],
+    "pageErrors": []
+  }
+}

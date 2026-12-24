@@ -28,7 +28,9 @@ Legacy POST `/pin` and `/delete` remain for compatibility.
 
 PUT is allowed only in `draft`, `registration_open` or `closed`.
 DELETE is allowed only for an empty `draft` (no entries or fixtures);
-dependent draft categories are removed in the same batch.
+the guarded batch writes the delete audit row and deletes the tournament,
+with categories removed by foreign-key cascade only when that delete
+succeeds.
 
 ## Challenges — creator (Player)
 

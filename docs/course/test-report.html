@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test Report — NUIST Pickleball Club (Group 14)</title>
+  <style>
+    :root {
+      --court: #0b4938;
+      --court-deep: #071f19;
+      --lime: #c6f44d;
+      --ink: #17221e;
+      --muted: #52605a;
+      --line: #cfd8d2;
+      --soft: #f4f7f3;
+      --warn: #8a3b12;
+      --pass: #125c38;
+      --pass-bg: #e4f4ea;
+      --pending-bg: #fff6e8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #eef2ee;
+      color: var(--ink);
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      font-size: 14.5px;
+      line-height: 1.46;
+    }
+
+    main {
+      width: min(1040px, 100%);
+      margin: 0 auto;
+      padding: 36px 44px 56px;
+      background: #fff;
+    }
+
+    header.cover {
+      border-bottom: 4px solid var(--court);
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--court);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3 {
+      color: var(--court-deep);
+      line-height: 1.2;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 33px;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      margin: 28px 0 10px;
+      padding-bottom: 5px;
+      border-bottom: 2px solid var(--line);
+      font-size: 21px;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    h3 {
+      margin: 18px 0 6px;
+      font-size: 16px;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    p { margin: 7px 0; }
+
+    .subtitle {
+      margin: 0 0 14px;
+      font-size: 17px;
+      color: var(--court);
+      font-weight: 600;
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px 24px;
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .meta div { margin: 0; }
+    .meta strong { color: var(--ink); }
+
+    nav.toc {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 16px;
+      margin: 18px 0 8px;
+      break-inside: avoid;
+    }
+
+    nav.toc h2 {
+      margin: 0 0 4px;
+      border: 0;
+      padding: 0;
+      font-size: 15px;
+    }
+
+    nav.toc ol {
+      margin: 4px 0;
+      padding-left: 22px;
+      columns: 2;
+      font-size: 13.5px;
+    }
+
+    nav.toc li { margin: 1px 0; }
+
+    .callout {
+      border-left: 4px solid var(--court);
+      background: var(--soft);
+      padding: 9px 13px;
+      margin: 12px 0;
+      break-inside: avoid;
+    }
+
+    .warning {
+      border-left-color: var(--warn);
+      background: var(--pending-bg);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px;
+      margin: 12px 0 16px;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 9px 11px;
+      background: #fbfdfb;
+      break-inside: avoid;
+    }
+
+    .stat strong {
+      display: block;
+      color: var(--court-deep);
+      font-size: 20px;
+      line-height: 1.15;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    ul, ol { margin: 7px 0; padding-left: 22px; }
+    li { margin: 3px 0; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px;
+      font-size: 12.4px;
+    }
+
+    caption {
+      caption-side: top;
+      text-align: left;
+      font-weight: 700;
+      color: var(--court-deep);
+      padding: 3px 0 5px;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 5px 7px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--court);
+      color: #fff;
+      font-size: 11.4px;
+      letter-spacing: 0.02em;
+    }
+
+    tbody tr:nth-child(even) { background: #f8faf8; }
+
+    td.id {
+      white-space: nowrap;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 11.6px;
+      font-weight: 700;
+      color: var(--court-deep);
+    }
+
+    td.status {
+      white-space: nowrap;
+      font-weight: 700;
+      color: var(--pass);
+    }
+
+    .pass {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: var(--pass-bg);
+      color: var(--pass);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pending {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: var(--pending-bg);
+      color: var(--warn);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .path {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 11.2px;
+      overflow-wrap: anywhere;
+    }
+
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 0.92em;
+      background: #eef3ee;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    a { color: var(--court); }
+    .small { color: var(--muted); font-size: 12.3px; }
+
+    @page {
+      size: A4;
+      margin: 15mm 13mm 16mm;
+    }
+
+    @media print {
+      body { background: #fff; font-size: 9.6pt; line-height: 1.35; }
+      main { width: auto; margin: 0; padding: 0; }
+      header.cover { margin-bottom: 14px; padding-bottom: 11px; }
+      h1 { font-size: 23pt; }
+      h2 { font-size: 14.5pt; margin-top: 20px; }
+      h3 { font-size: 11.5pt; margin-top: 14px; }
+      p, li { orphans: 3; widows: 3; }
+      table { font-size: 8.1pt; margin: 6px 0 10px; }
+      th { background: #dfe9e3 !important; color: #071f19 !important; font-size: 7.8pt; }
+      tr, .stat, .callout, nav.toc { break-inside: avoid; page-break-inside: avoid; }
+      thead { display: table-header-group; }
+      .page-break { break-before: page; page-break-before: always; }
+      a { color: inherit; text-decoration: none; }
+      .no-print { display: none; }
+    }
+
+    @media (max-width: 720px) {
+      main { padding: 22px 16px 38px; }
+      .meta, .summary-grid { grid-template-columns: 1fr; }
+      nav.toc ol { columns: 1; }
+      table { display: block; overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header class="cover">
+    <p class="eyebrow">Group 14 · Software Project Training · Course Release</p>
+    <h1>Test Report</h1>
+    <p class="subtitle">NUIST Pickleball Club Platform</p>
+    <div class="meta">
+      <div><strong>Document:</strong> Test Report (final course release)</div>
+      <div><strong>Date:</strong> 24 December 2026 (China Standard Time, UTC+8)</div>
+      <div><strong>Group:</strong> 14 — Rakib Nur Alam, Jafor Abdullah Bin, TM Fahim Faisal, Islam Md Nahidul</div>
+      <div><strong>Repository:</strong> https://github.com/Developits/Nuist-Pickleball-Club</div>
+      <div><strong>Evidence revision:</strong> <code>bcee506</code> (latest application change <code>ad04965</code>)</div>
+      <div><strong>Verification command:</strong> <code>npm run check</code> — lint, typecheck, 232/232 tests, production build</div>
+      <div><strong>Stack:</strong> React 19 + Vite 8.4.2, Cloudflare Pages Functions, D1/SQLite, Node <code>v26.13.1</code></div>
+      <div><strong>Status:</strong> Course release verification complete; leader-owned pending items are labelled in section 9</div>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="Contents">
+    <h2>Contents</h2>
+    <ol>
+      <li>Executive summary</li>
+      <li>Environment and revision</li>
+      <li>Test plan</li>
+      <li>Functional test cases</li>
+      <li>Unit and integration test results</li>
+      <li>Valid and invalid API checks</li>
+      <li>Defects, severity, fixes and regression evidence</li>
+      <li>Evidence inventory and privacy</li>
+      <li>Pending limitations and handoff</li>
+      <li>Conclusion</li>
+    </ol>
+  </nav>
+
+  <section id="summary">
+    <h2>1. Executive summary</h2>
+    <p>
+      This report records the verification of the NUIST Pickleball Club release across
+      guest/public, player, supervisor and API roles. All functional cases in this report
+      have recorded steps, expected behaviour, observed actual behaviour, a Pass/Fail
+      outcome and an evidence reference. Results come from committed browser, API and
+      automated evidence; pending items owned outside the verification scope are listed
+      separately in section 9 rather than counted as passes.
+    </p>
+    <div class="summary-grid">
+      <div class="stat"><strong>35</strong><span>functional cases reported (21 guest/player/supervisor role and API cases + 14 D-3 browser QA cases)</span></div>
+      <div class="stat"><strong>232 / 232</strong><span>automated tests passing in <code>npm run check</code> at <code>bcee506</code></span></div>
+      <div class="stat"><strong>41 / 41</strong><span>supervisor evidence files present across 33 manifest rows (38 PNG + 3 logs)</span></div>
+      <div class="stat"><strong>5 / 5</strong><span>logged defects verified with regression evidence; 0 open defects</span></div>
+    </div>
+    <div class="callout">
+      <strong>Release conclusion:</strong> all executable in-scope functional, API, browser,
+      accessibility, responsiveness, failed-save recovery and duplicate-write checks passed
+      on the recorded revision. Nahidul-owned database/scoring integration evidence and the
+      final freeze/tag remain pending limitations for the leader; they are not reported as
+      failures or as completed checks.
+    </div>
+  </section>
+
+  <section id="environment">
+    <h2>2. Environment and revision</h2>
+    <table>
+      <caption>Table 1. Test environment, accounts and revision details</caption>
+      <thead>
+        <tr><th style="width: 24%">Field</th><th>Recorded value</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Project</td><td>NUIST Pickleball Club — React SPA + Cloudflare Pages Functions + D1/SQLite</td></tr>
+        <tr><td>Runtime/tooling</td><td>Node <code>v26.13.1</code>; npm <code>11.20.0</code>; Vite <code>8.4.2</code>; TypeScript; ESLint; Node built-in <code>node --test</code></td></tr>
+        <tr><td>Local runtime</td><td>Wrangler Pages dev on localhost; isolated local D1 state under <code>/tmp/opencode/d3-qa-state</code> on port <code>8799</code> for supervisor QA; existing local demo setup on port <code>8788</code> for earlier role evidence</td></tr>
+        <tr><td>Browser evidence</td><td>Playwright-driven Google Chrome 159 (<code>159.0.8154.112</code>); viewports 320×568, 375×667, 390×844, 768×1024, 1280×800 and 1440×900 CSS px where stated</td></tr>
+        <tr><td>Synthetic accounts and data</td><td>Synthetic demo supervisor <code>202600000001</code>; synthetic demo players <code>202600000101</code>–<code>204</code> and extra synthetic accounts as listed in role evidence. Synthetic tournament/notice fixtures only. No real student records, production sessions, cookies, tokens or secrets are included.</td></tr>
+        <tr><td>Guest/public evidence revision</td><td><code>f6dbbfe</code> / <code>f8b867b</code> (source-identical to main for guest scope), 2026-12-24</td></tr>
+        <tr><td>Player evidence revision</td><td>Main capture <code>97d8012</code>; pagination follow-up <code>219bd22</code> on local branch <code>feat/profile-history-pagination</code> (merge coordination pending at collection)</td></tr>
+        <tr><td>Supervisor implementation revisions</td><td><code>0b9d297</code> (stale-delete race), <code>fc8534a</code> (notices), <code>784496d</code> (route guard), <code>bea06b6</code> (conflict persistence), <code>b5545a1</code>, <code>c21f0df</code> (long-text wrap), <code>ad04965</code> (200% zoom)</td></tr>
+        <tr><td>Final evidence audit revision</td><td><code>bcee506</code> on <code>fix/d3-browser-qa-test-report</code>; latest application change <code>ad04965</code>; clean tracked tree at audit start</td></tr>
+        <tr><td>Final integrated command</td><td><code>npm run check</code> at <code>bcee506</code> (24 Dec 2026): lint pass, typecheck pass, <strong>232/232 tests pass</strong>, production build pass</td></tr>
+        <tr><td>Demo rehearsal evidence</td><td>G14-01 local rehearsal: supervisor segment <code>e535e5f</code>; full invitation/scoring/spectator/rankings segment <code>c618044</code>. Evidence in <code>docs/course/evidence/demo/</code>.</td></tr>
+        <tr><td>Final release tag/submission archive</td><td><span class="pending">Pending leader</span> — final integrated revision/tag and ZIP/email submission are owned by the team leader (section 9)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="plan">
+    <h2>3. Test plan</h2>
+    <ol>
+      <li><strong>Functional browser checks by role:</strong> guest/public home, notices, tournaments and navigation (G-01–G-06); player Home/Profile states and accessibility (P-01–P-09); supervisor tournaments and notices workflows in a real browser at phone and desktop widths (D3-01–D3-14).</li>
+      <li><strong>Automated unit/API checks:</strong> <code>node --test</code> covers auth and role guards, tournament and notice handlers, validation/filter helpers, scoring, challenges, notifications, ratings, profile pagination, UI source invariants and D1 migrations through in-memory SQLite (<code>tests/fakeD1.ts</code>).</li>
+      <li><strong>API contract checks:</strong> valid and invalid status codes for supervisor tournament and notice routes — guest <code>401</code>, wrong role <code>403</code>, validation <code>400</code>, missing record <code>404</code>, conflict <code>409</code>, successful create/update/delete <code>200/201</code>.</li>
+      <li><strong>Responsive and accessibility checks:</strong> 320–1440 px widths, long unbroken text, keyboard-only focus order and visible focus, 200% text zoom, <code>prefers-reduced-motion: reduce</code>, named confirmation dialogs and focus restore.</li>
+      <li><strong>Failure and recovery checks:</strong> unavailable assets/APIs, failed tournament edit and failed pinned-notice save retaining values, one-time Retry save without duplicate rows/audit, slow network busy/disabled states blocking duplicate writes.</li>
+      <li><strong>Defect and regression flow:</strong> reproduce failure, write failing regression test where in scope, implement the smallest fix, rerun the targeted test and full <code>npm run check</code>, then record severity/fix/retest in <code>docs/course/test-evidence/bug-log.md</code>.</li>
+    </ol>
+  </section>
+
+  <section id="functional">
+    <h2>4. Functional test cases</h2>
+    <p>
+      Statuses below are observed outcomes from committed evidence, not planned results.
+      Evidence paths are relative to the repository root. All 20 guest, player and
+      supervisor API/automated cases plus all 14 D-3 browser QA cases passed.
+    </p>
+
+    <h3>4.1 Guest and public cases (G-01–G-06)</h3>
+    <table>
+      <caption>Table 2. Guest/public functional cases — evidence: <span class="path">docs/design/guest-evidence.md</span></caption>
+      <thead>
+        <tr><th style="width: 7%">ID</th><th style="width: 13%">Role / area</th><th style="width: 23%">Steps (summary)</th><th style="width: 18%">Expected</th><th style="width: 27%">Actual</th><th style="width: 12%">Pass/Fail</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="id">G-01</td><td>Guest / image failure</td><td>Abort all <code>*.webp</code>; load guest home at 390 and 1280.</td><td>Gallery uses SVG fallbacks; hero/courts show alt text; no horizontal overflow.</td><td>4/4 gallery fallbacks, alt text shown, 0px overflow at both widths.</td><td><span class="pass">Pass</span></td></tr>
+        <tr><td class="id">G-02</td><td>Guest / notices API failure</td><td>Delay/abort <code>/api/notices</code>; load guest home.</td><td>Friendly unavailable message; Events link/section consistency; no overflow.</td><td>Warning shown; Events section/link intact; reload recovery clean; 0px overflow.</td><td><span class="pass">Pass</span></td></tr>
+        <tr><td class="id">G-03</td><td>Guest / tournaments API failure</td><td>Delay/abort <code>/api/public/tournaments</code>; reload after restore.</td><td>Warning while unavailable; event and notice titles appear after restore; stale error clears.</td><td>Warning shown; restored content visible; no stale error.</td><td><span class="pass">Pass</span></td></tr>
+        <tr><td class="id">G-04</td><td>Guest / quiet day</td><td>Return empty notices/tournaments responses.</td><td>Events section/navigation hidden; no empty placeholder sections.</td><td>Events hidden by <code>:not(:has(#events))</code>; no empty placeholder.</td><td><span class="pass">Pass</span></td></tr>
+        <tr><td class="id">G-05</td><td>Guest / navigation</td><td>At 390 and 1280 click section anchors, Join NPC, Sign in, browser Back and member tabs after demo sign-in.</td><td>Anchors resolve, auth routes and Back work, member tabs navigate.</td><td>All checks pass at both widths with 0 console errors.</td><td><span class="pass">Pass</span></td></tr>
+        <tr><td class="id">G-06</td><td>Guest / performance budget</td><td>Build at <code>f6dbbfe</code>; measure cold transfer and gzip assets.</td><td>JS ≤150 KB gzip, CSS ≤30 KB gzip, cold mobile ≤600 KB.</td><td>JS 98,507 B; CSS 8,469 B; cold mobile 510,369 B uncompressed; all pass.</td><td><span class="pass">Pass</span></td></tr>
+      </tbody>
+    </table>
+
+    <h3>4.2 Player cases (P-01–P-09)</h3>
+    <table>
+      <caption>Table 3. Player dashboard/profile functional cases — evidence: <span class="path">docs/course/player-evidence.md</span></caption>
+      <thead>
+        <tr><th style="width: 7%">ID</th><th style="width: 13%">Role / area</th><th style="width: 23%">Steps (summary)</th><th style="width: 18%">Expected</th><th style="width: 27%">Actual</th><th style="width: 12%">Pass/Fail</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="id">P-01</td><td>Player / new member</td><td>Sign in as synthetic new member with long display name.</td><td>Priority New challenge; guidance appears; no empty stats/charts/ranks; heading wraps.</td><td>Guidance and New challenge shown; long heading wraps; no overflow at six widths.</td><td><span class="pass">Pass</span></td></tr>
+        <tr><td class="id">P-02</td><td>Player / invited state</td><td>Player has pending challenge where they must accept.</td><td>One priority card with inviter/details and Accept/Decline; no duplicate priority.</td><td>One <code>REVIEW INVITATION</code> card with challenge details and actions.</td><td><span class="pass">Pass</span></td></tr>
+        <tr><td class="id">P-03</td><td>Player / active referee</td><td>Referee has accepted and started assigned match.</td><td>Resume scoring is single priority; no duplicate live spectator row.</td><td><code>Resume scoring</code> card shown for match #8; no duplicate live row.</td><td><span class="pass">Pass</span></td></tr>
+        <tr><td class="id">P-04</td><td>Player / returning stats</td><td>Select ranked category with completed matches.</td><td>Rank, rating, matches, W–L, win rate and five recent results in newest-first order.</td><td>Men's Singles shows Rank #1, 1614, 17 matches, 12–5, 71%, five recent results.</td><td><span class="pass">Pass</span></td></tr>
+        <tr><td class="id">P-05</td><td>Player / provisional category</td><td>Select category with fewer than five matches.</td><td>Provisional label with progress; no numeric rank; stats stay category-specific.</td><td><code>Provisional · 1 of 5 matches</code>, rating 1516, 1–0, 100%; no rank leak.</td><td><span class="pass">Pass</span></td></tr>
+        <tr><td class="id">P-06</td><td>Player / empty season</td><td>Signed-in player has history but no current-season rating rows.</td><td>Distinct empty-season message plus recent history.</td><td><code>No rated categories in this season yet.</code> plus Match #8 history.</td><td><span class="pass">Pass</span></td></tr>
+        <tr><td class="id">P-07</td><td>Player / unavailable data</td><td>Return HTTP 500 for challenges/tournaments APIs while profile still loads.</td><td>Independent alerts/retry controls; unaffected stats remain rendered.</td><td>Independent alerts/Retry shown; Men's Singles statistics remain visible.</td><td><span class="pass">Pass</span></td></tr>
+        <tr><td class="id">P-08</td><td>Player / profile detail</td><td>Open own profile from Me tab.</td><td>Current-season stats, provisional progress, full match detail rows and trophies state.</td><td>Stats, provisional progress, match #6 participants/score/outcome and <code>No trophies yet.</code> shown.</td><td><span class="pass">Pass</span></td></tr>
+        <tr><td class="id">P-09</td><td>Player / history pagination</td><td>Use 55-match dataset: request newest 50 then <code>?offset=50</code>; test invalid offset and UI load/merge/retry.</td><td>Pages 50+5, dedupe by match id, <code>Load more</code> shows count/busy/error retry; invalid offset 400.</td><td>55-match tests, invalid offset 400, client URL tests and Profile merge/retry tests pass (25 focused tests at <code>219bd22</code>).</td><td><span class="pass">Pass</span><br><span class="small">automated/SSR evidence</span></td></tr>
+      </tbody>
+    </table>
+
+    <h3>4.3 Supervisor API and automated UI cases (S-01–S-06)</h3>
+    <table>
+      <caption>Table 4. Supervisor automated functional cases</caption>
+      <thead>
+        <tr><th style="width: 7%">ID</th><th style="width: 15%">Area</th><th style="width: 25%">Steps (summary)</th><th style="width: 18%">Expected</th><th style="width: 23%">Actual</th><th style="width: 12%">Pass/Fail and evidence</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="id">S-01</td><td>Stale tournament delete</td><td>Race registration opening between load and guarded delete batch.</td><td><code>409</code>; tournament remains <code>registration_open</code>; categories/audit preserved.</td><td>Race test returns <code>409</code>; categories count unchanged; zero delete audit rows.</td><td><span class="pass">Pass</span><br><span class="path">tests/tournaments.test.ts</span></td></tr>
+        <tr><td class="id">S-02</td><td>Draft edit validation</td><td>Supervisor updates draft fields; guest/player attempt access; invalid body submitted.</td><td>Valid edit 200 and one update audit; guest 401/player 403; invalid 400 with no audit.</td><td>Automated tests confirm roles, partial draft edit, validation and single audit row.</td><td><span class="pass">Pass</span><br><span class="path">tests/tournaments.test.ts</span></td></tr>
+        <tr><td class="id">S-03</td><td>Immutable/occupied records</td><td>Delete draft with existing entry; edit/delete completed event.</td><td>All return <code>409</code>; data/categories/audit remain intact.</td><td>All <code>409</code>; dependents and fields unchanged; zero mutation audit rows.</td><td><span class="pass">Pass</span><br><span class="path">tests/tournaments.test.ts</span></td></tr>
+        <tr><td class="id">S-04</td><td>Notice validation and roles</td><td>Guest/player call supervisor notice routes; supervisor sends blank/missing/invalid fields and missing IDs.</td><td>Guest 401, player 403, invalid 400, missing 404; no mutation/audit on rejects.</td><td>All status codes verified; zero rejected-write notices/audit rows.</td><td><span class="pass">Pass</span><br><span class="path">tests/noticesSearch.test.ts</span></td></tr>
+        <tr><td class="id">S-05</td><td>Pin and repeat delete</td><td>Edit pinned notice; delete twice; check public order.</td><td>Pin remains true; one update audit; first delete 200, repeat 404; one delete audit; public list updates.</td><td>Pin/order preserved; repeated delete 404; audit counts exactly one per action; public list reflects changes.</td><td><span class="pass">Pass</span><br><span class="path">tests/noticesSearch.test.ts</span></td></tr>
+        <tr><td class="id">S-06</td><td>Supervisor UI controls</td><td>Verify source and unit tests for filters, validation messages, retry paths, dialog roles/focus and route guard.</td><td>Helpers validate/filter correctly; accessible dialog/focus hooks and route guard source checks pass.</td><td><code>supervisorUi</code> and <code>a11y</code> tests pass on integrated revision; browser D3-01–14 passed.</td><td><span class="pass">Pass</span><br><span class="path">tests/supervisorUi.test.ts</span>; <span class="path">tests/a11y.test.ts</span></td></tr>
+      </tbody>
+    </table>
+
+    <h3>4.4 Supervisor browser QA (D3-01–D3-14)</h3>
+    <p>
+      All 14 browser cases ran against an isolated local D1 instance and synthetic
+      accounts only. Full run metadata, actual messages and retest history are in
+      <span class="path">docs/course/test-evidence/D-3.md</span>; evidence files are in
+      <span class="path">docs/design/supervisor-evidence/</span>. These cases provide
+      G14-10 supervisor/accessibility evidence (D3-01–D3-14) and G14-05 notice
+      failed-save retry evidence (D3-08, plus D3-14 retry/duplicate-write protection).
+    </p>
+    <table>
+      <caption>Table 5. D-3 browser QA cases — all Pass; evidence paths under docs/design/supervisor-evidence/</caption>
+      <thead>
+        <tr><th style="width: 7%">ID</th><th style="width: 15%">Area</th><th style="width: 21%">Steps (summary)</th><th style="width: 18%">Expected</th><th style="width: 24%">Actual</th><th style="width: 15%">Pass/Fail and evidence</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="id">D3-01</td>
+          <td>Role restrictions (UI/API)</td>
+          <td>Guest and demo player call supervisor tournament/notice GET/POST/PUT/DELETE; player/guest open <code>#/supervisor</code>; test browser Back.</td>
+          <td>Guest 401, player 403; no admin content; redirect to <code>#/home</code>; Back does not show admin; no write.</td>
+          <td>Guest API calls 401; player API calls 403; no Manage/Supervisor actions; guest/player direct route redirected to <code>#/home</code>; no admin DOM; Back stayed <code>#/home</code>; pageErrors 0.</td>
+          <td><span class="pass">Pass</span><br><span class="path">d3-01-api-auth.txt</span>; <span class="path">supervisor-role-player-redirect-390.png</span>; <span class="path">supervisor-guest-supervisor-route-390.png</span></td>
+        </tr>
+        <tr>
+          <td class="id">D3-02</td>
+          <td>Search, filter and clear</td>
+          <td>Search title fragment, venue fragment, status filter, combined filter and Clear filters.</td>
+          <td>Rows update immediately; count shows <code>Showing X of Y tournaments.</code>; clear restores all; empty message on no match.</td>
+          <td>Title <code>autumn</code> → 1/7; venue <code>north</code> → 1/7; status <code>completed</code> → 2/7; combined <code>Summer</code> + completed → 1/7; <code>zzzz</code> → 0/7 with <code>No tournaments match these filters.</code>; Clear restored 7/7.</td>
+          <td><span class="pass">Pass</span><br><span class="path">supervisor-390.png</span>; <span class="path">supervisor-filter-390.png</span></td>
+        </tr>
+        <tr>
+          <td class="id">D3-03</td>
+          <td>Create validation and retention</td>
+          <td>Submit blank title, invalid dates, reversed end date, zero courts, out-of-range minutes and no category; correct and submit once.</td>
+          <td>Validation blocks request; inline errors/aria-invalid; focus first invalid field; values retained; corrected draft saves once.</td>
+          <td>Inline field errors and summary alert shown; focus moved to <code>t-title</code>; invalid values retained; corrected <code>Validation Recovered Draft</code> saved once (id 8) with one <code>tournament.create</code> audit row.</td>
+          <td><span class="pass">Pass</span><br><span class="path">supervisor-validation-390.png</span>; <span class="path">supervisor-created-390.png</span></td>
+        </tr>
+        <tr>
+          <td class="id">D3-04</td>
+          <td>Edit keyboard flow and failed-save retry</td>
+          <td>Keyboard Edit; Cancel/Escape; reopen, change values, fail one PUT; Retry save once; confirm one change and audit row.</td>
+          <td>Title focused on open; Cancel/Escape restore trigger focus; failed PUT keeps values and shows Retry; one retry saves once; duplicate submission blocked.</td>
+          <td>Enter on Edit focused title; Cancel/Escape returned focus to Edit; intercepted 503 kept title/venue and showed <code>Retry save</code>; one Retry saved once, closed form and produced exactly one <code>tournament.update</code> audit row for id 1.</td>
+          <td><span class="pass">Pass</span><br><span class="path">supervisor-edit-focus-390.png</span>; <span class="path">supervisor-edit-failed-save-390.png</span>; <span class="path">supervisor-edit-retry-390.png</span></td>
+        </tr>
+        <tr>
+          <td class="id">D3-05</td>
+          <td>Named delete dialog and stale conflict</td>
+          <td>Open Delete draft; Escape/Cancel focus restore; confirm delete; fresh draft opened for registration in second tab then confirm delete in original tab.</td>
+          <td>Dialog has role/dialog and labelled name; focus returns; successful delete removes draft; stale delete returns conflict and preserves categories/audit.</td>
+          <td>Dialog named <code>Delete Me Draft</code>, focused Cancel, trapped Tab; Escape/Cancel restored trigger; confirm deleted with one audit; stale conflict showed persistent <code>Only draft tournaments can be deleted. The list was reloaded.</code>; status <code>registration_open</code>, category preserved, zero delete audit rows.</td>
+          <td><span class="pass">Pass</span><br><span class="path">supervisor-delete-confirm-390.png</span>; <span class="path">supervisor-delete-conflict-390.png</span></td>
+        </tr>
+        <tr>
+          <td class="id">D3-06</td>
+          <td>Existing-entry and completed-event protection</td>
+          <td>Attempt delete draft with entry; attempt edit/delete completed event; verify messages/data/audit.</td>
+          <td>Both show useful 409 conflict; data and audit history remain intact.</td>
+          <td>Entry draft showed persistent <code>Tournament has entries or fixtures and cannot be deleted. The list was reloaded.</code>; draft/entry remained, zero delete audit. Completed stale edit showed persistent <code>Tournament in status completed cannot be edited. The list was reloaded.</code>; API PUT/DELETE 409; title/status/categories unchanged; zero update/delete audit.</td>
+          <td><span class="pass">Pass</span><br><span class="path">supervisor-existing-entry-conflict-390.png</span>; <span class="path">supervisor-completed-conflict-390.png</span></td>
+        </tr>
+        <tr>
+          <td class="id">D3-07</td>
+          <td>Notices search, validation and publish</td>
+          <td>Search title/body; submit blank/whitespace create; correct and publish once; check list/public API/audit.</td>
+          <td>Search filters title/body case-insensitively; validation blocks blanks, links errors, focuses first invalid field, retains input; publish updates list/public home once.</td>
+          <td>Manager showed 3/3; title/body searches matched expected cards; Clear restored 3/3; blank publish showed summary alert, focused <code>notice-title</code>, retained values, no notice created; corrected <code>Friday Club Night</code> published once (id 4), appeared in public API, one <code>notice.create</code> audit row.</td>
+          <td><span class="pass">Pass</span><br><span class="path">notices-390.png</span>; <span class="path">notices-validation-390.png</span>; <span class="path">notices-published-390.png</span></td>
+        </tr>
+        <tr>
+          <td class="id">D3-08</td>
+          <td>Pinned notice edit, pin preservation and failed-save retry</td>
+          <td>Edit pinned notice; intercept PUT to fail once; verify retained values/Retry; restore network and Retry once; check pin, public list and audit.</td>
+          <td>Pin remains true; failed save keeps values and shows local alert/Retry save; retry sends one idempotent PUT; one update audit; public list updates.</td>
+          <td>Edit opened with title focused; intercepted 503 showed <code>Simulated notice save failure.</code>, kept title/body and Pinned badge, Retry visible/enabled; one Retry updated once, card/public API kept <code>pinned: true</code> and new content; exactly one <code>notice.update</code> audit row for notice 3.</td>
+          <td><span class="pass">Pass</span><br><span class="path">notices-failed-save-390.png</span>; <span class="path">notices-retry-success-390.png</span></td>
+        </tr>
+        <tr>
+          <td class="id">D3-09</td>
+          <td>Named notice delete and repeat delete</td>
+          <td>Open Delete; Escape/Cancel focus restore; confirm delete; check public list; simulate repeated/already-removed delete; check heading focus and audit.</td>
+          <td>Named dialog/focus pass; delete updates public list; repeat reports already removed; one delete audit row only; focus moves to heading.</td>
+          <td>Dialog named <code>Friday Club Night</code>, focused Cancel; Escape/Cancel restored Delete; confirm removed from manager/public API with one <code>notice.delete</code> audit and focus on <code>Club notices</code>; guest home omitted deleted notice. Stale confirm showed <code>Notice was already removed.</code>; card removed by <code>heading</code> focus; delete audit count stayed one.</td>
+          <td><span class="pass">Pass</span><br><span class="path">notices-delete-confirm-390.png</span>; <span class="path">notices-after-delete-public-390.png</span></td>
+        </tr>
+        <tr>
+          <td class="id">D3-10</td>
+          <td>Long unbroken content at 320px</td>
+          <td>View supervisor and notices with 200-char unbroken title and 5000-char body; measure scrollWidth; check controls.</td>
+          <td>Text wraps inside cards; no page-level horizontal scroll; controls remain reachable.</td>
+          <td>Initial capture exposed BUG-004 (45,872px document at 320px). After fix <code>c21f0df</code>, rerun at 320×568: viewport 320, doc/body scrollWidth 305, tournament card 271/title 239, notice article 229/body 197; no clipped/overflowing text; pageErrors 0.</td>
+          <td><span class="pass">Pass</span><br><span class="path">supervisor-320-long-text.png</span>; <span class="path">notices-320-long-text.png</span></td>
+        </tr>
+        <tr>
+          <td class="id">D3-11</td>
+          <td>Responsive matrix</td>
+          <td>Open supervisor and notices at 320×568, 375×667, 390×844, 768×1024, 1280×800, 1440×900; check overflow, controls, nav clearance.</td>
+          <td>All widths pass; no horizontal overflow; no action covered by bottom nav; labels readable.</td>
+          <td>Matrix passed at all widths with 0 bad controls/pageErrors: doc/body width 305 at 320, 360 at 375, 753 at 768, 1265 at 1280, 1425 at 1440 (all within viewport); supervisor and notices screenshots captured at each width.</td>
+          <td><span class="pass">Pass</span><br><span class="path">supervisor-320.png</span>, <span class="path">supervisor-375.png</span>, <span class="path">supervisor-390.png</span>, <span class="path">supervisor-768.png</span>, <span class="path">supervisor-1280.png</span>, <span class="path">supervisor-1440.png</span>; <span class="path">notices-320.png</span>, <span class="path">notices-375.png</span>, <span class="path">notices-390.png</span>, <span class="path">notices-768.png</span>, <span class="path">notices-1280.png</span>, <span class="path">notices-1440.png</span></td>
+        </tr>
+        <tr>
+          <td class="id">D3-12</td>
+          <td>200% zoom and reduced motion</td>
+          <td>Set 200% browser/text zoom at 390px; open forms/dialogs; enable <code>prefers-reduced-motion: reduce</code>; perform edit/cancel.</td>
+          <td>Controls reachable at 200%; no overlap/clipping; reduced-motion shows immediate state changes and visible focus.</td>
+          <td>Initial check exposed BUG-005 (557px doc scrollWidth). After fix <code>ad04965</code>, 200% root text zoom at 390×844 gave viewport 390, doc/body 375, badControls 0 on supervisor/notices; fields/buttons reachable; reduced-motion emulation matched true; edit/Escape cancelled immediately; pageErrors 0.</td>
+          <td><span class="pass">Pass</span><br><span class="path">supervisor-zoom-200-390.png</span>; <span class="path">notices-zoom-200-390.png</span>; <span class="path">supervisor-reduced-motion-390.png</span></td>
+        </tr>
+        <tr>
+          <td class="id">D3-13</td>
+          <td>Keyboard-only create/edit/delete flow</td>
+          <td>Tab through create controls; edit and Escape/Cancel; named delete focus trap; repeat for notices; check focus rings/order.</td>
+          <td>Visible focus ring; logical order; labelled controls; Escape/Cancel restore focus; no lost focus; heading focus after trigger removal.</td>
+          <td>Keyboard-only Tab reached supervisor <code>#t-title</code> in 5 stops with computed solid 3px outline; notices <code>#notice-title</code> reached in 41 stops with solid 3px outline; screenshots captured; keyboard edit/focus restore and named delete paths verified in D3-04/D3-05/D3-09.</td>
+          <td><span class="pass">Pass</span><br><span class="path">supervisor-keyboard-focus-390.png</span>; <span class="path">notices-keyboard-focus-390.png</span></td>
+        </tr>
+        <tr>
+          <td class="id">D3-14</td>
+          <td>Slow network and duplicate-write protection</td>
+          <td>Throttle latency; submit create/publish; observe busy/disabled; attempt double submit; delay retry of failed notice edit; count requests/audit.</td>
+          <td>Controls disable while busy; progress text shown; exactly one write/audit per action; Retry disabled until attempt completes.</td>
+          <td>Delayed POST 1500ms: Create showed <code>Creating…</code> disabled, duplicate click blocked, one POST, one draft id 2, one create audit. Publish showed <code>Publishing…</code> disabled, duplicate blocked, one POST, one notice id 3, one create audit. Failed edit retry: 2 PUT attempts total (1 failed 503 + 1 delayed retry); Retry unavailable and Save disabled during retry; one <code>notice.update</code> audit; pageErrors 0; log saved.</td>
+          <td><span class="pass">Pass</span><br><span class="path">supervisor-slow-network-390.png</span>; <span class="path">notices-slow-network-390.png</span>; <span class="path">d3-14-network-log.txt</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="unit">
+    <h2>5. Unit and integration test results</h2>
+    <p>
+      The minimum is five unit results; eight are recorded below. The final integrated
+      command was run during the Task 5 evidence audit at revision <code>bcee506</code>.
+    </p>
+    <table>
+      <caption>Table 6. Automated test commands and observed results</caption>
+      <thead>
+        <tr><th style="width: 4%">#</th><th style="width: 30%">Command</th><th style="width: 28%">Scope</th><th style="width: 18%">Result</th><th style="width: 20%">Revision / date</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td><code>npm run check</code></td><td>Lint + typecheck + full test suite + production build</td><td><strong>Pass — 232/232 tests, build pass</strong></td><td>Final audit <code>bcee506</code> (2026-12-24)</td></tr>
+        <tr><td>2</td><td><code>npm run check</code></td><td>Earlier supervisor integration baseline</td><td><strong>Pass — 229/229 tests, build pass</strong></td><td><code>784496d</code> (2026-12-24)</td></tr>
+        <tr><td>3</td><td><code>node --test tests/tournaments.test.ts</code></td><td>Tournament lifecycle, roles, stale delete, immutability</td><td><strong>10/10 pass</strong></td><td><code>0b9d297</code>; included in final run</td></tr>
+        <tr><td>4</td><td><code>node --test tests/noticesSearch.test.ts</code></td><td>Notice validation, pin preservation, role gates, search/teasers</td><td><strong>6/6 pass</strong></td><td><code>fc8534a</code>; included in final run</td></tr>
+        <tr><td>5</td><td><code>node --test tests/supervisorUi.test.ts tests/a11y.test.ts</code></td><td>Filters, form validation, named dialog/retry/route source invariants, accessibility constraints</td><td><strong>13/13 pass</strong></td><td><code>784496d</code>; later regression tests included in 232 run</td></tr>
+        <tr><td>6</td><td><code>node --test src/lib/playerDashboard.test.ts tests/playerDashboard.test.ts tests/playerProfile.test.ts</code></td><td>Player dashboard model, Home SSR, Profile SSR</td><td><strong>28/28 pass</strong> (latest follow-up evidence)</td><td><code>219bd22</code> teammate evidence</td></tr>
+        <tr><td>7</td><td><code>node --test tests/publicViews.test.ts tests/uiApi.test.ts tests/playerProfile.test.ts</code></td><td>Paginated profile API/client/UI</td><td><strong>25/25 pass</strong></td><td><code>219bd22</code> teammate evidence</td></tr>
+        <tr><td>8</td><td><code>npm run check</code></td><td>Player evidence earlier integrated run</td><td><strong>221/221 pass</strong> (teammate evidence; main evidence reported 219/219 at <code>97d8012</code>)</td><td><code>219bd22</code> teammate evidence</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="api">
+    <h2>6. Valid and invalid API checks</h2>
+    <p>
+      Status codes below were observed in automated tests and the D3-01 browser/API run.
+      Rejected requests produced no notice/tournament mutation and no audit row.
+    </p>
+
+    <h3>6.1 Tournaments — supervisor routes</h3>
+    <table>
+      <caption>Table 7. Tournament API matrix — evidence: <span class="path">tests/tournaments.test.ts</span> and D3-01 log</caption>
+      <thead>
+        <tr><th style="width: 36%">Method / path</th><th style="width: 22%">Actor / input</th><th style="width: 14%">Expected</th><th style="width: 28%">Actual</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>GET /api/supervisor/tournaments</code></td><td>Guest</td><td>401</td><td>401</td></tr>
+        <tr><td><code>GET /api/supervisor/tournaments</code></td><td>Player</td><td>403</td><td>403 (also D3-01 log)</td></tr>
+        <tr><td><code>GET /api/supervisor/tournaments/:id</code></td><td>Guest / player</td><td>401 / 403</td><td>401 / 403</td></tr>
+        <tr><td><code>POST /api/supervisor/tournaments</code></td><td>Guest / player</td><td>401 / 403</td><td>401 / 403 (D3-01 log)</td></tr>
+        <tr><td><code>POST /api/supervisor/tournaments</code></td><td>Duplicate category / reversed dates</td><td>400</td><td>400</td></tr>
+        <tr><td><code>POST /api/supervisor/tournaments</code></td><td>Supervisor valid draft</td><td>201</td><td>201 + <code>tournament.create</code> audit</td></tr>
+        <tr><td><code>PUT /api/supervisor/tournaments/:id</code></td><td>Guest / player</td><td>401 / 403</td><td>401 / 403 (D3-01 log)</td></tr>
+        <tr><td><code>PUT /api/supervisor/tournaments/:id</code></td><td>Blank title / reversed dates / unexpected field</td><td>400</td><td>400; stored data/audit unchanged</td></tr>
+        <tr><td><code>PUT /api/supervisor/tournaments/:id</code></td><td>Supervisor valid draft partial edit</td><td>200</td><td>200; fields updated, one update audit</td></tr>
+        <tr><td><code>PUT /api/supervisor/tournaments/:id</code></td><td>Completed tournament</td><td>409</td><td>409; fields/audit unchanged</td></tr>
+        <tr><td><code>DELETE /api/supervisor/tournaments/:id</code></td><td>Guest / player</td><td>401 / 403</td><td>401 / 403 (D3-01 log)</td></tr>
+        <tr><td><code>DELETE /api/supervisor/tournaments/:id</code></td><td>Draft with existing entry</td><td>409</td><td>409; entry/categories/audit preserved</td></tr>
+        <tr><td><code>DELETE /api/supervisor/tournaments/:id</code></td><td>Stale status <code>registration_open</code> race</td><td>409</td><td>409; categories preserved, zero delete audit</td></tr>
+        <tr><td><code>DELETE /api/supervisor/tournaments/:id</code></td><td>Completed event</td><td>409</td><td>409; unchanged</td></tr>
+        <tr><td><code>DELETE /api/supervisor/tournaments/:id</code></td><td>Empty draft</td><td>200</td><td>200; categories cascade; one delete audit</td></tr>
+      </tbody>
+    </table>
+
+    <h3>6.2 Notices — public and supervisor routes</h3>
+    <table>
+      <caption>Table 8. Notice API matrix — evidence: <span class="path">tests/noticesSearch.test.ts</span> and D3-01 log</caption>
+      <thead>
+        <tr><th style="width: 36%">Method / path</th><th style="width: 22%">Actor / input</th><th style="width: 14%">Expected</th><th style="width: 28%">Actual</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>GET /api/notices</code></td><td>Public list</td><td>200</td><td>200; pinned-first order, updates after create/update/delete</td></tr>
+        <tr><td><code>POST /api/supervisor/notices</code></td><td>Guest / player</td><td>401 / 403</td><td>401 / 403; no mutation (D3-01 log)</td></tr>
+        <tr><td><code>POST /api/supervisor/notices</code></td><td>Blank title/body, missing body, bad <code>pinned</code>, unexpected field, malformed JSON</td><td>400</td><td>400; zero notices/audit</td></tr>
+        <tr><td><code>POST /api/supervisor/notices</code></td><td>Supervisor valid create (pinned/plain)</td><td>201</td><td>201 + <code>notice.create</code> audit</td></tr>
+        <tr><td><code>PUT /api/supervisor/notices/:id</code></td><td>Guest / player</td><td>401 / 403</td><td>401 / 403; no mutation (D3-01 log)</td></tr>
+        <tr><td><code>PUT /api/supervisor/notices/:id</code></td><td>Blank field / unexpected field</td><td>400</td><td>400; original notice unchanged</td></tr>
+        <tr><td><code>PUT /api/supervisor/notices/:id</code></td><td>Missing ID / 9999 / malformed ID</td><td>404</td><td>404; no audit</td></tr>
+        <tr><td><code>PUT /api/supervisor/notices/:id</code></td><td>Supervisor valid edit of pinned notice</td><td>200</td><td>200; <code>pinned: true</code> preserved; one update audit</td></tr>
+        <tr><td><code>DELETE /api/supervisor/notices/:id</code></td><td>Guest / player</td><td>401 / 403</td><td>401 / 403 (D3-01 log)</td></tr>
+        <tr><td><code>DELETE /api/supervisor/notices/:id</code></td><td>Valid then repeated delete</td><td>200 then 404</td><td>200 then 404; one delete audit; public list omits notice</td></tr>
+        <tr><td><code>POST /api/supervisor/notices/pin</code></td><td>Guest / player / missing ID</td><td>401 / 403 / 404</td><td>401 / 403 / 404; supervisor valid pin 200</td></tr>
+        <tr><td><code>POST /api/supervisor/notices/delete</code> (legacy)</td><td>Guest / player / missing / repeated</td><td>401 / 403 / 404</td><td>401 / 403 / 404; valid 200; repeat 404; one audit</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="defects">
+    <h2>7. Defects, severity, fixes and regression evidence</h2>
+    <p>
+      Five real defects were found during development and D-3 QA. Every one was
+      reproduced, fixed and verified with a regression test and/or browser retest.
+      There were no open defects at the final evidence audit.
+    </p>
+    <table>
+      <caption>Table 9. Defect log summary — full steps and evidence in <span class="path">docs/course/test-evidence/bug-log.md</span></caption>
+      <thead>
+        <tr><th style="width: 6%">ID</th><th style="width: 20%">Defect</th><th style="width: 7%">Severity</th><th style="width: 8%">Status</th><th style="width: 9%">Fix commit</th><th style="width: 50%">Regression / retest evidence</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="id">BUG-001</td>
+          <td>Stale draft tournament delete returned 200 and removed categories/audit instead of 409 conflict</td>
+          <td>P1</td>
+          <td><span class="pass">Verified</span></td>
+          <td><code>0b9d297</code></td>
+          <td>Failing race test first reproduced <code>200 !== 409</code>; after atomic guarded batch, <code>node --test tests/tournaments.test.ts</code> 10/10 pass; integrated checks green. Regression: <code>tournaments: stale draft deletion returns 409 and preserves categories and audit</code>.</td>
+        </tr>
+        <tr>
+          <td class="id">BUG-002</td>
+          <td>Non-supervisor <code>#/supervisor</code> route left a blank supervisor view without redirect</td>
+          <td>P2</td>
+          <td><span class="pass">Verified</span></td>
+          <td><code>784496d</code></td>
+          <td>Source test <code>App redirects non-supervisors away from the supervisor view</code> passes; browser D3-01 PASS at <code>6c66a14</code> (guest/player API 401/403, redirect to <code>#/home</code>, Back non-admin, pageErrors 0; screenshots and <code>d3-01-api-auth.txt</code>).</td>
+        </tr>
+        <tr>
+          <td class="id">BUG-003</td>
+          <td>Supervisor 409 conflict alert cleared immediately by list reload; entry-delete wording claimed status changed</td>
+          <td>P2</td>
+          <td><span class="pass">Verified</span></td>
+          <td><code>bea06b6</code></td>
+          <td>Regression test <code>supervisor conflict messages persist after reloading the list</code>; <code>node --test tests/a11y.test.ts</code> 9/9 pass; D3-05/D3-06 browser PASS with persistent conflict messages and preserved categories/audit.</td>
+        </tr>
+        <tr>
+          <td class="id">BUG-004</td>
+          <td>Long unbroken tournament/notice text expanded page to 45,872px at 320px</td>
+          <td>P2</td>
+          <td><span class="pass">Verified</span></td>
+          <td><code>c21f0df</code></td>
+          <td>Regression test <code>long unbroken supervisor content is constrained and can wrap</code>; D3-10 rerun at 320px gave doc/body 305px, card 271px, title 239px, notice 229px, body 197px; pageErrors 0; screenshots <code>supervisor-320-long-text.png</code>, <code>notices-320-long-text.png</code>.</td>
+        </tr>
+        <tr>
+          <td class="id">BUG-005</td>
+          <td>200% text zoom at 390px expanded document to 557px via header/forms/headings/audit rows</td>
+          <td>P2</td>
+          <td><span class="pass">Verified</span></td>
+          <td><code>ad04965</code></td>
+          <td>Regression test <code>200% zoom constraints keep header, headings and audit list wrapping</code>; D3-12 rerun gave viewport 390/doc-body 375, badControls 0 on supervisor/notices; reduced motion pass; <code>a11y</code> 11/11; full <code>npm run check</code> 232/232 pass; screenshots <code>supervisor-zoom-200-390.png</code>, <code>notices-zoom-200-390.png</code>, <code>supervisor-reduced-motion-390.png</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="evidence">
+    <h2>8. Evidence inventory and privacy</h2>
+    <p>
+      Evidence is committed under <span class="path">docs/design/supervisor-evidence/</span>,
+      <span class="path">docs/course/evidence/</span> and
+      <span class="path">docs/design/</span>. The audit checked the README manifest against
+      the directory: 33 manifest rows expand to 41 file paths (38 PNG screenshots + 3 text
+      logs). All 41 paths exist, are non-empty, and every PNG has a valid PNG signature and
+      the expected viewport dimensions. No extra unreferenced files were present.
+    </p>
+    <ul>
+      <li><strong>Supervisor D-3 evidence:</strong> 41/41 files in <span class="path">docs/design/supervisor-evidence/</span>; 14/14 D3 cases have Result, Actual, Evidence, Executed and (where fixed) Retest fields.</li>
+      <li><strong>Guest evidence:</strong> screenshots, concepts and response checks referenced in <span class="path">docs/design/guest-evidence.md</span>; wireframes under <span class="path">docs/wireframes/</span>.</li>
+      <li><strong>Player evidence:</strong> 11 synthetic-state PNGs under <span class="path">docs/course/evidence/player/</span>, with checks in <span class="path">docs/course/player-evidence.md</span>.</li>
+      <li><strong>Demo rehearsal evidence:</strong> supervisor and full-flow screenshots, JSON logs and speaker notes under <span class="path">docs/course/evidence/demo/</span>.</li>
+      <li><strong>API/network logs:</strong> <span class="path">d3-01-api-auth.txt</span> (guest 401 / player 403 / UI redirect outcomes) and <span class="path">d3-14-network-log.txt</span> (request counts, busy state, audit counts); both contain only synthetic accounts and redacted status messages.</li>
+    </ul>
+    <div class="callout">
+      <strong>Privacy and secret check:</strong> review of the report, D-3, bug log, evidence
+      README and text logs found no cookies, auth tokens, API keys, private keys, passwords,
+      production sessions or real student IDs. All screenshots and fixtures use synthetic
+      demo accounts and synthetic tournament/notice text only. No secrets are embedded in
+      this HTML or PDF.
+    </div>
+  </section>
+
+  <section id="pending">
+    <h2>9. Pending limitations and handoff</h2>
+    <div class="callout warning">
+      <strong>Clearly labelled pending items — not counted as Pass:</strong> the following
+      items are outside the completed verification evidence or require leader/teammate
+      action before final submission. They are recorded as limitations, not fabricated
+      results.
+    </div>
+    <ol>
+      <li>
+        <strong>Database and integration review evidence (G14-02, owner Nahidul):</strong>
+        no dedicated committed report artifact was found for disposable-D1 constraint/gap
+        tests (invalid participant, orphaned historical row, referenced user removal),
+        populated upgrade/deletion review, cascade/<code>matches.challenge_id</code>/3NF
+        review, or existing migration <code>0015</code> local/remote FK results. Existing
+        <code>TASKS.md</code> notes report remote FK check zero violations, fresh schema
+        import 23 tables/11 FKs and migration 0015 applied Dec 23, but an independent
+        committed evidence file is requested in
+        <span class="path">docs/course/test-evidence/nahidul-checklist.md</span>.
+      </li>
+      <li>
+        <strong>Shared scoring/design integration evidence (G14-11, owner Nahidul):</strong>
+        final scoring accuracy, live-update/performance checks, shared token verification
+        and frozen integrated revision/tag <code>v1.0-test</code> remain leader-owned. The
+        final integrated <code>npm run check</code> was independently run and passed
+        232/232 at <code>bcee506</code>, but the release tag/freeze is pending.
+      </li>
+      <li>
+        <strong>Player pagination branch merge:</strong> follow-up evidence at
+        <code>219bd22</code> reports 221 tests on local branch
+        <code>feat/profile-history-pagination</code>; main evidence at <code>97d8012</code>
+        reports 219. Confirm merge/freeze revision before publishing final counts in the
+        full course report. The final audit run at <code>bcee506</code> passed 232/232.
+      </li>
+      <li>
+        <strong>Browser/device coverage limits:</strong> browser checks used Playwright
+        Chromium, not physical phones or screen readers. Guest evidence notes no
+        network-throttling/Lighthouse lab metrics and external Google Fonts remain a known
+        deviation flagged to the leader. These are accepted limitations, not failures.
+      </li>
+      <li>
+        <strong>Player upcoming-event screenshot:</strong> no browser screenshot was
+        captured for the hidden upcoming-event state (present in automated tests);
+        recorded by the player evidence owner as a coverage gap.
+      </li>
+      <li>
+        <strong>Final submission archive/email (owner leader):</strong> final
+        <code>Test-Report.pdf</code> is assembled here; the full ZIP, cover-page roster,
+        release tag and email submission remain the leader's submission step in
+        <span class="path">docs/course/submission.md</span>.
+      </li>
+    </ol>
+  </section>
+
+  <section id="conclusion">
+    <h2>10. Conclusion</h2>
+    <p>
+      On revision <code>bcee506</code> (latest application change <code>ad04965</code>),
+      the integrated lint, typecheck, 232-test suite and production build pass. All 35
+      reported functional cases across guest, player and supervisor roles have observed
+      results and evidence, including the 14 D-3 browser QA cases and the G14-05
+      failed-save retry proof. All 41 supervisor evidence files exist and are valid. Five
+      logged defects were fixed and verified, and no open defect remains. Pending
+      database/scoring integration evidence and final release freeze/submission items are
+      explicitly listed in section 9 for the team leader.
+    </p>
+  </section>
+</main>
+</body>
+</html>

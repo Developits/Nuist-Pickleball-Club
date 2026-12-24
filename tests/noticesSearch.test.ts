@@ -407,3 +407,399 @@ test("notices: PUT/DELETE by id enforce supervisor, validation, 404", async () =
   assert.equal((await del(users.supervisor, noticeId)).status, 200);
   assert.equal((await del(users.supervisor, noticeId)).status, 404);
 });
+
+function noticeAuditCount(db: Db, action?: string): number {
+  const row = action
+    ? (db.db
+        .prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = ?")
+        .get(action) as { n: number })
+    : (db.db
+        .prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action LIKE 'notice.%'")
+        .get() as { n: number });
+  return row.n;
+}
+
+async function noticeRequest(
+  method: string,
+  path: string,
+  body?: unknown,
+  user?: SeededUser,
+): Promise<Request> {
+  const cookie = user
+    ? `session=${await signSessionToken({ id: user.id, role: user.role }, TEST_SECRET)}`
+    : "";
+  return new Request(`http://localhost${path}`, {
+    method,
+    headers: {
+      ...(cookie ? { Cookie: cookie } : {}),
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+test("notices: blank fields, role gates and missing notices reject without mutation or audit", async () => {
+  const db = createTestDb();
+  const users = seedUsers(db);
+
+  // Guests receive 401 on every supervisor write.
+  assert.equal(
+    (await call(
+      createNoticeHandler,
+      db,
+      await noticeRequest("POST", "/api/supervisor/notices", { title: "Hi", body: "Body" }),
+    )).status,
+    401,
+  );
+  assert.equal(
+    (await call(
+      pinNoticeHandler,
+      db,
+      await noticeRequest("POST", "/api/supervisor/notices/pin", { id: 1, pinned: true }),
+    )).status,
+    401,
+  );
+  assert.equal(
+    (await call(
+      deleteNoticeHandler,
+      db,
+      await noticeRequest("POST", "/api/supervisor/notices/delete", { id: 1 }),
+    )).status,
+    401,
+  );
+  assert.equal(
+    (await call(
+      updateNoticeHandler,
+      db,
+      await noticeRequest("PUT", "/api/supervisor/notices/1", { title: "Hi", body: "Body" }),
+      { id: "1" },
+    )).status,
+    401,
+  );
+  assert.equal(
+    (await call(
+      deleteNoticeByIdHandler,
+      db,
+      await noticeRequest("DELETE", "/api/supervisor/notices/1"),
+      { id: "1" },
+    )).status,
+    401,
+  );
+
+  // Players receive 403 on every supervisor write.
+  assert.equal(
+    (await call(
+      createNoticeHandler,
+      db,
+      await noticeRequest("POST", "/api/supervisor/notices", { title: "Hi", body: "Body" }, users.alice),
+    )).status,
+    403,
+  );
+  assert.equal(
+    (await call(
+      pinNoticeHandler,
+      db,
+      await noticeRequest("POST", "/api/supervisor/notices/pin", { id: 1, pinned: true }, users.alice),
+    )).status,
+    403,
+  );
+  assert.equal(
+    (await call(
+      deleteNoticeHandler,
+      db,
+      await noticeRequest("POST", "/api/supervisor/notices/delete", { id: 1 }, users.alice),
+    )).status,
+    403,
+  );
+  assert.equal(
+    (await call(
+      updateNoticeHandler,
+      db,
+      await noticeRequest("PUT", "/api/supervisor/notices/1", { title: "Hi", body: "Body" }, users.alice),
+      { id: "1" },
+    )).status,
+    403,
+  );
+  assert.equal(
+    (await call(
+      deleteNoticeByIdHandler,
+      db,
+      await noticeRequest("DELETE", "/api/supervisor/notices/1", undefined, users.alice),
+      { id: "1" },
+    )).status,
+    403,
+  );
+
+  const invalidCreates: unknown[] = [
+    { title: "   ", body: "Body" },
+    { title: "Title", body: "   " },
+    { title: "Title" },
+    { title: "Title", body: "Body", pinned: "yes" },
+    { title: "Title", body: "Body", extra: true },
+  ];
+  for (const payload of invalidCreates) {
+    assert.equal(
+      (await call(
+        createNoticeHandler,
+        db,
+        await noticeRequest("POST", "/api/supervisor/notices", payload, users.supervisor),
+      )).status,
+      400,
+    );
+  }
+  assert.equal(
+    (await call(
+      createNoticeHandler,
+      db,
+      new Request("http://localhost/api/supervisor/notices", {
+        method: "POST",
+        headers: {
+          Cookie: `session=${await signSessionToken(
+            { id: users.supervisor.id, role: users.supervisor.role },
+            TEST_SECRET,
+          )}`,
+          "Content-Type": "application/json",
+        },
+        body: "{",
+      }),
+    )).status,
+    400,
+  );
+
+  assert.equal(
+    (await db.db.prepare("SELECT COUNT(*) AS n FROM notices").get() as { n: number }).n,
+    0,
+  );
+  assert.equal(noticeAuditCount(db), 0);
+
+  const created = await call(
+    createNoticeHandler,
+    db,
+    await noticeRequest(
+      "POST",
+      "/api/supervisor/notices",
+      { title: "Pinned notice", body: "Original body", pinned: true },
+      users.supervisor,
+    ),
+  );
+  assert.equal(created.status, 201);
+  const noticeId = ((await created.json()) as { notice: { id: number } }).notice.id;
+
+  for (const payload of [
+    { title: "   ", body: "Changed" },
+    { title: "Changed", body: "   " },
+    { title: "Changed" },
+    { title: "Changed", body: "Changed body", nope: 1 },
+  ]) {
+    assert.equal(
+      (await call(
+        updateNoticeHandler,
+        db,
+        await noticeRequest("PUT", `/api/supervisor/notices/${noticeId}`, payload, users.supervisor),
+        { id: String(noticeId) },
+      )).status,
+      400,
+    );
+  }
+  const stored = db.db
+    .prepare("SELECT title, body, pinned FROM notices WHERE id = ?")
+    .get(noticeId) as { title: string; body: string; pinned: number };
+  assert.equal(stored.title, "Pinned notice");
+  assert.equal(stored.body, "Original body");
+  assert.equal(stored.pinned, 1);
+
+  assert.equal(
+    (await call(
+      updateNoticeHandler,
+      db,
+      await noticeRequest("PUT", "/api/supervisor/notices/9999", { title: "X", body: "Y" }, users.supervisor),
+      { id: "9999" },
+    )).status,
+    404,
+  );
+  assert.equal(
+    (await call(
+      deleteNoticeByIdHandler,
+      db,
+      await noticeRequest("DELETE", "/api/supervisor/notices/9999", undefined, users.supervisor),
+      { id: "9999" },
+    )).status,
+    404,
+  );
+  assert.equal(
+    (await call(
+      pinNoticeHandler,
+      db,
+      await noticeRequest("POST", "/api/supervisor/notices/pin", { id: 9999, pinned: true }, users.supervisor),
+    )).status,
+    404,
+  );
+  assert.equal(
+    (await call(
+      deleteNoticeHandler,
+      db,
+      await noticeRequest("POST", "/api/supervisor/notices/delete", { id: 9999 }, users.supervisor),
+    )).status,
+    404,
+  );
+  assert.equal(
+    (await call(
+      updateNoticeHandler,
+      db,
+      await noticeRequest("PUT", "/api/supervisor/notices/not-a-number", { title: "X", body: "Y" }, users.supervisor),
+      { id: "not-a-number" },
+    )).status,
+    404,
+  );
+  assert.equal(
+    (await call(
+      deleteNoticeByIdHandler,
+      db,
+      await noticeRequest("DELETE", "/api/supervisor/notices/not-a-number", undefined, users.supervisor),
+      { id: "not-a-number" },
+    )).status,
+    404,
+  );
+
+  assert.equal(noticeAuditCount(db, "notice.create"), 1);
+  assert.equal(noticeAuditCount(db, "notice.update"), 0);
+  assert.equal(noticeAuditCount(db, "notice.delete"), 0);
+  assert.equal(noticeAuditCount(db, "notice.pin"), 0);
+});
+
+test("notices: edit preserves pin, public list updates and repeated deletes audit once", async () => {
+  const db = createTestDb();
+  const users = seedUsers(db);
+
+  const create = async (title: string, body: string, pinned: boolean) => {
+    const response = await call(
+      createNoticeHandler,
+      db,
+      await noticeRequest(
+        "POST",
+        "/api/supervisor/notices",
+        { title, body, pinned },
+        users.supervisor,
+      ),
+    );
+    assert.equal(response.status, 201);
+    return ((await response.json()) as { notice: { id: number } }).notice.id;
+  };
+
+  const pinnedId = await create("Pinned notice", "Pinned body", true);
+  const plainId = await create("Plain notice", "Plain body", false);
+
+  const publicList = async () =>
+    (await call(
+      onRequestListNotices,
+      db,
+      new Request("http://localhost/api/notices"),
+    ).then((response) => response.json())) as {
+      notices: { id: number; title: string; body: string; pinned: boolean }[];
+    };
+
+  const initial = await publicList();
+  assert.deepEqual(
+    initial.notices.map((notice) => [notice.id, notice.pinned]),
+    [[pinnedId, true], [plainId, false]],
+  );
+
+  const updated = await call(
+    updateNoticeHandler,
+    db,
+    await noticeRequest(
+      "PUT",
+      `/api/supervisor/notices/${pinnedId}`,
+      { title: "Updated pinned", body: "Updated pinned body" },
+      users.supervisor,
+    ),
+    { id: String(pinnedId) },
+  );
+  assert.equal(updated.status, 200);
+  const updatedNotice = ((await updated.json()) as {
+    notice: { title: string; body: string; pinned: boolean };
+  }).notice;
+  assert.equal(updatedNotice.title, "Updated pinned");
+  assert.equal(updatedNotice.body, "Updated pinned body");
+  assert.equal(updatedNotice.pinned, true);
+
+  const afterUpdate = await publicList();
+  assert.deepEqual(
+    afterUpdate.notices.map((notice) => [
+      notice.id,
+      notice.title,
+      notice.body,
+      notice.pinned,
+    ]),
+    [
+      [pinnedId, "Updated pinned", "Updated pinned body", true],
+      [plainId, "Plain notice", "Plain body", false],
+    ],
+  );
+  const updateAudits = db.db
+    .prepare("SELECT action FROM audit_log WHERE action LIKE 'notice.%' ORDER BY id ASC")
+    .all() as unknown as { action: string }[];
+  assert.deepEqual(
+    updateAudits.map((row) => row.action),
+    ["notice.create", "notice.create", "notice.update"],
+  );
+
+  const deleted = await call(
+    deleteNoticeByIdHandler,
+    db,
+    await noticeRequest("DELETE", `/api/supervisor/notices/${pinnedId}`, undefined, users.supervisor),
+    { id: String(pinnedId) },
+  );
+  assert.equal(deleted.status, 200);
+  assert.deepEqual(await deleted.json(), { ok: true, removedId: pinnedId });
+
+  const afterDelete = await publicList();
+  assert.deepEqual(
+    afterDelete.notices.map((notice) => notice.id),
+    [plainId],
+  );
+
+  assert.equal(
+    (await call(
+      deleteNoticeByIdHandler,
+      db,
+      await noticeRequest("DELETE", `/api/supervisor/notices/${pinnedId}`, undefined, users.supervisor),
+      { id: String(pinnedId) },
+    )).status,
+    404,
+  );
+  assert.equal(
+    (await call(
+      deleteNoticeHandler,
+      db,
+      await noticeRequest("POST", "/api/supervisor/notices/delete", { id: pinnedId }, users.supervisor),
+    )).status,
+    404,
+  );
+  assert.equal(
+    (
+      db.db
+        .prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'notice.delete' AND target_id = ?")
+        .get(pinnedId) as { n: number }
+    ).n,
+    1,
+  );
+
+  const legacyDeleted = await call(
+    deleteNoticeHandler,
+    db,
+    await noticeRequest("POST", "/api/supervisor/notices/delete", { id: plainId }, users.supervisor),
+  );
+  assert.equal(legacyDeleted.status, 200);
+  assert.deepEqual(await legacyDeleted.json(), { ok: true, removedId: plainId });
+  assert.deepEqual((await publicList()).notices, []);
+  assert.equal(
+    (await call(
+      deleteNoticeHandler,
+      db,
+      await noticeRequest("POST", "/api/supervisor/notices/delete", { id: plainId }, users.supervisor),
+    )).status,
+    404,
+  );
+  assert.equal(noticeAuditCount(db, "notice.delete"), 2);
+});
