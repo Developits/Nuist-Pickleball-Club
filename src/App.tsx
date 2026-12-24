@@ -180,15 +180,28 @@ export default function App() {
     initialRoute.tournamentId,
   );
 
+  const unauthorizedSupervisor =
+    sessionChecked && view === "supervisor" && user?.role !== "supervisor";
+  const activeView: View = unauthorizedSupervisor ? "home" : view;
+
   // Hash routing: address bar mirrors the current view so refresh and
   // browser Back/Forward work. pushState only when the hash differs,
   // which automatically skips entries created by popstate navigation.
   useEffect(() => {
-    const hash = hashFor(view, selectedPlayerId, selectedTournamentId);
+    const hash = hashFor(activeView, selectedPlayerId, selectedTournamentId);
     if (window.location.hash !== hash) {
-      window.history.pushState(null, "", hash);
+      if (unauthorizedSupervisor) {
+        window.history.replaceState(null, "", hash);
+      } else {
+        window.history.pushState(null, "", hash);
+      }
     }
-  }, [view, selectedPlayerId, selectedTournamentId]);
+  }, [
+    activeView,
+    selectedPlayerId,
+    selectedTournamentId,
+    unauthorizedSupervisor,
+  ]);
 
   useEffect(() => {
     function onPopState() {
@@ -218,6 +231,12 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (unauthorizedSupervisor) {
+      window.history.replaceState(null, "", "#/home");
+    }
+  }, [unauthorizedSupervisor]);
 
   async function refreshUnreadCount() {
     if (!user) {
@@ -271,7 +290,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [user, view]);
+  }, [user, activeView]);
 
   // Single app-level notification stream for the badge: the server sends
   // named `snapshot` frames carrying `unreadCount`. The view-change effect
@@ -346,15 +365,15 @@ export default function App() {
 
   const bottomTabs = user
     ? [
-        { label: "Home", ariaLabel: "Home", icon: <HomeIcon />, active: view === "home", onClick: goHome, badge: 0 },
-        { label: "Play", ariaLabel: "Challenges", icon: <TargetIcon />, active: view === "challenges", onClick: () => openChallenges(), badge: pendingCount },
-        { label: "Events", ariaLabel: "Tournaments", icon: <TrophyIcon />, active: view === "tournaments" || view === "tournament", onClick: () => setView("tournaments"), badge: 0 },
-        { label: "Rank", ariaLabel: "Leaderboard", icon: <ChartIcon />, active: view === "leaderboard", onClick: () => setView("leaderboard"), badge: 0 },
+        { label: "Home", ariaLabel: "Home", icon: <HomeIcon />, active: activeView === "home", onClick: goHome, badge: 0 },
+        { label: "Play", ariaLabel: "Challenges", icon: <TargetIcon />, active: activeView === "challenges", onClick: () => openChallenges(), badge: pendingCount },
+        { label: "Events", ariaLabel: "Tournaments", icon: <TrophyIcon />, active: activeView === "tournaments" || activeView === "tournament", onClick: () => setView("tournaments"), badge: 0 },
+        { label: "Rank", ariaLabel: "Leaderboard", icon: <ChartIcon />, active: activeView === "leaderboard", onClick: () => setView("leaderboard"), badge: 0 },
         {
           label: "Me",
           ariaLabel: "My profile",
           icon: <UserIcon />,
-          active: view === "profile" && selectedPlayerId === user.id,
+          active: activeView === "profile" && selectedPlayerId === user.id,
           onClick: () => {
             if (user.id !== undefined) openPlayer(user.id);
           },
@@ -369,7 +388,7 @@ export default function App() {
     >
       <header className="sticky top-0 z-40 bg-court-deep text-white shadow-md">
         <div className={`mx-auto flex min-h-16 w-full items-center justify-between px-4 ${
-          !user && view === "home" ? "guest-header max-w-6xl sm:px-6" : "max-w-5xl gap-3"
+          !user && activeView === "home" ? "guest-header max-w-6xl sm:px-6" : "max-w-5xl gap-3"
         }`}>
           <button
             type="button"
@@ -389,24 +408,24 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setView("tournaments")}
-                  aria-current={view === "tournaments" || view === "tournament" ? "page" : undefined}
-                  className={navClass(view === "tournaments" || view === "tournament")}
+                  aria-current={activeView === "tournaments" || activeView === "tournament" ? "page" : undefined}
+                  className={navClass(activeView === "tournaments" || activeView === "tournament")}
                 >
                   Tournaments
                 </button>
                 <button
                   type="button"
                   onClick={() => setView("leaderboard")}
-                  aria-current={view === "leaderboard" ? "page" : undefined}
-                  className={navClass(view === "leaderboard")}
+                  aria-current={activeView === "leaderboard" ? "page" : undefined}
+                  className={navClass(activeView === "leaderboard")}
                 >
                   Leaderboard
                 </button>
                 <button
                   type="button"
                   onClick={() => openChallenges()}
-                  aria-current={view === "challenges" ? "page" : undefined}
-                  className={`${navClass(view === "challenges")} relative`}
+                  aria-current={activeView === "challenges" ? "page" : undefined}
+                  className={`${navClass(activeView === "challenges")} relative`}
                 >
                   Challenges
                   {pendingCount > 0 ? (
@@ -420,8 +439,8 @@ export default function App() {
                   onClick={() => {
                     if (user.id !== undefined) openPlayer(user.id);
                   }}
-                  aria-current={view === "profile" && selectedPlayerId === user.id ? "page" : undefined}
-                  className={navClass(view === "profile" && selectedPlayerId === user.id)}
+                  aria-current={activeView === "profile" && selectedPlayerId === user.id ? "page" : undefined}
+                  className={navClass(activeView === "profile" && selectedPlayerId === user.id)}
                 >
                   Profile
                 </button>
@@ -429,8 +448,8 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setView("supervisor")}
-                    aria-current={view === "supervisor" ? "page" : undefined}
-                    className={navClass(view === "supervisor")}
+                    aria-current={activeView === "supervisor" ? "page" : undefined}
+                    className={navClass(activeView === "supervisor")}
                   >
                     Supervisor
                   </button>
@@ -441,7 +460,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setView("supervisor")}
-                    aria-current={view === "supervisor" ? "page" : undefined}
+                    aria-current={activeView === "supervisor" ? "page" : undefined}
                     className="min-h-11 shrink-0 rounded-full bg-ball px-3 text-sm font-bold whitespace-nowrap text-court-deep sm:hidden"
                   >
                     Manage
@@ -489,7 +508,7 @@ export default function App() {
             </>
           ) : (
             <div className="contents">
-              {view === "home" ? (
+              {activeView === "home" ? (
                 <nav
                   aria-label="Public sections"
                   className="guest-sections flex items-center justify-between"
@@ -533,7 +552,7 @@ export default function App() {
       </header>
 
       <main className="flex-1">
-        {view === "home" &&
+        {activeView === "home" &&
           (user ? (
             <PlayerHome user={user} onOpenChallenge={openChallenges} />
           ) : (
@@ -545,13 +564,13 @@ export default function App() {
               }}
             />
           ))}
-        {view === "leaderboard" && user && (
+        {activeView === "leaderboard" && user && (
           <LeaderboardView
             onSelectPlayer={openPlayer}
             currentUserId={user?.id}
           />
         )}
-        {view === "profile" && user && selectedPlayerId !== null && (
+        {activeView === "profile" && user && selectedPlayerId !== null && (
           <PlayerProfileView
             userId={selectedPlayerId}
             onBack={
@@ -561,24 +580,24 @@ export default function App() {
             }
           />
         )}
-        {view === "login" && (
+        {activeView === "login" && (
           <LoginForm
             initialStudentId={prefillStudentId}
             notice={loginNotice}
             onSuccess={onSignInSuccess}
           />
         )}
-        {view === "register" && (
+        {activeView === "register" && (
           <RegisterForm onRegistered={onRegistered} />
         )}
-        {view === "challenges" && user && (
+        {activeView === "challenges" && user && (
           <ChallengesView
             user={user}
             focusChallengeId={focusChallengeId}
             onFocusHandled={() => setFocusChallengeId(null)}
           />
         )}
-        {view === "notifications" && user && (
+        {activeView === "notifications" && user && (
           <NotificationsView
             unreadCount={unreadCount}
             onChanged={() => {
@@ -588,10 +607,10 @@ export default function App() {
             onOpenTournament={openTournament}
           />
         )}
-        {view === "tournaments" && user && (
+        {activeView === "tournaments" && user && (
           <TournamentsView onOpen={openTournament} />
         )}
-        {view === "tournament" && user && selectedTournamentId !== null && (
+        {activeView === "tournament" && user && selectedTournamentId !== null && (
           <TournamentDetailView
             tournamentId={selectedTournamentId}
             user={user}

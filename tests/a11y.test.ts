@@ -50,3 +50,65 @@ test("mobile shell: single-row header + bottom tab bar (no wrapped nav, no foote
   assert.doesNotMatch(app, /aria-label="Footer"/);
   assert.match(readSrc("index.css"), /overflow-x:\s*clip/);
 });
+
+test("shared named delete dialog is accessible and used by supervisor views", () => {
+  const dialog = readSrc("components/ConfirmDeleteDialog.tsx");
+  assert.match(dialog, /role="dialog"/);
+  assert.match(dialog, /aria-modal="true"/);
+  assert.match(dialog, /aria-labelledby=/);
+  assert.match(dialog, /aria-describedby=/);
+  assert.match(dialog, /Escape/);
+  assert.match(dialog, /\.focus\(\)/);
+  assert.match(dialog, /event\.key === "Tab"/);
+
+  const tournaments = readSrc("components/SupervisorTournaments.tsx");
+  const notices = readSrc("components/NoticesManager.tsx");
+  assert.doesNotMatch(tournaments, /window\.confirm/);
+  assert.doesNotMatch(notices, /window\.confirm/);
+  assert.match(tournaments, /ConfirmDeleteDialog/);
+  assert.match(notices, /ConfirmDeleteDialog/);
+  assert.match(tournaments, /Delete draft tournament/);
+  assert.match(notices, /Delete notice/);
+});
+
+test("supervisor views expose search, validation and recovery controls", () => {
+  const tournaments = readSrc("components/SupervisorTournaments.tsx");
+  assert.match(tournaments, /Search tournaments/);
+  assert.match(tournaments, /filterTournaments\(/);
+  assert.match(tournaments, /statusFilter/);
+  assert.match(tournaments, /Clear filters/);
+  assert.match(tournaments, /aria-invalid=/);
+  assert.match(tournaments, /aria-describedby=/);
+  assert.match(tournaments, /role="alert"/);
+  assert.match(tournaments, /Retry save/);
+  assert.match(tournaments, /createKnownIdsRef/);
+  assert.match(tournaments, /validateTournamentForm\(/);
+  assert.match(tournaments, /validateTournamentEditForm\(/);
+  assert.match(tournaments, /role="status"/);
+  assert.match(tournaments, /editTriggerRefs/);
+  assert.match(tournaments, /Escape/);
+  assert.match(tournaments, /Edit/);
+
+  const notices = readSrc("components/NoticesManager.tsx");
+  assert.match(notices, /Search notices/);
+  assert.match(notices, /filterNotices\(/);
+  assert.match(notices, /aria-invalid=/);
+  assert.match(notices, /aria-describedby=/);
+  assert.match(notices, /Retry publish/);
+  assert.match(notices, /Retry save/);
+  assert.match(notices, /createKnownIdsRef/);
+  assert.match(notices, /validateNoticeForm\(/);
+  assert.match(notices, /role="status"/);
+  assert.match(notices, /editTriggerRefs/);
+  assert.match(notices, /Escape/);
+});
+
+test("App redirects non-supervisors away from the supervisor view", () => {
+  const app = readSrc("App.tsx");
+  assert.match(app, /sessionChecked/);
+  assert.match(app, /view === "supervisor"/);
+  assert.match(app, /user\?\.role !== "supervisor"/);
+  assert.match(app, /replaceState\(null, "", "#\/home"\)/);
+  assert.match(app, /setView\("home"\)/);
+  assert.match(app, /view === "supervisor" && user\?\.role === "supervisor"/);
+});
