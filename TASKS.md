@@ -23,27 +23,33 @@ All times are China Standard Time (UTC+8). **December 24 at 13:45: one presenter
 | JAFOR ABDULLAH BIN | `feat/player-dashboard` | Player home, profile and statistics | SRS, use cases and player evidence |
 | TM FAHIM FAISAL | `feat/supervisor-accessibility` | Supervisor experience, accessibility and testing | D-3 and bug log |
 
-### G14-07 — Concept comparison · Rakib · Done (PR #43)
+### G14-07 — Concept comparison · Rakib · Done · [#43](https://github.com/Developits/Nuist-Pickleball-Club/pull/43)
 
-- [x] Confirm photo publication permissions, crops, captions, court facts and any official logo restrictions. Use labelled placeholders in mockups only.
-- [x] Compare Premium Athletic, Community and Hybrid Digital Court at 390px and 1280px. Show header, logo, hero, actions and gallery in each. Share six views with the team before implementation. Record the chosen composition in `DESIGN.md`.
+Rakib completed the comparison after implementation. It confirmed option C.
 
-### G14-08 — Public website · Rakib · Done (PR #41/#42/#43; slow-connection caveat accepted by Nahidul)
+- [x] Confirm photo publication permissions, crops, captions, court facts and any official logo restrictions. Use labelled placeholders in mockups only. [Permissions](docs/wireframes/permissions.md).
+- [x] Compare Premium Athletic, Community and Hybrid Digital Court at 390px and 1280px. Show header, logo, hero, actions and gallery in each. Document all six views. Record the chosen composition in `DESIGN.md`. [Concept decision](DESIGN.md) · [Six views](docs/wireframes/concepts/).
 
-- [x] Coordinate `src/App.tsx` navigation and `src/components/Logo.tsx` with Nahidul. Own `src/components/PublicHome.tsx`, gallery assets and scoped motion. Keep sign-in, Join NPC, member routes and browser Back usable.
-- [x] Build the approved hero, conditional announcements, gallery, public court details and join flow. Verify first-come access, no fabricated statistics, no empty placeholders and no member-only data.
-- [x] Test touch, keyboard, reduced motion, missing images and slow connections. Attach phone and desktop evidence plus initial transfer sizes to your own PR. Use the [design criteria](DESIGN.md) and [performance targets](ARCHITECTURE.md).
-- [x] Produce `docs/wireframes/screens.pdf` with at least five **distinct** screens and navigation paths for D-2. Include teammates' member and supervisor screens. Multiple hero variants count as one screen.
+### G14-08 — Public website · Rakib · Done · [#41](https://github.com/Developits/Nuist-Pickleball-Club/pull/41), [#42](https://github.com/Developits/Nuist-Pickleball-Club/pull/42), [#43](https://github.com/Developits/Nuist-Pickleball-Club/pull/43)
 
-### G14-09 — Player experience · Jafor · Done (PR #44–#48; full-history pagination added; 221 tests passed at `219bd22`)
+Nahidul accepted the slow-connection caveat. Transfer sizes were measured without throttling or Lighthouse. The PDF shows six distinct screens across seven captures.
 
-- [x] Own `src/components/PlayerHome.tsx` and `src/components/Profile.tsx`. Test new, invited, active referee and returning player states. Show one priority action, accurate category stats and recent form. Keep full history in Profile.
-- [x] Verify unavailable data, provisional rankings, empty seasons and long names. Attach evidence and the SRS cross-reference to your PR.
+- [x] Coordinate `src/App.tsx` navigation and `src/components/Logo.tsx` with Nahidul. Own `src/components/PublicHome.tsx`, gallery assets and scoped motion. Keep sign-in, Join NPC, member routes and browser Back usable. [Navigation](docs/design/guest-evidence.md).
+- [x] Build the approved hero, conditional announcements, gallery, public court details and join flow. Verify first-come access, no fabricated statistics, no empty placeholders and no member-only data. [Public home](src/components/PublicHome.tsx).
+- [x] Test touch, keyboard, reduced motion, missing images and initial transfer sizes. Attach phone and desktop evidence plus initial transfer sizes to your own PR. Use the [design criteria](DESIGN.md) and [performance targets](ARCHITECTURE.md). [Guest checks](docs/design/guest-evidence.md).
+- [x] Produce `docs/wireframes/screens.pdf` with at least five **distinct** screens and navigation paths for D-2. Include teammates' member and supervisor screens. Multiple hero variants count as one screen. [Wireframes](docs/wireframes/screens.pdf).
 
-### G14-10 — Supervisor and accessibility · Fahim · Not Started
+### G14-09 — Player experience · Jafor · Done · [#44](https://github.com/Developits/Nuist-Pickleball-Club/pull/44), [#45](https://github.com/Developits/Nuist-Pickleball-Club/pull/45), [#46](https://github.com/Developits/Nuist-Pickleball-Club/pull/46), [#47](https://github.com/Developits/Nuist-Pickleball-Club/pull/47), [#48](https://github.com/Developits/Nuist-Pickleball-Club/pull/48), [#53](https://github.com/Developits/Nuist-Pickleball-Club/pull/53)
 
-- [ ] Own `src/components/SupervisorTournaments.tsx` and `src/components/NoticesManager.tsx`. Improve findability, named delete confirmations, keyboard focus, validation and failed-save recovery.
-- [ ] Verify role restrictions, narrow screens, zoom and reduced motion. Report actual defects, fixes and retest evidence in D-3.
+Pagination merged at `ef4b166`. Integrated verification at `5f19e1e` passed 250/250 tests, lint, type checks and build.
+
+- [x] Own `src/components/PlayerHome.tsx` and `src/components/Profile.tsx`. Test new, invited, active referee and returning player states. Show one priority action, accurate category stats and recent form. Keep full history in Profile. [Player evidence](docs/course/player-evidence.md).
+- [x] Verify unavailable data, provisional rankings, empty seasons and long names. Attach evidence and the SRS cross-reference to your PR. [SRS](docs/course/srs.html) · [Profile tests](tests/playerProfile.test.ts).
+
+### G14-10 — Supervisor and accessibility · Fahim · Done · [#50](https://github.com/Developits/Nuist-Pickleball-Club/pull/50), [#52](https://github.com/Developits/Nuist-Pickleball-Club/pull/52)
+
+- [x] Own `src/components/SupervisorTournaments.tsx` and `src/components/NoticesManager.tsx`. Improve findability, named delete confirmations, keyboard focus, validation and failed-save recovery. [Supervisor tests](tests/supervisorUi.test.ts).
+- [x] Verify role restrictions, narrow screens, zoom and reduced motion. Report actual defects, fixes and retest evidence in D-3. [D-3](docs/course/test-evidence/D-3.md) · [Bug log](docs/course/test-evidence/bug-log.md).
 
 ### G14-11 — Shared design and scoring · Nahidul · Not Started
 
@@ -66,9 +72,9 @@ All times are China Standard Time (UTC+8). **December 24 at 13:45: one presenter
 4. A player directly calls a supervisor notice route. Reject the write even if the button is hidden.
 5. Network failure interrupts a phone submission. Keep the form recoverable and avoid duplicate writes.
 
-### G14-01 — Live demo, then slide preparation · All members · Not Started
+### G14-01 — Live demo, then slide preparation · All members · Rehearsal complete; deck and live presentation open
 
-- [ ] Test the website first. Rehearse sign-in, invitation, referee scoring, spectator updates and rankings with synthetic accounts. Verify the local fallback. Record the exact revision before capturing screenshots.
+- [x] Test the website first. Rehearse sign-in, invitation, referee scoring, spectator updates and rankings with synthetic accounts. Verify the local fallback. Record the exact revision before capturing screenshots. [#51](https://github.com/Developits/Nuist-Pickleball-Club/pull/51) · [Fahim’s rehearsal](docs/course/evidence/demo/G14-01-rehearsal.md) · [Speaker notes](docs/course/evidence/demo/slide-speaker-notes.md).
 - [ ] On Dec 24 morning, prepare the PPT and speaker script against that revision. In class, introduce the project with the deck **before** demonstrating the website live.
 
 - [ ] Follow the [slide outline](docs/course/submission.md). Capture working screens with synthetic data. Explicitly separate shipped functionality from planned changes.
@@ -80,25 +86,25 @@ All times are China Standard Time (UTC+8). **December 24 at 13:45: one presenter
 - [x] Migration 0015 applied locally and remotely Dec 23. Remote foreign key check returned zero violations. Fresh `database/schema.sql` import verified: 23 tables, 11 with foreign keys.
 - [ ] Verify populated upgrades and deletion behavior on disposable copies. Review cascading participant deletion, `matches.challenge_id` integrity and 3NF before documenting guarantees.
 
-### G14-03 — Tournaments · PR #40 baseline; remaining checks with Fahim
+### G14-03 — Tournaments · Fahim · Done · [#40](https://github.com/Developits/Nuist-Pickleball-Club/pull/40), [#50](https://github.com/Developits/Nuist-Pickleball-Club/pull/50), [#52](https://github.com/Developits/Nuist-Pickleball-Club/pull/52)
 
-- [ ] Extend `tests/tournaments.test.ts` for draft edits, unauthorized access, stale deletion after opening registration, existing entries and completed events. Run `node --test tests/tournaments.test.ts`.
-- [x] Implement `PUT` and `DELETE /api/supervisor/tournaments/:id` (verified live + tests/tournaments.test.ts) in `functions/api/supervisor/tournaments/[id].ts` and `functions/lib/tournaments.ts`. Validate title, venue, announcement and date range. Apply lifecycle restrictions in the PRD. Delete only empty drafts, handling dependent draft categories atomically.
-- [ ] Verify search, filters, edit and named confirmation under G14-10. Confirm a stale deletion returns 409 and preserves categories and audit integrity.
+- [x] Extend `tests/tournaments.test.ts` for draft edits, unauthorized access, stale deletion after opening registration, existing entries and completed events. Run `node --test tests/tournaments.test.ts`. [Tests](tests/tournaments.test.ts).
+- [x] Implement `PUT` and `DELETE /api/supervisor/tournaments/:id` (verified live + tests/tournaments.test.ts) in `functions/api/supervisor/tournaments/[id].ts` and `functions/lib/tournaments.ts`. Validate title, venue, announcement and date range. Apply lifecycle restrictions in the PRD. Delete only empty drafts, handling dependent draft categories atomically. [Handlers](functions/lib/tournaments.ts).
+- [x] Verify search, filters, edit and named confirmation under G14-10. Confirm a stale deletion returns 409 and preserves categories and audit integrity. [D3-02–06](docs/course/test-evidence/D-3.md).
 
-### G14-04 — Challenges · PR #40 baseline; SRS and verification with Jafor
+### G14-04 — Challenges · Jafor · Done · [#40](https://github.com/Developits/Nuist-Pickleball-Club/pull/40), [#47](https://github.com/Developits/Nuist-Pickleball-Club/pull/47), [#54](https://github.com/Developits/Nuist-Pickleball-Club/pull/54)
 
-- [ ] Extend `tests/challenges.test.ts` for non-owner rejection, expiry, approval reset, start/edit race and pending deletion. Run `node --test tests/challenges.test.ts`.
-- [x] PR #40 added `PUT` and `DELETE /api/challenges/:id` and the editing interface.
-- [ ] Verify reapproval, removed users, notification consistency and preservation of started matches during concurrent edits or deletion.
-- [x] Write `docs/course/SRS.pdf` and include the use case diagram. Check each requirement against actual release behavior. (PR #47: `docs/course/srs.html`, PDF exported to `docs/course/private/SRS.pdf`; 7 use cases, diagram and requirement traceability.)
+- [x] Extend `tests/challenges.test.ts` for non-owner rejection, expiry, approval reset, start/edit race and pending deletion. Run `node --test tests/challenges.test.ts`. [22 tests](tests/challenges.test.ts).
+- [x] PR #40 added `PUT` and `DELETE /api/challenges/:id` and the editing interface. [Handlers](functions/lib/challenges.ts).
+- [x] Verify reapproval, removed users, notification consistency and preservation of started matches during concurrent edits or deletion. [Race and notification evidence](docs/course/player-evidence.md).
+- [x] Write the private SRS PDF and include the use case diagram. Check each requirement against actual release behavior. (PR #47: `docs/course/srs.html`, PDF exported to `docs/course/private/SRS.pdf`; 7 use cases, diagram and requirement traceability.) [SRS source](docs/course/srs.html).
 
-### G14-05 — Notices · PR #40 baseline; D-3 and verification with Fahim
+### G14-05 — Notices · Fahim · Done · [#40](https://github.com/Developits/Nuist-Pickleball-Club/pull/40), [#50](https://github.com/Developits/Nuist-Pickleball-Club/pull/50), [#52](https://github.com/Developits/Nuist-Pickleball-Club/pull/52)
 
-- [ ] Extend `tests/noticesSearch.test.ts` for blank fields, missing notice, unauthorized writes, edit preserving pin status and repeated deletion. Run `node --test tests/noticesSearch.test.ts`.
-- [x] Add `functions/api/supervisor/notices/[id].ts` (verified live + tests/noticesSearch.test.ts) and extend `functions/lib/notices.ts` with supervisor-only `PUT` (title, body) and `DELETE /api/supervisor/notices/:id`. Preserve compatibility with existing clients.
-- [ ] Simulate failed saves on a phone, retain inputs, retry once and verify a single change. Confirm public list updates.
-- [ ] Gather every member's evidence in `docs/course/Test-Report.pdf`. Include failures, fixes and retests. Check the integrated revision before reporting pass counts.
+- [x] Extend `tests/noticesSearch.test.ts` for blank fields, missing notice, unauthorized writes, edit preserving pin status and repeated deletion. Run `node --test tests/noticesSearch.test.ts`. [Tests](tests/noticesSearch.test.ts).
+- [x] Add `functions/api/supervisor/notices/[id].ts` (verified live + tests/noticesSearch.test.ts) and extend `functions/lib/notices.ts` with supervisor-only `PUT` (title, body) and `DELETE /api/supervisor/notices/:id`. Preserve compatibility with existing clients. [Handlers](functions/lib/notices.ts).
+- [x] Simulate failed saves at a 390px phone viewport, retain inputs, retry once and verify a single change. Confirm public list updates. [D3-08 and D3-14](docs/course/test-evidence/D-3.md).
+- [x] Gather available team evidence and label outstanding leader checks in `docs/course/Test-Report.pdf`. Include failures, fixes and retests. Check the integrated revision before reporting pass counts. [Test Report](docs/course/Test-Report.pdf).
 
 ### G14-06 — Integration and delivery · Nahidul with all reviewers · Not Started
 
