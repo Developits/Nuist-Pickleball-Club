@@ -5,6 +5,7 @@ import {
 } from "../../src/lib/rating.ts";
 import { applyMatchResult } from "./applyResult.ts";
 import {
+  ALL_APPROVED_SQL,
   expireChallengeIfStale,
   involvedUserIds,
   loadChallenge,
@@ -260,23 +261,31 @@ export const onRequestStartChallenge: PagesFunction<AuthGuardEnv> = async ({
     );
   }
 
-  const created = await env.DB.prepare(
-    "INSERT INTO matches (challenge_id, category, status, referee_id, created_at, updated_at) " +
-      "VALUES (?, ?, 'started', ?, ?, ?) RETURNING id",
-  )
-    .bind(challenge.id, challenge.category, challenge.referee_id, nowIso, nowIso)
-    .first<{ id: number }>();
-  const matchId = created!.id;
-
-  await env.DB.batch([
+  // Keep the accepted roster and match creation in one transaction. An edit
+  // or another start that wins first must make every statement a no-op.
+  const ready = `id = ? AND status = 'accepted' AND match_id IS NULL
+    AND referee_id = ? AND expires_at = ? AND expires_at > ? AND ${ALL_APPROVED_SQL}`;
+  const snapshot = [id, guard.user.id, challenge.expires_at, new Date().toISOString()];
+  const [created] = await env.DB.batch([
     env.DB.prepare(
-      "INSERT INTO match_participants (match_id, user_id, team) " +
-        "SELECT ?, user_id, team FROM challenge_participants WHERE challenge_id = ?",
-    ).bind(matchId, challenge.id),
+      `INSERT INTO matches (challenge_id, category, status, referee_id, created_at, updated_at)
+       SELECT id, category, 'started', referee_id, ?, ? FROM challenges WHERE ${ready}`,
+    ).bind(nowIso, nowIso, ...snapshot),
     env.DB.prepare(
-      "UPDATE challenges SET status = 'started', match_id = ?, updated_at = ? WHERE id = ?",
-    ).bind(matchId, nowIso, challenge.id),
+      `INSERT INTO match_participants (match_id, user_id, team)
+       SELECT m.id, p.user_id, p.team FROM matches m
+       JOIN challenge_participants p ON p.challenge_id = m.challenge_id
+       WHERE m.challenge_id IN (SELECT id FROM challenges WHERE ${ready})`,
+    ).bind(...snapshot),
+    env.DB.prepare(
+      `UPDATE challenges SET status = 'started', updated_at = ?,
+       match_id = (SELECT id FROM matches WHERE challenge_id = ?) WHERE ${ready}`,
+    ).bind(nowIso, id, ...snapshot),
   ]);
+  if (!created.meta.changes) {
+    return jsonError(409, "conflict", "Challenge changed; reload before starting.");
+  }
+  const matchId = created.meta.last_row_id;
 
   const participants = await loadParticipants(env, matchId);
   await createNotifications(

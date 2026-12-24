@@ -118,6 +118,44 @@ Verification at `219bd22`:
   busy state, and error retry.
 - `npm run check`: lint, typecheck, 221 tests, build passed.
 
+## G14-04 challenge verification — UC-02 and UC-03
+
+The original 11 challenge tests passed at `ef4b166`. Three new race tests
+then failed: a stale edit replaced the roster after start, a stale delete
+removed participants and wrote a false audit entry, and a stale start
+returned 201 after a material edit. At `a5eb48a`, each write checks the
+challenge state inside the same D1 batch. Migration 0015 already provides
+the cascading participant deletion.
+
+| Check in `tests/challenges.test.ts` | Verified result |
+|---|---|
+| `challenges: PUT/DELETE by id` | Non-creator PUT and DELETE return 403. Invalid player returns 400. |
+| `expired challenge rejects edit and delete` | Both return 409. One expiry notification per tested recipient, no deletion audit. |
+| `editing accepted teams revokes removed users` | Accepted deletion returns 409. Removed players and the old referee lose detail and acceptance access. Only the new roster receives invitations. The new referee cannot start until the retained opponent accepts again. |
+| `pending deletion removes participants` | First deletion succeeds, repeat returns 404. One audit entry and one update per non-creator participant and referee. |
+| `start wins against stale edit` and `start wins against stale delete` | Losing request returns 409. Challenge, match, both rosters, notifications and audit remain identical to the post-start snapshot. |
+| `edit wins against stale start` and `stale start cannot recreate an edited and then deleted challenge` | Stale start returns 409 without creating a match or sending a start notification. |
+| `stale referee accept` and `stale referee decline` | Delayed responses return 409. The started match stays locked and only one ready notification reaches the creator. |
+| `an old invitation cannot approve the replacement roster` and `start checks current approvals` | An in-flight response cannot approve an edited team. Missing approvals block start even if the stored status says accepted. |
+
+At `a5eb48a`, `node --test tests/challenges.test.ts` passed 18/18,
+`node --test tests/matches.test.ts` passed 4/4 and `npm run check` passed
+lint, type checks, 246/246 tests and the production build. Tests use
+synthetic users and migrated in-memory SQLite. Race tests run a competing
+handler after the first request reads the roster, before its writes.
+These are deterministic API checks, not a production load test.
+
+Review identified four additional failures at `f6b81d0` (the last two
+rows). At `d88f9eb`, approval and readiness share a transaction. An edit
+renews the invitation expiry, which guards in-flight responses against
+roster changes. Start checks the current referee and player approvals.
+`node --test tests/challenges.test.ts` passed 22/22 and `npm run check`
+passed lint, type checks, 250/250 tests and build.
+
+The private 19-page SRS opened locally. Figure 1 on page 4 includes UC-01 through
+UC-07. See `docs/course/srs.html` for FR-CH-05. The private PDF stays
+outside version control.
+
 ## Known limitations and open checks
 
 - The upcoming-event card was verified by automated SSR tests and the

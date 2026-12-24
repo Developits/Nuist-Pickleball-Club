@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { onRequestPost as acceptHandler } from "../functions/api/challenges/[id]/accept.ts";
 import { onRequestPost as declineHandler } from "../functions/api/challenges/[id]/decline.ts";
-import { onRequestGet as detailHandler } from "../functions/api/challenges/[id].ts";
+import {
+  onRequestGet as detailHandler,
+  onRequestPut as putHandler,
+  onRequestDelete as deleteHandler,
+} from "../functions/api/challenges/[id].ts";
+import { onRequestPost as startHandler } from "../functions/api/challenges/[id]/start.ts";
 import {
   onRequestPost as createHandler,
   onRequestGet as listHandler,
@@ -531,7 +536,6 @@ test("list/detail visibility: involved users see it, outsiders are forbidden, mi
 });
 
 test("challenges: PUT/DELETE by id — creator only, approvals reset, pending-only delete", async () => {
-  const { onRequestPut: putHandler, onRequestDelete: deleteHandler } = await import("../functions/api/challenges/[id].ts");
   const db = createTestDb();
   const players = seedPlayers(db);
   const challenge = await createDoubles(db, players);
@@ -573,4 +577,182 @@ test("challenges: PUT/DELETE by id — creator only, approvals reset, pending-on
   assert.equal((await delReq(players.partner)).status, 403);
   assert.equal((await delReq(players.creator)).status, 200);
   assert.equal((await delReq(players.creator)).status, 404);
+});
+
+async function challengeFixture() {
+  const db = createTestDb();
+  const p = seedPlayers(db);
+  const { id } = await createDoubles(db, p);
+  const request = async (handler: unknown, user: SeededUser, method: string, body?: unknown) =>
+    callWithId(handler, db, await authed(user, { method, body: JSON.stringify(body) }), id);
+  const replacement = {
+    format: "singles",
+    team1StudentIds: [p.creator.student_id],
+    team2StudentIds: [p.opp1.student_id],
+    refereeStudentId: p.outsider.student_id,
+  };
+  const accept = (user: SeededUser) => request(acceptHandler, user, "POST");
+  return {
+    db, p, id, request, accept,
+    approve: async () => {
+      for (const user of [p.partner, p.opp1, p.opp2, p.referee]) {
+        assert.equal((await accept(user)).status, 200);
+      }
+    },
+    edit: () => request(putHandler, p.creator, "PUT", replacement),
+    remove: () => request(deleteHandler, p.creator, "DELETE"),
+    start: (user = p.referee) => request(startHandler, user, "POST"),
+  };
+}
+
+test("expired challenge rejects edit and delete and sends expiry only once", async () => {
+  const { db, p, edit, remove } = await challengeFixture();
+  db.db.exec("UPDATE challenges SET expires_at = '2000-01-01T00:00:00.000Z'");
+  assert.equal((await edit()).status, 409);
+  assert.equal((await remove()).status, 409);
+  assert.equal(db.db.prepare("SELECT status FROM challenges").get()?.status, "expired");
+  assert.deepEqual(notificationsFor(db, p.partner.id).map(n => n.type),
+    ["challenge_received", "challenge_expired"]);
+  assert.equal(db.db.prepare("SELECT * FROM audit_log WHERE action='challenge.delete'").get(), undefined);
+});
+
+test("editing accepted teams revokes removed users, reinvites the new roster and requires reapproval", async () => {
+  const { db, p, id, request, approve, remove, edit, accept, start } = await challengeFixture();
+  await approve();
+  assert.equal((await remove()).status, 409);
+  db.db.exec("DELETE FROM notifications");
+  assert.equal((await edit()).status, 200);
+  for (const user of [p.partner, p.opp2, p.referee]) {
+    assert.equal((await request(detailHandler, user, "GET")).status, 403);
+    assert.equal((await accept(user)).status, 403);
+    assert.deepEqual(notificationsFor(db, user.id).map(n => n.type), ["challenge_updated"]);
+  }
+  assert.equal(notificationsFor(db, p.creator.id).length, 0);
+  for (const user of [p.opp1, p.outsider]) {
+    const notices = notificationsFor(db, user.id);
+    assert.deepEqual(notices.map(n => n.type), ["challenge_received"]);
+    assert.deepEqual(JSON.parse(notices[0].data), { challengeId: id, category: "mens_singles" });
+  }
+  assert.equal((await start()).status, 403);
+  assert.equal((await accept(p.outsider)).status, 200);
+  assert.equal((await start(p.outsider)).status, 409);
+  assert.equal((await accept(p.opp1)).status, 200);
+  assert.equal((await start(p.outsider)).status, 201);
+});
+
+test("pending deletion removes participants and audits and notifies exactly once", async () => {
+  const { db, p, remove } = await challengeFixture();
+  db.db.exec("DELETE FROM notifications");
+  assert.equal((await remove()).status, 200);
+  assert.equal((await remove()).status, 404);
+  assert.equal(db.db.prepare("SELECT * FROM challenge_participants").get(), undefined);
+  assert.equal(db.db.prepare("SELECT * FROM audit_log WHERE action='challenge.delete'").all().length, 1);
+  for (const user of [p.partner, p.opp1, p.opp2, p.referee]) {
+    assert.deepEqual(notificationsFor(db, user.id).map(n => n.type), ["challenge_updated"]);
+  }
+  assert.equal(notificationsFor(db, p.creator.id).length, 0);
+  assert.equal(notificationsFor(db, p.outsider.id).length, 0);
+});
+
+// Finish a real competing request after the first handler reads the roster.
+function afterRosterRead(db: ReturnType<typeof createTestDb>, compete: () => Promise<void>) {
+  const prepare = db.DB.prepare.bind(db.DB);
+  db.DB.prepare = (sql) => {
+    const statement = prepare(sql);
+    if (sql.startsWith("SELECT user_id FROM challenge_participants")) {
+      db.DB.prepare = prepare;
+      const all = statement.all.bind(statement);
+      statement.all = async <T>() => {
+        const rows = await all<T>();
+        await compete();
+        return rows;
+      };
+    }
+    return statement;
+  };
+}
+
+for (const operation of ["edit", "delete"] as const) {
+  test(`start wins against stale ${operation}: preserve both rosters, match, audit and notifications`, async () => {
+    const { db, approve, edit, remove, start } = await challengeFixture();
+    if (operation === "edit") await approve();
+    const snapshot = () => [
+      "challenges", "challenge_participants", "matches", "match_participants", "audit_log", "notifications",
+    ].map(table => db.db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all());
+    let started: ReturnType<typeof snapshot> | undefined;
+    afterRosterRead(db, async () => {
+      if (operation === "delete") await approve();
+      assert.equal((await start()).status, 201);
+      started = snapshot();
+    });
+    assert.equal((await (operation === "edit" ? edit() : remove())).status, 409);
+    assert.ok(started);
+    assert.deepEqual(snapshot(), started);
+  });
+}
+
+test("edit wins against stale start: no match or start notification until reapproval", async () => {
+  const { db, approve, edit, start } = await challengeFixture();
+  await approve();
+  afterRosterRead(db, async () => {
+    assert.equal((await edit()).status, 200);
+  });
+  assert.equal((await start()).status, 409);
+  assert.equal(db.db.prepare("SELECT * FROM matches").get(), undefined);
+  assert.equal(db.db.prepare("SELECT status FROM challenges").get()?.status, "pending");
+  assert.equal(db.db.prepare("SELECT * FROM notifications WHERE type='challenge_started'").get(), undefined);
+});
+
+test("stale start cannot recreate an edited and then deleted challenge", async () => {
+  const { db, approve, start, edit, remove } = await challengeFixture();
+  await approve();
+  afterRosterRead(db, async () => {
+    assert.equal((await edit()).status, 200);
+    assert.equal((await remove()).status, 200);
+  });
+  assert.equal((await start()).status, 409);
+  for (const table of ["challenges", "challenge_participants", "matches", "match_participants"]) {
+    assert.equal(db.db.prepare(`SELECT * FROM ${table}`).get(), undefined);
+  }
+  assert.equal(db.db.prepare("SELECT * FROM notifications WHERE type='challenge_started'").get(), undefined);
+});
+
+for (const action of ["accept", "decline"] as const) {
+  test(`stale referee ${action} cannot reopen or cancel a started match`, async () => {
+    const { db, p, accept, request, start, edit } = await challengeFixture();
+    for (const user of [p.partner, p.opp1, p.opp2]) {
+      assert.equal((await accept(user)).status, 200);
+    }
+    afterRosterRead(db, async () => {
+      assert.equal((await accept(p.referee)).status, 200);
+      assert.equal((await start()).status, 201);
+    });
+    const response = await request(action === "accept" ? acceptHandler : declineHandler, p.referee, "POST");
+    assert.equal((await edit()).status, 409);
+    assert.equal(db.db.prepare("SELECT status FROM challenges").get()?.status, "started");
+    assert.equal(response.status, 409);
+    assert.equal(notificationsFor(db, p.creator.id).filter(n => n.type === "challenge_ready").length, 1);
+  });
+}
+
+test("an old invitation cannot approve the replacement roster", async () => {
+  const { db, p, accept, edit, start } = await challengeFixture();
+  afterRosterRead(db, async () => {
+    assert.equal((await edit()).status, 200);
+    assert.equal((await accept(p.outsider)).status, 200);
+  });
+  const stale = await accept(p.opp1);
+  assert.equal((await start(p.outsider)).status, 409);
+  assert.equal(stale.status, 409);
+  assert.equal(db.db.prepare("SELECT * FROM notifications WHERE type='challenge_ready'").get(), undefined);
+  assert.equal((await accept(p.opp1)).status, 200);
+  assert.equal((await start(p.outsider)).status, 201);
+});
+
+test("start checks current approvals even if the challenge status says accepted", async () => {
+  const { db, approve, start } = await challengeFixture();
+  await approve();
+  db.db.exec("UPDATE challenge_participants SET accepted_at = NULL WHERE team = 2");
+  assert.equal((await start()).status, 409);
+  assert.equal(db.db.prepare("SELECT * FROM matches").get(), undefined);
 });
