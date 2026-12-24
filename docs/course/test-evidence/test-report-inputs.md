@@ -20,7 +20,7 @@
 | Supervisor evidence revision | Implementation commits `0b9d297`, `fc8534a`, `784496d`; D-3 docs `73899f2`; integrated code revision `784496d` on `feat/supervisor-accessibility` |
 | Integrated command verified | `npm run check` at `784496d`: lint pass, typecheck pass, **229/229 tests pass**, production build pass |
 | Final release revision/tag | **Pending leader:** record frozen integrated commit and `v1.0-test` tag before final submission |
-| Demo rehearsal evidence | Fahim generated G14-01 supervisor rehearsal and slide 6/8 evidence at `e535e5f`: `docs/course/evidence/demo/G14-01-rehearsal.md`, `rehearsal-results.json`, screenshots and `slide8-tournament-tests.txt` |
+| Demo rehearsal evidence | Full G14-01 local rehearsal completed: supervisor segment at `e535e5f`; invitation/referee scoring/spectator live update/rankings segment at `c618044`. Evidence: `docs/course/evidence/demo/G14-01-rehearsal.md`, `rehearsal-results.json`, `full-rehearsal-results.json`, screenshots, `slide8-tournament-tests.txt`; slide/speaker notes `slide-speaker-notes.md` prepared for Nahidul review. |
 
 ## 2. Test plan
 
