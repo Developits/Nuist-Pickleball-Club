@@ -1,10 +1,10 @@
 # G14-01 Slide and Speaker-Script Contributions (Fahim)
 
-**For:** ISLAM MD NAHIDUL (@Developits) — PPT assembly owner  
-**Prepared by:** TM FAHIM FAISAL (Fahim)  
-**Date:** 2026-12-24  
-**Rehearsal evidence:** [`G14-01-rehearsal.md`](G14-01-rehearsal.md), [`rehearsal-results.json`](rehearsal-results.json), [`full-rehearsal-results.json`](full-rehearsal-results.json), screenshots in this directory.  
-**Revision for screenshots:** supervisor segment `e535e5f`; full flow `c618044`.  
+**For:** ISLAM MD NAHIDUL (@Developits) — PPT assembly owner
+**Prepared by:** TM FAHIM FAISAL (Fahim)
+**Date:** 2026-12-24
+**Rehearsal evidence:** [`G14-01-rehearsal.md`](G14-01-rehearsal.md), [`rehearsal-results.json`](rehearsal-results.json), [`full-rehearsal-results.json`](full-rehearsal-results.json), screenshots in this directory.
+**Revision for screenshots:** supervisor segment `e535e5f`; full flow `c618044`.
 **Status:** Prepared for Nahidul review/assembly; Fahim does not edit `docs/course/Presentation.pptx` directly. Confirm final speaker split and slide fit with Nahidul.
 
 ## Suggested slide contributions

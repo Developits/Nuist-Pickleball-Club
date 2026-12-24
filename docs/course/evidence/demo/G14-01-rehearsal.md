@@ -1,10 +1,10 @@
 # G14-01 — Demo Rehearsal and Slide Evidence
 
-**Owner:** TM FAHIM FAISAL (Fahim)  
-**Date:** 2026-12-24 (CST)  
-**Exact captured revisions:** supervisor run `e535e5f2a6243c4f88a0130731f28036b1d2c84a`; full invitation/scoring/spectator/rankings run `c618044322cc49a4d20a62bbfaa7e1d688874ef6`  
-**Code-equivalent revision:** `784496d` (tested by `npm run check`; later commits are evidence/docs only)  
-**Base URLs:** supervisor rehearsal `http://127.0.0.1:8798`; full isolated flow `http://127.0.0.1:8799` (local `wrangler pages dev --local`)  
+**Owner:** TM FAHIM FAISAL (Fahim)
+**Date:** 2026-12-24 (CST)
+**Exact captured revisions:** supervisor run `e535e5f2a6243c4f88a0130731f28036b1d2c84a`; full invitation/scoring/spectator/rankings run `c618044322cc49a4d20a62bbfaa7e1d688874ef6`
+**Code-equivalent revision:** `784496d` (tested by `npm run check`; later commits are evidence/docs only)
+**Base URLs:** supervisor rehearsal `http://127.0.0.1:8798`; full isolated flow `http://127.0.0.1:8799` (local `wrangler pages dev --local`)
 **Environment:** Node `v26.13.1`; Google Chrome `159.0.8154.112`; Playwright Chromium via Chrome channel; local synthetic D1.
 
 **Local fallback verification:** `/api/health` returned `200 {"ok":true,"service":"nuist-pickleball-club",...}`; synthetic demo accounts signed in through UI/API; no production session, secret, or real student record was used.
