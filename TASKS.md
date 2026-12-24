@@ -23,10 +23,10 @@ All times are China Standard Time (UTC+8). **December 24 at 13:45: one presenter
 | JAFOR ABDULLAH BIN | `feat/player-dashboard` | Player home, profile and statistics | SRS, use cases and player evidence |
 | TM FAHIM FAISAL | `feat/supervisor-accessibility` | Supervisor experience, accessibility and testing | D-3 and bug log |
 
-### G14-07 — Concept comparison · Rakib · Not Started
+### G14-07 — Concept comparison · Rakib · Done (PR #43)
 
-- [ ] Confirm photo publication permissions, crops, captions, court facts and any official logo restrictions. Use labelled placeholders in mockups only.
-- [ ] Compare Premium Athletic, Community and Hybrid Digital Court at 390px and 1280px. Show header, logo, hero, actions and gallery in each. Share six views with the team before implementation. Record the chosen composition in `DESIGN.md`.
+- [x] Confirm photo publication permissions, crops, captions, court facts and any official logo restrictions. Use labelled placeholders in mockups only.
+- [x] Compare Premium Athletic, Community and Hybrid Digital Court at 390px and 1280px. Show header, logo, hero, actions and gallery in each. Share six views with the team before implementation. Record the chosen composition in `DESIGN.md`.
 
 ### G14-08 — Public website · Rakib · Done (PR #41/#42/#43; slow-connection caveat accepted by Nahidul)
 
@@ -91,7 +91,7 @@ All times are China Standard Time (UTC+8). **December 24 at 13:45: one presenter
 - [ ] Extend `tests/challenges.test.ts` for non-owner rejection, expiry, approval reset, start/edit race and pending deletion. Run `node --test tests/challenges.test.ts`.
 - [x] PR #40 added `PUT` and `DELETE /api/challenges/:id` and the editing interface.
 - [ ] Verify reapproval, removed users, notification consistency and preservation of started matches during concurrent edits or deletion.
-- [ ] Write `docs/course/SRS.pdf` and include the use case diagram. Check each requirement against actual release behavior.
+- [x] Write `docs/course/SRS.pdf` and include the use case diagram. Check each requirement against actual release behavior. (PR #47: `docs/course/srs.html`, PDF exported to `docs/course/private/SRS.pdf`; 7 use cases, diagram and requirement traceability.)
 
 ### G14-05 — Notices · PR #40 baseline; D-3 and verification with Fahim
 
