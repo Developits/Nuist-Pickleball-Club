@@ -55,6 +55,16 @@ export interface TrophyEntry {
   placement: "champion" | "runner_up" | "third_place";
 }
 
+export const PROFILE_MATCH_PAGE_SIZE = 50;
+
+export interface ProfileMatchPagination {
+  offset: number;
+  limit: number;
+  total: number;
+  hasMore: boolean;
+  nextOffset: number | null;
+}
+
 export interface PublicProfileData {
   player: {
     id: number;
@@ -70,6 +80,7 @@ export interface PublicProfileData {
     categories: Omit<ProfileCategory, "tier" | "rank">[];
   }[];
   matches: ProfileMatch[];
+  matchPagination: ProfileMatchPagination;
   trophies: TrophyEntry[];
 }
 
@@ -110,6 +121,7 @@ export async function getPublicProfile(
   env: { DB: D1Database },
   rawId: string | null,
   now: Date = new Date(),
+  offset = 0,
 ): Promise<ProfileOutcome> {
   if (rawId === null || !/^\d+$/.test(rawId)) {
     return notFound();
@@ -225,6 +237,16 @@ export async function getPublicProfile(
     });
   }
 
+  const matchTotal =
+    (
+      await env.DB.prepare(
+        "SELECT COUNT(*) AS total FROM matches m JOIN match_participants mp ON mp.match_id = m.id " +
+          "WHERE mp.user_id = ? AND m.status IN ('completed', 'voided')",
+      )
+        .bind(userId)
+        .first<{ total: number }>()
+    )?.total ?? 0;
+
   const matchRows = (
     await env.DB.prepare(
       "SELECT m.id AS match_id, m.challenge_id, m.category, m.status, m.submitted_at, m.void_reason, " +
@@ -232,9 +254,9 @@ export async function getPublicProfile(
         "FROM matches m JOIN match_participants mp ON mp.match_id = m.id " +
         "LEFT JOIN game_records g ON g.match_id = m.id AND g.game_no = 1 " +
         "WHERE mp.user_id = ? AND m.status IN ('completed', 'voided') " +
-        "ORDER BY COALESCE(m.submitted_at, m.updated_at) DESC, m.id DESC LIMIT 50",
+        "ORDER BY COALESCE(m.submitted_at, m.updated_at) DESC, m.id DESC LIMIT ? OFFSET ?",
     )
-      .bind(userId)
+      .bind(userId, PROFILE_MATCH_PAGE_SIZE, offset)
       .all<{
         match_id: number;
         challenge_id: number;
@@ -340,6 +362,15 @@ export async function getPublicProfile(
     }
   }
 
+  const hasMore = offset + matches.length < matchTotal;
+  const matchPagination: ProfileMatchPagination = {
+    offset,
+    limit: PROFILE_MATCH_PAGE_SIZE,
+    total: matchTotal,
+    hasMore,
+    nextOffset: hasMore ? offset + matches.length : null,
+  };
+
   return {
     ok: true,
     profile: {
@@ -354,9 +385,17 @@ export async function getPublicProfile(
       categories,
       archivedSeasons,
       matches,
+      matchPagination,
       trophies,
     },
   };
+}
+
+function parseOffset(rawOffset: string | null): number | null {
+  if (rawOffset === null) return 0;
+  if (!/^\d+$/.test(rawOffset)) return null;
+  const offset = Number(rawOffset);
+  return Number.isSafeInteger(offset) ? offset : null;
 }
 
 export const onRequestPublicProfile: PagesFunction<AuthGuardEnv> = async ({
@@ -368,8 +407,18 @@ export const onRequestPublicProfile: PagesFunction<AuthGuardEnv> = async ({
   if (!guard.ok) {
     return guard.response;
   }
+  const offset = parseOffset(new URL(request.url).searchParams.get("offset"));
+  if (offset === null) {
+    return Response.json(
+      {
+        error: "validation_error",
+        message: "offset must be a non-negative integer.",
+      },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   const rawId = Array.isArray(params.id) ? null : (params.id ?? null);
-  const outcome = await getPublicProfile(env, rawId);
+  const outcome = await getPublicProfile(env, rawId, new Date(), offset);
   if (!outcome.ok) {
     return Response.json(
       { error: outcome.error, message: outcome.message },

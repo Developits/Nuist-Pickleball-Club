@@ -9,6 +9,7 @@ import type {
   PublicProfile,
 } from "../src/api.ts";
 import type { ProfileViewProps } from "../src/components/Profile.tsx";
+import { mergeProfileMatchPage } from "../src/lib/profileHistory.ts";
 
 const vite = await createServer({
   appType: "custom",
@@ -92,6 +93,7 @@ function profile(overrides: Partial<PublicProfile> = {}): PublicProfile {
     categories: [],
     archivedSeasons: [],
     matches: [],
+    matchPagination: { offset: 0, limit: 50, total: 0, hasMore: false, nextOffset: null },
     trophies: [],
     ...overrides,
   };
@@ -295,4 +297,126 @@ test("profile keeps the back action when provided", () => {
     onBack: () => undefined,
   });
   assert.match(html, /← Leaderboard/);
+});
+
+test("mergeProfileMatchPage appends deduped matches and keeps next pagination", () => {
+  const current = profile({
+    matches: [match(3), match(2)],
+    matchPagination: {
+      offset: 0,
+      limit: 50,
+      total: 4,
+      hasMore: true,
+      nextOffset: 2,
+    },
+  });
+  const next = profile({
+    matches: [match(2), match(1)],
+    matchPagination: {
+      offset: 2,
+      limit: 50,
+      total: 4,
+      hasMore: false,
+      nextOffset: null,
+    },
+  });
+
+  const merged = mergeProfileMatchPage(current, next);
+  assert.ok(merged);
+  assert.deepEqual(
+    merged.matches.map((item) => item.match_id),
+    [3, 2, 1],
+  );
+  assert.deepEqual(merged.matchPagination, next.matchPagination);
+});
+
+test("a completed match between pages requires a fresh first page", () => {
+  const current = profile({
+    matches: [match(3), match(2)],
+    matchPagination: { offset: 0, limit: 2, total: 3, hasMore: true, nextOffset: 2 },
+  });
+  const shifted = profile({
+    matches: [match(2), match(1)],
+    matchPagination: { offset: 2, limit: 2, total: 4, hasMore: false, nextOffset: null },
+  });
+  assert.equal(mergeProfileMatchPage(current, shifted), null);
+});
+
+test("profile shows match count and Load more when more history exists", () => {
+  const html = render({
+    profile: profile({
+      matches: [match(55)],
+      matchPagination: {
+        offset: 0,
+        limit: 50,
+        total: 65,
+        hasMore: true,
+        nextOffset: 50,
+      },
+    }),
+    onLoadMore: () => undefined,
+  });
+  assert.match(html, /Showing 1 of 65 matches/);
+  assert.match(html, />Load more</);
+  assert.doesNotMatch(html, /Retry loading more matches/);
+});
+
+test("profile hides Load more when match history is complete", () => {
+  const html = render({
+    profile: profile({
+      matches: [match(55)],
+      matchPagination: {
+        offset: 0,
+        limit: 50,
+        total: 1,
+        hasMore: false,
+        nextOffset: null,
+      },
+    }),
+  });
+  assert.match(html, /Showing 1 of 1 matches/);
+  assert.doesNotMatch(html, />Load more</);
+});
+
+test("profile marks Load more busy while loading another page", () => {
+  const html = render({
+    profile: profile({
+      matches: [match(55)],
+      matchPagination: {
+        offset: 0,
+        limit: 50,
+        total: 65,
+        hasMore: true,
+        nextOffset: 50,
+      },
+    }),
+    loadingMore: true,
+    onLoadMore: () => undefined,
+  });
+  assert.match(html, /<button[^>]*disabled=""[^>]*aria-busy="true"/);
+  assert.match(html, />Loading…</);
+  assert.doesNotMatch(html, />Load more</);
+});
+
+test("profile load-more error keeps history and offers retry", () => {
+  const html = render({
+    profile: profile({
+      matches: [match(55)],
+      matchPagination: {
+        offset: 0,
+        limit: 50,
+        total: 65,
+        hasMore: true,
+        nextOffset: 50,
+      },
+    }),
+    loadMoreError: "Could not load more matches.",
+    onLoadMore: () => undefined,
+  });
+  assert.match(html, /Match #55/);
+  assert.match(html, /role="alert"/);
+  assert.match(html, /Could not load more matches\./);
+  assert.match(html, /aria-label="Retry loading more matches"/);
+  assert.match(html, />Retry</);
+  assert.doesNotMatch(html, />Load more</);
 });

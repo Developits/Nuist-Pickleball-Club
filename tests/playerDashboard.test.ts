@@ -100,6 +100,7 @@ function profile(
     categories: [],
     archivedSeasons: [],
     matches: [],
+    matchPagination: { offset: 0, limit: 50, total: 0, hasMore: false, nextOffset: null },
     trophies: [],
     ...overrides,
   };

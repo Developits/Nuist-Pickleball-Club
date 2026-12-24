@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ApiError,
   getPublicProfile,
@@ -8,6 +8,7 @@ import {
 import { CATEGORY_LABELS, isCategory, type Category } from "../lib/category.ts";
 import { PROVISIONAL_MATCH_THRESHOLD } from "../lib/rating.ts";
 import { SEASON_TIME_ZONE } from "../lib/season.ts";
+import { mergeProfileMatchPage } from "../lib/profileHistory.ts";
 
 function categoryLabel(category: string): string {
   return isCategory(category) ? CATEGORY_LABELS[category as Category] : category;
@@ -62,6 +63,9 @@ export interface ProfileViewProps {
   error: string | null;
   onBack?: () => void;
   onRetry: () => void;
+  loadingMore?: boolean;
+  loadMoreError?: string | null;
+  onLoadMore?: () => void;
 }
 
 export function ProfileView({
@@ -70,6 +74,9 @@ export function ProfileView({
   error,
   onBack,
   onRetry,
+  loadingMore = false,
+  loadMoreError = null,
+  onLoadMore,
 }: ProfileViewProps) {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
@@ -133,34 +140,34 @@ export function ProfileView({
               No rated categories in this season yet.
             </p>
           ) : (
-            <ul className={groupClass}>
-              {profile.categories.map((category) => (
-                <li
-                  key={category.category}
-                  className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <span className="min-w-0">
-                    <span className="block break-words text-[15px] font-semibold text-ink">
-                      {categoryLabel(category.category)}
+              <ul className={groupClass}>
+                {profile.categories.map((category) => (
+                  <li
+                    key={category.category}
+                    className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <span className="min-w-0">
+                      <span className="block break-words text-[15px] font-semibold text-ink">
+                        {categoryLabel(category.category)}
+                      </span>
+                      <span className="block text-sm text-slate-500">
+                        {standingText(category)}
+                      </span>
                     </span>
-                    <span className="block text-sm text-slate-500">
-                      {standingText(category)}
+                    <span className="shrink-0 tabular-nums sm:text-right">
+                      <span className="text-base font-bold text-ink">
+                        {Math.round(category.rating)}
+                      </span>
+                      <span className="text-sm text-slate-600">
+                        {" "}
+                        · {category.matches} matches · {category.wins}W–
+                        {category.losses}L · {Math.round(category.win_rate * 100)}
+                        %
+                      </span>
                     </span>
-                  </span>
-                  <span className="shrink-0 tabular-nums sm:text-right">
-                    <span className="text-base font-bold text-ink">
-                      {Math.round(category.rating)}
-                    </span>
-                    <span className="text-sm text-slate-600">
-                      {" "}
-                      · {category.matches} matches · {category.wins}W–
-                      {category.losses}L · {Math.round(category.win_rate * 100)}
-                      %
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
           )}
 
           {profile.archivedSeasons.length > 0 ? (
@@ -215,6 +222,7 @@ export function ProfileView({
               No finished matches yet.
             </p>
           ) : (
+            <>
             <ul className={groupClass}>
               {profile.matches.map((match) => {
                 const date = formatMatchDate(match.submitted_at);
@@ -258,6 +266,37 @@ export function ProfileView({
                 );
               })}
             </ul>
+              <p role="status" className="mt-2 text-sm text-slate-500">
+                Showing {profile.matches.length} of {profile.matchPagination.total} matches
+              </p>
+              {loadMoreError ? (
+                <div
+                  role="alert"
+                  className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800"
+                >
+                  <span>{loadMoreError}</span>
+                  <button
+                    type="button"
+                    aria-label="Retry loading more matches"
+                    onClick={onLoadMore}
+                    disabled={loadingMore}
+                    className="min-h-11 rounded-full border border-red-300 bg-white px-4 text-sm font-semibold text-red-800 disabled:opacity-60"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : profile.matchPagination.hasMore ? (
+                <button
+                  type="button"
+                  onClick={onLoadMore}
+                  disabled={loadingMore}
+                  aria-busy={loadingMore}
+                  className="mt-3 min-h-11 w-full rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-ink disabled:opacity-60"
+                >
+                  {loadingMore ? "Loading…" : "Load more"}
+                </button>
+              ) : null}
+            </>
           )}
 
           <h2 className="mt-10 font-display text-xl font-semibold text-ink">
@@ -295,7 +334,7 @@ export function ProfileView({
   );
 }
 
-export function PlayerProfileView({
+function PlayerProfileLoader({
   userId,
   onBack,
 }: {
@@ -306,6 +345,16 @@ export function PlayerProfileView({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  const activeUserId = useRef<number | null>(userId);
+
+  useEffect(() => {
+    activeUserId.current = userId;
+    return () => {
+      activeUserId.current = null;
+    };
+  }, [userId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -334,7 +383,42 @@ export function PlayerProfileView({
   function retry() {
     setLoading(true);
     setError(null);
+    setLoadingMore(false);
+    setLoadMoreError(null);
     setAttempt((current) => current + 1);
+  }
+
+  async function loadMore() {
+    if (
+      !profile ||
+      loadingMore ||
+      !profile.matchPagination.hasMore ||
+      profile.matchPagination.nextOffset === null
+    ) {
+      return;
+    }
+    const requestedUserId = userId;
+    const nextOffset = profile.matchPagination.nextOffset;
+    setLoadingMore(true);
+    setLoadMoreError(null);
+    try {
+      const next = await getPublicProfile(requestedUserId, { offset: nextOffset });
+      if (activeUserId.current !== requestedUserId) return;
+      const updated = mergeProfileMatchPage(profile, next) ??
+        await getPublicProfile(requestedUserId);
+      if (activeUserId.current === requestedUserId) setProfile(updated);
+    } catch (caught: unknown) {
+      if (activeUserId.current !== requestedUserId) return;
+      setLoadMoreError(
+        caught instanceof ApiError
+          ? caught.message
+          : "Could not load more matches.",
+      );
+    } finally {
+      if (activeUserId.current === requestedUserId) {
+        setLoadingMore(false);
+      }
+    }
   }
 
   return (
@@ -344,6 +428,19 @@ export function PlayerProfileView({
       error={error}
       onBack={onBack}
       onRetry={retry}
+      loadingMore={loadingMore}
+      loadMoreError={loadMoreError}
+      onLoadMore={loadMore}
     />
   );
+}
+
+export function PlayerProfileView({
+  userId,
+  onBack,
+}: {
+  userId: number;
+  onBack?: () => void;
+}) {
+  return <PlayerProfileLoader key={userId} userId={userId} onBack={onBack} />;
 }

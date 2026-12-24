@@ -35,7 +35,7 @@ Player = any signed-in active user, Supervisor = supervisor role (rechecked per 
 | GET | `/apinotices` | Public |
 | GET | `/apinotifications` | Player |
 | POST | `/apinotifications/read` | Player |
-| GET | `/apiplayers/:id/profile` | Player |
+| GET | `/api/players/:id/profile?offset=50` | Player |
 | GET | `/apiplayers/search` | Player |
 | GET | `/apipublic/tournaments` | Public |
 | GET | `/apiresults/recent` | Player |
@@ -77,3 +77,5 @@ Player = any signed-in active user, Supervisor = supervisor role (rechecked per 
 | GET | `/apitournaments/:id/live` | Player |
 | GET | `/apitournaments/:id/live-events` | Player |
 | POST | `/apitournaments/:id/register` | Player |
+
+`GET /api/players/:id/profile` accepts an optional `offset` query (non-negative integer, default `0`). Match history returns 50 matches per page; `profile.matchPagination` reports `offset`, `limit`, `total`, `hasMore`, and `nextOffset`. Invalid offsets return `400 validation_error`.
