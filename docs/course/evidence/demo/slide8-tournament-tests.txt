@@ -1,0 +1,18 @@
+✔ create: supervisor-only, validation, audit, draft hidden from public (82.006881ms)
+✔ registration flow: open gate, eligibility, partner rules, duplicates, cap, deadline, max entries (52.879028ms)
+✔ deadline and max-entries are enforced (30.955744ms)
+✔ partner withdraw deletes the entry and notifies the registrant; registrant withdraw notifies partner (33.777188ms)
+✔ supervisor entries view flags anomalies and removal audits + notifies (30.930069ms)
+✔ tournaments: PUT/DELETE by id enforce lifecycle and permissions (34.284779ms)
+✔ tournaments: draft edits validate fields, authorize roles and audit one update (30.803236ms)
+✔ tournaments: deleting a draft with an existing entry returns 409 and preserves dependents (18.283329ms)
+✔ tournaments: stale draft deletion returns 409 and preserves categories and audit (20.050468ms)
+✔ tournaments: completed events reject edits and deletes without mutation or audit (21.034408ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 598.624509
