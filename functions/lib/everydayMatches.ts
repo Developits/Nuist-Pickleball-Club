@@ -5,6 +5,7 @@ import {
 } from "../../src/lib/rating.ts";
 import { applyMatchResult } from "./applyResult.ts";
 import {
+  ALL_APPROVED_SQL,
   expireChallengeIfStale,
   involvedUserIds,
   loadChallenge,
@@ -263,8 +264,8 @@ export const onRequestStartChallenge: PagesFunction<AuthGuardEnv> = async ({
   // Keep the accepted roster and match creation in one transaction. An edit
   // or another start that wins first must make every statement a no-op.
   const ready = `id = ? AND status = 'accepted' AND match_id IS NULL
-    AND referee_id = ? AND updated_at = ? AND expires_at > ?`;
-  const snapshot = [id, guard.user.id, challenge.updated_at, new Date().toISOString()];
+    AND referee_id = ? AND expires_at = ? AND expires_at > ? AND ${ALL_APPROVED_SQL}`;
+  const snapshot = [id, guard.user.id, challenge.expires_at, new Date().toISOString()];
   const [created] = await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO matches (challenge_id, category, status, referee_id, created_at, updated_at)

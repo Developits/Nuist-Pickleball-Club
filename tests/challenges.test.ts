@@ -716,3 +716,43 @@ test("stale start cannot recreate an edited and then deleted challenge", async (
   }
   assert.equal(db.db.prepare("SELECT * FROM notifications WHERE type='challenge_started'").get(), undefined);
 });
+
+for (const action of ["accept", "decline"] as const) {
+  test(`stale referee ${action} cannot reopen or cancel a started match`, async () => {
+    const { db, p, accept, request, start, edit } = await challengeFixture();
+    for (const user of [p.partner, p.opp1, p.opp2]) {
+      assert.equal((await accept(user)).status, 200);
+    }
+    afterRosterRead(db, async () => {
+      assert.equal((await accept(p.referee)).status, 200);
+      assert.equal((await start()).status, 201);
+    });
+    const response = await request(action === "accept" ? acceptHandler : declineHandler, p.referee, "POST");
+    assert.equal((await edit()).status, 409);
+    assert.equal(db.db.prepare("SELECT status FROM challenges").get()?.status, "started");
+    assert.equal(response.status, 409);
+    assert.equal(notificationsFor(db, p.creator.id).filter(n => n.type === "challenge_ready").length, 1);
+  });
+}
+
+test("an old invitation cannot approve the replacement roster", async () => {
+  const { db, p, accept, edit, start } = await challengeFixture();
+  afterRosterRead(db, async () => {
+    assert.equal((await edit()).status, 200);
+    assert.equal((await accept(p.outsider)).status, 200);
+  });
+  const stale = await accept(p.opp1);
+  assert.equal((await start(p.outsider)).status, 409);
+  assert.equal(stale.status, 409);
+  assert.equal(db.db.prepare("SELECT * FROM notifications WHERE type='challenge_ready'").get(), undefined);
+  assert.equal((await accept(p.opp1)).status, 200);
+  assert.equal((await start(p.outsider)).status, 201);
+});
+
+test("start checks current approvals even if the challenge status says accepted", async () => {
+  const { db, approve, start } = await challengeFixture();
+  await approve();
+  db.db.exec("UPDATE challenge_participants SET accepted_at = NULL WHERE team = 2");
+  assert.equal((await start()).status, 409);
+  assert.equal(db.db.prepare("SELECT * FROM matches").get(), undefined);
+});

@@ -19,6 +19,14 @@ import { createNotifications } from "./notifications.ts";
 export const ACTIVE_CHALLENGE_LIMIT = 5;
 export const CHALLENGE_EXPIRY_MS = 3 * 24 * 60 * 60 * 1000;
 
+// Both readiness and start must validate the live roster inside the write.
+export const ALL_APPROVED_SQL = `referee_accepted_at IS NOT NULL AND
+  (SELECT COUNT(accepted_at) FROM challenge_participants WHERE challenge_id = challenges.id)
+  = CASE WHEN format = 'singles' THEN 2 ELSE 4 END`;
+
+const PENDING_INVITATION_SQL = `id = ? AND status = 'pending' AND match_id IS NULL
+  AND expires_at = ? AND expires_at > ?`;
+
 export interface ChallengeRow {
   id: number;
   format: string;
@@ -604,11 +612,16 @@ export const onRequestUpdateChallenge: PagesFunction<AuthGuardEnv> = async ({
   }
   const category: Category = derived.category;
   const previousInvolved = await involvedUserIds(env, challenge);
-  const expiresAt = new Date(now.getTime() + CHALLENGE_EXPIRY_MS).toISOString();
+  // An edit renews the invitation. Keep its expiry distinct even for two
+  // writes in one millisecond; individual approvals do not change this value.
+  const expiresAt = new Date(Math.max(
+    now.getTime() + CHALLENGE_EXPIRY_MS, Date.parse(challenge.expires_at) + 1,
+  )).toISOString();
   // A zero-row UPDATE does not abort a D1 batch. Guard each roster write
   // against the same snapshot and change the parent row last.
-  const editable = "id = ? AND created_by = ? AND status = ? AND updated_at = ? AND expires_at > ?";
-  const snapshot = [id, actor.id, challenge.status, challenge.updated_at, new Date().toISOString()];
+  const editable = `id = ? AND created_by = ? AND status = ? AND match_id IS NULL
+    AND expires_at = ? AND expires_at > ?`;
+  const snapshot = [id, actor.id, challenge.status, challenge.expires_at, new Date().toISOString()];
   const statements: D1PreparedStatement[] = [
     env.DB.prepare(
       `DELETE FROM challenge_participants WHERE challenge_id IN (SELECT id FROM challenges WHERE ${editable})`,
@@ -664,8 +677,8 @@ export const onRequestDeleteChallenge: PagesFunction<AuthGuardEnv> = async ({
     return jsonError(409, "conflict", "Only a pending challenge can be deleted.");
   }
   const involved = await involvedUserIds(env, challenge);
-  const deletable = "id = ? AND created_by = ? AND status = 'pending' AND updated_at = ? AND expires_at > ?";
-  const snapshot = [id, actor.id, challenge.updated_at, new Date().toISOString()];
+  const deletable = `${PENDING_INVITATION_SQL} AND created_by = ?`;
+  const snapshot = [id, challenge.expires_at, new Date().toISOString(), actor.id];
   // Migration 0015 cascades participant removal only when the parent is deleted.
   const results = await env.DB.batch([
     env.DB.prepare(
@@ -871,69 +884,38 @@ export const onRequestAcceptChallenge: PagesFunction<AuthGuardEnv> = async ({
   }
 
   const actor = guard.user;
-  const isReferee = actor.id === challenge.referee_id;
-  let alreadyAccepted: boolean;
-
-  if (isReferee) {
-    alreadyAccepted = challenge.referee_accepted_at !== null;
-    if (!alreadyAccepted) {
-      await env.DB.prepare(
-        "UPDATE challenges SET referee_accepted_at = ?, updated_at = ? WHERE id = ?",
-      )
-        .bind(nowIso, nowIso, challenge.id)
-        .run();
-    }
-  } else {
-    const participant = await env.DB.prepare(
-      "SELECT accepted_at FROM challenge_participants WHERE challenge_id = ? AND user_id = ?",
-    )
-      .bind(challenge.id, actor.id)
-      .first<{ accepted_at: string | null }>();
-    alreadyAccepted = participant?.accepted_at != null;
-    if (!alreadyAccepted) {
-      await env.DB.prepare(
-        "UPDATE challenge_participants SET accepted_at = ? WHERE challenge_id = ? AND user_id = ?",
-      )
-        .bind(nowIso, challenge.id, actor.id)
-        .run();
-    }
+  const snapshot = [id, challenge.expires_at, new Date().toISOString()];
+  const approve = actor.id === challenge.referee_id
+    ? env.DB.prepare(
+        `UPDATE challenges SET referee_accepted_at = ?, updated_at = ?
+         WHERE ${PENDING_INVITATION_SQL} AND referee_id = ? AND referee_accepted_at IS NULL`,
+      ).bind(nowIso, nowIso, ...snapshot, actor.id)
+    : env.DB.prepare(
+        `UPDATE challenge_participants SET accepted_at = ?
+         WHERE user_id = ? AND accepted_at IS NULL AND challenge_id IN
+         (SELECT id FROM challenges WHERE ${PENDING_INVITATION_SQL})`,
+      ).bind(nowIso, actor.id, ...snapshot);
+  const [approval, ready] = await env.DB.batch([
+    approve,
+    env.DB.prepare(
+      `UPDATE challenges SET status = 'accepted', updated_at = ?
+       WHERE ${PENDING_INVITATION_SQL} AND ${ALL_APPROVED_SQL}`,
+    ).bind(nowIso, ...snapshot),
+  ]);
+  const freshChallenge = await loadChallenge(env, id);
+  if (!freshChallenge || freshChallenge.expires_at !== challenge.expires_at ||
+      (!approval.meta.changes && freshChallenge.status !== "pending")) {
+    return jsonError(409, "conflict", "Challenge changed; reload before accepting.");
   }
-
-  if (alreadyAccepted) {
-    const current = await loadChallenge(env, challenge.id);
-    return jsonOk({ challenge: await serializeChallenge(env, current!) });
-  }
-
-  const freshChallenge = (await loadChallenge(env, challenge.id))!;
-  const participants = (
-    await env.DB.prepare(
-      "SELECT user_id, accepted_at FROM challenge_participants WHERE challenge_id = ?",
-    )
-      .bind(challenge.id)
-      .all<{ user_id: number; accepted_at: string | null }>()
-  ).results;
-  const allAccepted =
-    freshChallenge.referee_accepted_at !== null &&
-    participants.every((p) => p.accepted_at !== null);
-
-  const involved = await involvedUserIds(env, freshChallenge);
-  if (allAccepted) {
-    await env.DB.prepare(
-      "UPDATE challenges SET status = 'accepted', updated_at = ? WHERE id = ?",
-    )
-      .bind(nowIso, challenge.id)
-      .run();
+  if (ready.meta.changes) {
+    const involved = await involvedUserIds(env, freshChallenge);
     await createNotifications(
       env,
       involved.filter((uid) => uid !== actor.id),
       "challenge_ready",
       { challengeId: challenge.id, category: challenge.category },
     );
-    const accepted = (await loadChallenge(env, challenge.id))!;
-    return jsonOk({ challenge: await serializeChallenge(env, accepted) });
-  }
-
-  if (actor.id !== freshChallenge.created_by) {
+  } else if (approval.meta.changes && actor.id !== freshChallenge.created_by) {
     await createNotifications(
       env,
       [freshChallenge.created_by],
@@ -975,11 +957,14 @@ export const onRequestDeclineChallenge: PagesFunction<AuthGuardEnv> = async ({
     );
   }
 
-  await env.DB.prepare(
-    "UPDATE challenges SET status = 'declined', declined_by = ?, updated_at = ? WHERE id = ?",
+  const result = await env.DB.prepare(
+    `UPDATE challenges SET status = 'declined', declined_by = ?, updated_at = ? WHERE ${PENDING_INVITATION_SQL}`,
   )
-    .bind(guard.user.id, nowIso, challenge.id)
+    .bind(guard.user.id, nowIso, id, challenge.expires_at, new Date().toISOString())
     .run();
+  if (!result.meta.changes) {
+    return jsonError(409, "conflict", "Challenge changed; reload before declining.");
+  }
 
   const involved = await involvedUserIds(env, challenge);
   await createNotifications(
