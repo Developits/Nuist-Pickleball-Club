@@ -212,6 +212,14 @@ test("Epic 4 client functions build the right public URLs", async () => {
   );
 
   await withStubFetch(
+    jsonResponse(200, { profile: { player: { id: 9 } } }),
+    async (calls) => {
+      await getPublicProfile(9, { offset: 50 });
+      assert.equal(calls[0].url, "/api/players/9/profile?offset=50");
+    },
+  );
+
+  await withStubFetch(
     jsonResponse(200, { results: [] }),
     async (calls) => {
       await getRecentResults(5);

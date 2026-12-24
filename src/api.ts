@@ -489,6 +489,14 @@ export interface TrophyEntry {
   placement: "champion" | "runner_up" | "third_place";
 }
 
+export interface ProfileMatchPagination {
+  offset: number;
+  limit: number;
+  total: number;
+  hasMore: boolean;
+  nextOffset: number | null;
+}
+
 export interface PublicProfile {
   player: {
     id: number;
@@ -504,12 +512,18 @@ export interface PublicProfile {
     categories: Omit<ProfileCategory, "tier" | "rank">[];
   }[];
   matches: ProfileMatch[];
+  matchPagination: ProfileMatchPagination;
   trophies: TrophyEntry[];
 }
 
-export async function getPublicProfile(id: number): Promise<PublicProfile> {
+export async function getPublicProfile(
+  id: number,
+  options: { offset?: number } = {},
+): Promise<PublicProfile> {
+  const query =
+    options.offset !== undefined ? `?offset=${encodeURIComponent(String(options.offset))}` : "";
   const data = await getJson(
-    `/api/players/${id}/profile`,
+    `/api/players/${id}/profile${query}`,
     "Could not load the player profile.",
   );
   return (data as { profile: PublicProfile }).profile;
