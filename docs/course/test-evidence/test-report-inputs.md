@@ -17,8 +17,8 @@
 | Synthetic accounts | Demo supervisor `202600000001` / `DemoSuper2026!`; demo players `202600000101`–`204`; extra synthetic accounts as listed in player evidence. No real student records or production sessions used. |
 | Guest/public evidence revision | `f6dbbfe` / `f8b867b` (source-identical to main for guest scope), 2026-12-24 |
 | Player evidence revision | `97d8012` main capture; pagination follow-up `219bd22` on `feat/profile-history-pagination` (local branch pending merge at collection) |
-| Supervisor evidence revision | Implementation commits `06089cb`, `6dddb8f`, `92af392`; D-3 docs `9d176d1`; integrated branch merge `35da0f7` on `feat/supervisor-accessibility` |
-| Integrated command verified | `npm run check` at `35da0f7`: lint pass, typecheck pass, **229/229 tests pass**, production build pass |
+| Supervisor evidence revision | Implementation commits `0b9d297`, `fc8534a`, `784496d`; D-3 docs `73899f2`; integrated code revision `784496d` on `feat/supervisor-accessibility` |
+| Integrated command verified | `npm run check` at `784496d`: lint pass, typecheck pass, **229/229 tests pass**, production build pass |
 | Final release revision/tag | **Pending leader:** record frozen integrated commit and `v1.0-test` tag before final submission |
 
 ## 2. Test plan
@@ -51,12 +51,12 @@ Statuses below are actual recorded outcomes from committed evidence, not planned
 | P-07 | Player / unavailable data | Return HTTP 500 for challenges/tournaments APIs while profile still loads. | Independent alerts/retry controls; unaffected stats remain rendered. | Independent alerts/Retry shown; Men's Singles statistics remain visible. | Pass | `docs/course/player-evidence.md` |
 | P-08 | Player / profile detail | Open own profile from Me tab. | Current-season stats, provisional progress, full match detail rows and trophies state. | Stats, provisional progress, match #6 participants/score/outcome and `No trophies yet.` shown. | Pass | `docs/course/player-evidence.md` |
 | P-09 | Player / history pagination | Use 55-match dataset: request newest 50 then `?offset=50`; test invalid offset and UI load/merge/retry. | Pages 50+5, dedupe by match id, `Load more` shows count/busy/error retry; invalid offset 400. | 55-match tests, invalid offset 400, client URL tests and Profile merge/retry tests pass (25 focused tests at `219bd22`). | Pass (automated/SSR evidence) | `docs/course/player-evidence.md` follow-up section |
-| S-01 | Supervisor / stale tournament delete | Race registration opening between load and guarded delete batch. | `409`; tournament remains `registration_open`; categories/audit preserved. | Race test returns `409`; categories count unchanged; zero delete audit rows. | Pass (automated; browser D3-05 pending) | `tests/tournaments.test.ts` · `feat/supervisor-accessibility` `06089cb` |
+| S-01 | Supervisor / stale tournament delete | Race registration opening between load and guarded delete batch. | `409`; tournament remains `registration_open`; categories/audit preserved. | Race test returns `409`; categories count unchanged; zero delete audit rows. | Pass (automated; browser D3-05 pending) | `tests/tournaments.test.ts` · `feat/supervisor-accessibility` `0b9d297` |
 | S-02 | Supervisor / draft edit validation | Supervisor updates draft fields; guest/player attempt access; invalid body submitted. | Valid edit 200 and one update audit; guest 401/player 403; invalid 400 with no audit. | Automated tests confirm roles, partial draft edit, validation and single audit row. | Pass (automated) | `tests/tournaments.test.ts` |
 | S-03 | Supervisor / immutable/occupied records | Delete draft with existing entry; edit/delete completed event. | All return `409`; data/categories/audit remain intact. | All `409`; dependents and fields unchanged; zero mutation audit rows. | Pass (automated) | `tests/tournaments.test.ts` |
 | S-04 | Supervisor / notice validation & roles | Guest/player call supervisor notice routes; supervisor sends blank/missing/invalid fields and missing IDs. | Guest 401, player 403, invalid 400, missing 404; no mutation/audit on rejects. | All status codes verified; zero rejected-write notices/audit rows. | Pass (automated) | `tests/noticesSearch.test.ts` |
 | S-05 | Supervisor / pin & repeat delete | Edit pinned notice; delete twice; check public order. | Pin remains true; one update audit; first delete 200, repeat 404; one delete audit; public list updates. | Pin/order preserved; repeated delete 404; audit counts exactly one per action; public list reflects changes. | Pass (automated) | `tests/noticesSearch.test.ts` |
-| S-06 | Supervisor / UI controls | Verify source and unit tests for filters, validation messages, retry paths, dialog roles/focus and route guard. | Helpers validate/filter correctly; accessible dialog/focus hooks and route guard source checks pass. | `supervisorUi` 5/5 and `a11y` 8/8 tests pass on integrated `35da0f7`. | Pass (automated; browser D3 pending) | `tests/supervisorUi.test.ts`, `tests/a11y.test.ts` |
+| S-06 | Supervisor / UI controls | Verify source and unit tests for filters, validation messages, retry paths, dialog roles/focus and route guard. | Helpers validate/filter correctly; accessible dialog/focus hooks and route guard source checks pass. | `supervisorUi` 5/5 and `a11y` 8/8 tests pass on integrated `784496d`. | Pass (automated; browser D3 pending) | `tests/supervisorUi.test.ts`, `tests/a11y.test.ts` |
 
 ### 3.1 Pending browser QA cases (do not mark Pass yet)
 
@@ -66,10 +66,10 @@ Statuses below are actual recorded outcomes from committed evidence, not planned
 
 | # | Command | Scope | Result | Revision / source |
 |---|---|---|---|---|
-| 1 | `npm run check` | Lint + typecheck + all tests + build | **Pass — 229/229 tests, build pass** | Integrated branch `35da0f7` (Fahim run 2026-12-24) |
-| 2 | `node --test tests/tournaments.test.ts` | Tournament lifecycle, roles, stale delete, immutability | **10/10 pass** | `06089cb`; included in 229 run |
-| 3 | `node --test tests/noticesSearch.test.ts` | Notice validation, pin preservation, role gates, search/teasers | **6/6 pass** | `6dddb8f`; included in 229 run |
-| 4 | `node --test tests/supervisorUi.test.ts tests/a11y.test.ts` | Filters, form validation, named dialog/retry/route source invariants | **13/13 pass** | `92af392`; included in 229 run |
+| 1 | `npm run check` | Lint + typecheck + all tests + build | **Pass — 229/229 tests, build pass** | Integrated branch `784496d` (Fahim run 2026-12-24) |
+| 2 | `node --test tests/tournaments.test.ts` | Tournament lifecycle, roles, stale delete, immutability | **10/10 pass** | `0b9d297`; included in 229 run |
+| 3 | `node --test tests/noticesSearch.test.ts` | Notice validation, pin preservation, role gates, search/teasers | **6/6 pass** | `fc8534a`; included in 229 run |
+| 4 | `node --test tests/supervisorUi.test.ts tests/a11y.test.ts` | Filters, form validation, named dialog/retry/route source invariants | **13/13 pass** | `784496d`; included in 229 run |
 | 5 | `node --test src/lib/playerDashboard.test.ts tests/playerDashboard.test.ts tests/playerProfile.test.ts` | Player dashboard model, Home SSR, Profile SSR | **28/28 pass** (latest follow-up evidence) | `219bd22` on `feat/profile-history-pagination` (teammate evidence) |
 | 6 | `node --test tests/publicViews.test.ts tests/uiApi.test.ts tests/playerProfile.test.ts` | Paginated profile API/client/UI | **25/25 pass** | `219bd22` teammate evidence |
 | 7 | `npm run check` | Player evidence integrated run | **221/221 pass** (teammate evidence) | `219bd22` teammate evidence; main evidence version reported 219/219 at `97d8012` |
@@ -92,7 +92,7 @@ Statuses below are actual recorded outcomes from committed evidence, not planned
 | `PUT /api/supervisor/tournaments/:id` | Completed tournament | 409 | 409; fields/audit unchanged | `tests/tournaments.test.ts` |
 | `DELETE /api/supervisor/tournaments/:id` | Guest / player | 401 / 403 | 401 / 403 | `tests/tournaments.test.ts` |
 | `DELETE /api/supervisor/tournaments/:id` | Draft with existing entry | 409 | 409; entry/categories/audit preserved | `tests/tournaments.test.ts` |
-| `DELETE /api/supervisor/tournaments/:id` | Stale status `registration_open` race | 409 | 409; categories preserved, zero delete audit | `tests/tournaments.test.ts` (`06089cb`) |
+| `DELETE /api/supervisor/tournaments/:id` | Stale status `registration_open` race | 409 | 409; categories preserved, zero delete audit | `tests/tournaments.test.ts` (`0b9d297`) |
 | `DELETE /api/supervisor/tournaments/:id` | Completed event | 409 | 409; unchanged | `tests/tournaments.test.ts` |
 | `DELETE /api/supervisor/tournaments/:id` | Empty draft | 200 | 200; categories cascade; one delete audit | `tests/tournaments.test.ts` |
 
@@ -117,8 +117,8 @@ Statuses below are actual recorded outcomes from committed evidence, not planned
 
 | Defect | Severity | Status | Fix commit | Regression / retest evidence |
 |---|---|---|---|---|
-| BUG-001 — stale tournament draft delete returned 200 and removed categories/audit instead of rejecting conflict | P1 | **Verified** | `06089cb` | Failing race test first reproduced `200 !== 409`; after atomic guarded batch, `node --test tests/tournaments.test.ts` 10/10 pass; integrated `npm run check` 229/229 pass. Test: `tournaments: stale draft deletion returns 409 and preserves categories and audit`. |
-| BUG-002 — non-supervisor `#/supervisor` route left blank view without redirect | P2 | **Fixed; browser retest pending D3-01** | `92af392` | Source test `App redirects non-supervisors away from the supervisor view` passes in `tests/a11y.test.ts`; full `npm run check` pass. Execute D3-01 browser check for final verification. |
+| BUG-001 — stale tournament draft delete returned 200 and removed categories/audit instead of rejecting conflict | P1 | **Verified** | `0b9d297` | Failing race test first reproduced `200 !== 409`; after atomic guarded batch, `node --test tests/tournaments.test.ts` 10/10 pass; integrated `npm run check` 229/229 pass. Test: `tournaments: stale draft deletion returns 409 and preserves categories and audit`. |
+| BUG-002 — non-supervisor `#/supervisor` route left blank view without redirect | P2 | **Fixed; browser retest pending D3-01** | `784496d` | Source test `App redirects non-supervisors away from the supervisor view` passes in `tests/a11y.test.ts`; full `npm run check` pass. Execute D3-01 browser check for final verification. |
 
 ## 7. Pending items / risks for final report
 
