@@ -19,8 +19,7 @@
   - `package.json` merge resolution includes both `tests/supervisorUi.test.ts` and player tests.
 - [ ] Confirm `npm run check` on merged revision: current branch at `784496d` passed lint, typecheck, **229/229 tests** and production build.
 - [ ] Confirm review notes/risks:
-  - D-3 browser QA cases D3-01–D3-14 are defined but not yet executed; screenshot paths are reserved and currently empty.
-  - BUG-002 route guard has automated retest passing; browser retest is pending D3-01.
+  - D-3 browser QA: D3-01–09 PASS with 21/33 manifest evidence files captured; D3-10–14 pending execution/remaining 12 files. BUG-002 verified; BUG-003 found/fixed/verified in D3-05/06.
   - Main evidence at `97d8012` reports 219 tests; Jafor's latest pagination evidence on local `feat/profile-history-pagination` (`219bd22`) reports 221 tests and still needs merge/coordination.
 
 ## 2. G14 status checklist for `TASKS.md` (do not edit board yourself)
@@ -28,18 +27,19 @@
 ### G14-10 — Supervisor and accessibility
 - [x] Owned `SupervisorTournaments.tsx` and `NoticesManager.tsx`; added search/filter, named delete dialog, keyboard focus handling, validation, safe retry recovery, status/error announcements.
 - [x] Added pure filters/validation helpers and tests (`tests/supervisorUi.test.ts`, `tests/a11y.test.ts`); `npm run check` green.
-- [ ] Remaining before marking fully done: execute D-3 browser QA D3-01–D3-14, capture evidence screenshots and record actual defects/retests in `D-3.md`/`bug-log.md`.
+- [ ] Remaining before marking fully done: execute D-3 browser QA D3-10–D3-14, capture remaining screenshots and record actual defects/retests in `D-3.md`/`bug-log.md`. D3-01–09 PASS; BUG-002/003 verified.
 
 ### G14-03 — Tournaments remaining checks
 - [x] Extended `tests/tournaments.test.ts` for draft edits, unauthorized access (guest/player), stale deletion after opening registration, existing entries and completed events.
 - [x] Fixed stale draft deletion race in `functions/lib/tournaments.ts` (`0b9d297`): guarded audit/delete batch, FK cascade only on successful delete, 409 on stale/occupied state; test reproduces and passes.
 - [x] Implemented search/filters/edit focus/named confirmation under G14-10.
-- [ ] Remaining: browser verification of search/filter/edit/named confirmation and stale conflict (D3-02/03/04/05/06) before marking board item complete.
+- [x] Browser verification of search/filter/edit/named confirmation/stale-entry/completed-event conflicts completed: D3-02–06 PASS at `bea06b6`; BUG-003 conflict-alert persistence found/fixed/verified.
 
 ### G14-05 — Notices remaining checks
 - [x] Extended `tests/noticesSearch.test.ts` for blank fields, missing notices, role gates, pin preservation, repeated deletion and public list updates.
 - [x] Failed-save recovery implemented in `NoticesManager.tsx` (retain inputs, Retry publish/save, reconcile before repost, idempotent PUT).
-- [ ] Remaining: browser failed-save simulation on phone (D3-08/D3-14) and final evidence gathering review.
+- [x] Browser failed-save simulation on phone completed: D3-08 PASS at `b5545a1` — failed PUT retained title/body/pin, Retry once saved one change, public API updated pinned, one update audit; screenshots `notices-failed-save-390.png`, `notices-retry-success-390.png`.
+- [ ] Remaining: D3-14 slow-network duplicate-write evidence and final evidence gathering review.
 - [ ] `Test-Report.pdf`: inputs prepared in `docs/course/test-evidence/test-report-inputs.md`; final PDF still needs pending items and leader assembly.
 
 ## 3. Missing evidence requested from Nahidul

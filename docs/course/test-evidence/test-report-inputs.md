@@ -119,11 +119,12 @@ Statuses below are actual recorded outcomes from committed evidence, not planned
 | Defect | Severity | Status | Fix commit | Regression / retest evidence |
 |---|---|---|---|---|
 | BUG-001 — stale tournament draft delete returned 200 and removed categories/audit instead of rejecting conflict | P1 | **Verified** | `0b9d297` | Failing race test first reproduced `200 !== 409`; after atomic guarded batch, `node --test tests/tournaments.test.ts` 10/10 pass; integrated `npm run check` 229/229 pass. Test: `tournaments: stale draft deletion returns 409 and preserves categories and audit`. |
-| BUG-002 — non-supervisor `#/supervisor` route left blank view without redirect | P2 | **Fixed; browser retest pending D3-01** | `784496d` | Source test `App redirects non-supervisors away from the supervisor view` passes in `tests/a11y.test.ts`; full `npm run check` pass. Execute D3-01 browser check for final verification. |
+| BUG-002 — non-supervisor `#/supervisor` route left blank view without redirect | P2 | **Verified** | `784496d` | Source test `App redirects non-supervisors away from the supervisor view` passes; browser D3-01 PASS at `6c66a14` (guest/player API 401/403, redirect to `#/home`, Back non-admin, pageErrors 0). |
+| BUG-003 — supervisor 409 conflict alert was cleared immediately by list reload; entry-delete wording claimed status changed | P2 | **Verified** | `bea06b6` | Regression test `supervisor conflict messages persist after reloading the list` added; `node --test tests/a11y.test.ts` 9/9 pass; `npm run check` 230/230 pass; D3-05/D3-06 browser PASS with persistent alerts. |
 
 ## 7. Pending items / risks for final report
 
-1. **Supervisor browser QA:** D3-01–D3-14 not yet executed; 0/33 supervisor screenshot paths captured at collection. Automated suite is green, but browser PASS/FAIL results and retest evidence for failed-save/zoom/keyboard cases are still required. Do not report those browser cases as passed until executed.
+1. **Supervisor browser QA:** D3-01–09 PASS with 21/33 manifest evidence files captured; D3-10–14 (12 files) still pending. D3-08 phone failed-save retry evidence is complete; do not report D3-10–14 until executed.
 2. **Nahidul database/integration evidence:** no dedicated G14-02 database review artifact and no G14-11 scoring/performance integrated evidence file found in committed repository docs. Request exact items in [`nahidul-checklist.md`](nahidul-checklist.md). Existing migration 0015 status comes from `TASKS.md`, not an independent evidence file.
 3. **Player pagination branch:** latest evidence at `219bd22` reports 221 tests and full history pagination; `origin/main` evidence at `97d8012` reports 219. Confirm merge/freeze revision before final counts.
 4. **Guest performance limits:** guest evidence notes no throttling/Lighthouse lab metrics and external Google Fonts; report as limitations, not failures.
