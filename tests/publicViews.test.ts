@@ -244,6 +244,13 @@ interface ProfileBody {
     won: boolean | null;
     players: { user_id: number; team: number }[];
   }[];
+  matchPagination: {
+    offset: number;
+    limit: number;
+    total: number;
+    hasMore: boolean;
+    nextOffset: number | null;
+  };
   trophies: unknown[];
 }
 
@@ -308,6 +315,13 @@ test("public profile: current cards+rank, archive, history outcomes; banned/miss
   assert.equal(profile.matches[1].status, "voided");
   assert.equal(profile.matches[1].won, null);
   assert.equal(profile.matches[0].players.length, 2);
+  assert.deepEqual(profile.matchPagination, {
+    offset: 0,
+    limit: 50,
+    total: 2,
+    hasMore: false,
+    nextOffset: null,
+  });
 
   for (const badId of [players.banned.id, 99999]) {
     const missing = await get(
@@ -327,6 +341,96 @@ test("public profile: current cards+rank, archive, history outcomes; banned/miss
     players.a,
   );
   assert.equal(garbage.status, 404);
+});
+
+test("public profile: match history pagination returns offset pages and validates offset", async () => {
+  const db = createTestDb();
+  const players = seedUsers(db);
+  const matchIds: number[] = [];
+  for (let index = 0; index < 55; index += 1) {
+    matchIds.push(
+      seedMatch(db, players, {
+        status: "completed",
+        winnerTeam: 1,
+        submittedAt: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),
+      }),
+    );
+  }
+  seedMatch(db, players, {
+    status: "started",
+    winnerTeam: null,
+    submittedAt: null,
+  });
+
+  const baseUrl = `http://localhost/api/players/${players.a.id}/profile`;
+  const params = { id: String(players.a.id) };
+  const firstResponse = await get(profileHandler, db, baseUrl, params, players.a);
+  assert.equal(firstResponse.status, 200);
+  const first = ((await firstResponse.json()) as { profile: ProfileBody }).profile;
+  assert.equal(first.matches.length, 50);
+  assert.equal(first.matches[0].match_id, matchIds[54]);
+  assert.equal(first.matches[49].match_id, matchIds[5]);
+  assert.deepEqual(first.matchPagination, {
+    offset: 0,
+    limit: 50,
+    total: 55,
+    hasMore: true,
+    nextOffset: 50,
+  });
+
+  const secondResponse = await get(
+    profileHandler,
+    db,
+    `${baseUrl}?offset=50`,
+    params,
+    players.a,
+  );
+  assert.equal(secondResponse.status, 200);
+  const second = ((await secondResponse.json()) as { profile: ProfileBody }).profile;
+  assert.deepEqual(
+    second.matches.map((match) => match.match_id),
+    matchIds.slice(0, 5).reverse(),
+  );
+  assert.deepEqual(second.matchPagination, {
+    offset: 50,
+    limit: 50,
+    total: 55,
+    hasMore: false,
+    nextOffset: null,
+  });
+
+  const pastEndResponse = await get(
+    profileHandler,
+    db,
+    `${baseUrl}?offset=55`,
+    params,
+    players.a,
+  );
+  assert.equal(pastEndResponse.status, 200);
+  const pastEnd = ((await pastEndResponse.json()) as { profile: ProfileBody }).profile;
+  assert.deepEqual(pastEnd.matches, []);
+  assert.deepEqual(pastEnd.matchPagination, {
+    offset: 55,
+    limit: 50,
+    total: 55,
+    hasMore: false,
+    nextOffset: null,
+  });
+
+  for (const invalid of ["-1", "abc", "", "1.5", "99999999999999999999"]) {
+    const response = await get(
+      profileHandler,
+      db,
+      `${baseUrl}?offset=${invalid}`,
+      params,
+      players.a,
+    );
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), {
+      error: "validation_error",
+      message: "offset must be a non-negative integer.",
+    });
+  }
 });
 
 test("recent results: completed+voided newest first, limit validated", async () => {
