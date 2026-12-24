@@ -28,17 +28,17 @@ All times are China Standard Time (UTC+8). **December 24 at 13:45: one presenter
 - [ ] Confirm photo publication permissions, crops, captions, court facts and any official logo restrictions. Use labelled placeholders in mockups only.
 - [ ] Compare Premium Athletic, Community and Hybrid Digital Court at 390px and 1280px. Show header, logo, hero, actions and gallery in each. Share six views with the team before implementation. Record the chosen composition in `DESIGN.md`.
 
-### G14-08 — Public website · Rakib · Blocked on G14-07
+### G14-08 — Public website · Rakib · Done (PR #41/#42/#43; slow-connection caveat accepted by Nahidul)
 
-- [ ] Coordinate `src/App.tsx` navigation and `src/components/Logo.tsx` with Nahidul. Own `src/components/PublicHome.tsx`, gallery assets and scoped motion. Keep sign-in, Join NPC, member routes and browser Back usable.
-- [ ] Build the approved hero, conditional announcements, gallery, public court details and join flow. Verify first-come access, no fabricated statistics, no empty placeholders and no member-only data.
-- [ ] Test touch, keyboard, reduced motion, missing images and slow connections. Attach phone and desktop evidence plus initial transfer sizes to your own PR. Use the [design criteria](DESIGN.md) and [performance targets](ARCHITECTURE.md).
-- [ ] Produce `docs/wireframes/screens.pdf` with at least five **distinct** screens and navigation paths for D-2. Include teammates' member and supervisor screens. Multiple hero variants count as one screen.
+- [x] Coordinate `src/App.tsx` navigation and `src/components/Logo.tsx` with Nahidul. Own `src/components/PublicHome.tsx`, gallery assets and scoped motion. Keep sign-in, Join NPC, member routes and browser Back usable.
+- [x] Build the approved hero, conditional announcements, gallery, public court details and join flow. Verify first-come access, no fabricated statistics, no empty placeholders and no member-only data.
+- [x] Test touch, keyboard, reduced motion, missing images and slow connections. Attach phone and desktop evidence plus initial transfer sizes to your own PR. Use the [design criteria](DESIGN.md) and [performance targets](ARCHITECTURE.md).
+- [x] Produce `docs/wireframes/screens.pdf` with at least five **distinct** screens and navigation paths for D-2. Include teammates' member and supervisor screens. Multiple hero variants count as one screen.
 
-### G14-09 — Player experience · Jafor · Not Started
+### G14-09 — Player experience · Jafor · Done (PR #44–#48; full-history pagination added; 221 tests pass)
 
-- [ ] Own `src/components/PlayerHome.tsx` and `src/components/Profile.tsx`. Test new, invited, active referee and returning player states. Show one priority action, accurate category stats and recent form. Keep full history in Profile.
-- [ ] Verify unavailable data, provisional rankings, empty seasons and long names. Attach evidence and the SRS cross-reference to your PR.
+- [x] Own `src/components/PlayerHome.tsx` and `src/components/Profile.tsx`. Test new, invited, active referee and returning player states. Show one priority action, accurate category stats and recent form. Keep full history in Profile.
+- [x] Verify unavailable data, provisional rankings, empty seasons and long names. Attach evidence and the SRS cross-reference to your PR.
 
 ### G14-10 — Supervisor and accessibility · Fahim · Not Started
 

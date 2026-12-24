@@ -3,6 +3,8 @@
 **Date:** 24 December 2026  
 **Scope:** Player Home (`src/components/PlayerHome.tsx`) and player profile (`src/components/Profile.tsx`)  
 **Application revision:** `97d80125da393b02600410b16fb169981131d12f` (clean detached worktree at task start)  
+**Pagination follow-up revision:** `219bd22`
+
 **SRS reference:** `docs/course/srs.html`, requirements `FR-PH-01`–`FR-PH-06` and `FR-PROF-01`–`FR-PROF-02`
 
 All browser data below is synthetic. Demo accounts come from
@@ -15,11 +17,12 @@ credentials are included in this record or its screenshots.
 
 | Check | Command | Result |
 |---|---|---|
-| Lint, typecheck, full test suite and build | `npm run check` | Passed: lint, typecheck, 219 tests passed, 0 failed, build passed |
+| Lint, typecheck, full test suite and build | `npm run check` | Passed: lint, typecheck, 221 tests passed, 0 failed, build passed |
 | Player model tests | `node --test src/lib/playerDashboard.test.ts` | 8 passed, 0 failed |
 | Player Home SSR tests | `node --test tests/playerDashboard.test.ts` | 9 passed, 0 failed |
-| Profile SSR tests | `node --test tests/playerProfile.test.ts` | 6 passed, 0 failed |
-| Combined focused tests | `node --test src/lib/playerDashboard.test.ts tests/playerDashboard.test.ts tests/playerProfile.test.ts` | 23 passed, 0 failed |
+| Profile SSR tests | `node --test tests/playerProfile.test.ts` | 11 passed, 0 failed |
+| Combined focused tests | `node --test src/lib/playerDashboard.test.ts tests/playerDashboard.test.ts tests/playerProfile.test.ts` | 28 passed, 0 failed |
+| Match history pagination | `node --test tests/publicViews.test.ts tests/uiApi.test.ts tests/playerProfile.test.ts` | 25 passed, 0 failed |
 
 Environment: Node `v26.13.1`, npm `11.20.0`, local Cloudflare D1 through
 Wrangler Pages dev at `http://localhost:8788`, Playwright Chromium
@@ -86,19 +89,33 @@ All images are in `docs/course/evidence/player/`:
 |---|---|---|
 | `FR-PH-01` priority actions | `derivePlayerTasks` in `src/lib/playerDashboard.ts`; `PlayerHomeView` priority card; `src/lib/playerDashboard.test.ts`, `tests/playerDashboard.test.ts` | `invited-phone.png`, `active-referee-phone.png`, `active-referee-desktop.png`, `returning-phone.png` |
 | `FR-PH-02` selected-category stats | `selectCategoryStats`; category selector and stats card in `PlayerHome.tsx`; model and SSR tests | `returning-phone.png`, `returning-mixed-provisional-phone.png` |
-| `FR-PH-03` recent form and full profile history | `selectRecentResults`; recent list in `PlayerHome.tsx`; complete history in `Profile.tsx`; model, Player Home, and Profile tests | `returning-phone.png`, `returning-desktop.png`, `profile-phone.png`, `profile-desktop.png` |
+| `FR-PH-03` recent form and full profile history | `selectRecentResults`; paginated history (`GET /api/players/:id/profile?offset=`) and `Load more` in `Profile.tsx`; `mergeProfileMatchPage`; model, public profile, client API, Player Home, and Profile tests | `returning-phone.png`, `returning-desktop.png`, `profile-phone.png`, `profile-desktop.png` |
 | `FR-PH-04` new member and empty season | First-match guidance and empty-season state in `PlayerHome.tsx`; SSR tests | `new-member-long-name-phone.png`, `empty-season-phone.png` |
 | `FR-PH-05` upcoming relevant event | `selectUpcomingEvent` using Asia/Shanghai and category eligibility; event card in `PlayerHome.tsx`; model and SSR tests | Local demo fixture had no upcoming tournament, so the section correctly stayed hidden; event-present and event-absent rendering are covered by `src/lib/playerDashboard.test.ts` and `tests/playerDashboard.test.ts` |
 | `FR-PH-06` independent loading/error states and accessible layout | Independent request state in `PlayerHome.tsx`; retry states in `PlayerHome.tsx` and `Profile.tsx`; overflow and keyboard checks above | `unavailable-data-phone.png`; viewport/focus results in this record |
 | `FR-PROF-01`–`FR-PROF-02` profile detail | `ProfileView` and `PlayerProfileView` in `src/components/Profile.tsx`; `tests/playerProfile.test.ts` | `profile-phone.png`, `profile-desktop.png` |
 
+## Match history pagination (G14-09 follow-up)
+
+`GET /api/players/:id/profile?offset=50` returns 50 completed/voided
+matches per page. `profile.matchPagination` reports `offset`, `limit`,
+`total`, `hasMore`, and `nextOffset`. Invalid offsets return
+`400 validation_error`. Profile shows `Showing X of Y matches` and a
+`Load more` button; loaded pages dedupe by `match_id`, keep existing rows
+on failure, and expose a `Retry` alert.
+
+Verification at `219bd22`:
+
+- `tests/publicViews.test.ts`: 55-match dataset returns newest 50, then
+  oldest 5 at `offset=50`; past-end offset returns empty; invalid offsets
+  return 400.
+- `tests/uiApi.test.ts`: default and `?offset=50` client URLs.
+- `tests/playerProfile.test.ts`: merge/dedupe, `Load more` visibility,
+  busy state, and error retry.
+- `npm run check`: lint, typecheck, 221 tests, build passed.
+
 ## Known limitations and open checks
 
-- The current public profile API in `functions/lib/publicProfile.ts`
-  returns at most the newest 50 matches. This remains an API-level
-  limitation; the profile UI has not been represented as unlimited
-  history. Confirm with Nahidul whether that cap is accepted for G14-09
-  or requires a coordinated pagination change.
 - The upcoming-event card was verified by automated SSR tests and the
   hidden state was observed in the local demo because the demo seed
   contains no upcoming tournament. A populated event card screenshot
@@ -106,6 +123,5 @@ All images are in `docs/course/evidence/player/`:
 - Browser verification used Playwright Chromium CSS viewports, not a
   physical phone or a screen reader. No claim of physical-device or
   screen-reader certification is made.
-- The evidence branch contains documentation and screenshots only; the
-  application behavior comes from the already-merged player dashboard
-  and profile changes at revision `97d8012`.
+- Original dashboard evidence was captured at revision `97d8012`;
+  match-history pagination was verified at follow-up revision `219bd22`.
