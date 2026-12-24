@@ -1,0 +1,61 @@
+# Handoff Checklist for Nahidul (Team Leader)
+
+**From:** TM FAHIM FAISAL (Fahim)  
+**To:** ISLAM MD NAHIDUL (@Developits)  
+**Date:** 2026-12-24  
+**Branch:** `feat/supervisor-accessibility`  
+**PR:** https://github.com/Developits/Nuist-Pickleball-Club/pull/50  
+**Evidence inputs:** [`team-index.md`](team-index.md), [`test-report-inputs.md`](test-report-inputs.md), [`D-3.md`](D-3.md), [`bug-log.md`](bug-log.md)
+
+## 1. Review and merge request
+
+- [ ] Review PR for `feat/supervisor-accessibility` into `main` (task IDs G14-10, G14-03, G14-05, D-3/Test-Report inputs).
+- [ ] Review routes and shared files touched:
+  - `src/App.tsx` — non-supervisor `#/supervisor` redirect guard.
+  - `src/components/SupervisorTournaments.tsx`, `src/components/NoticesManager.tsx`, new `ConfirmDeleteDialog.tsx`.
+  - `src/lib/supervisorUi.ts` + tests.
+  - `functions/lib/tournaments.ts` — atomic guarded draft delete.
+  - `docs/api/crud.md`, `docs/course/test-evidence/**`, `docs/design/supervisor-evidence/README.md`.
+  - `package.json` merge resolution includes both `tests/supervisorUi.test.ts` and player tests.
+- [ ] Confirm `npm run check` on merged revision: current branch at `784496d` passed lint, typecheck, **229/229 tests** and production build.
+- [ ] Confirm review notes/risks:
+  - D-3 browser QA cases D3-01–D3-14 are defined but not yet executed; screenshot paths are reserved and currently empty.
+  - BUG-002 route guard has automated retest passing; browser retest is pending D3-01.
+  - Main evidence at `97d8012` reports 219 tests; Jafor's latest pagination evidence on local `feat/profile-history-pagination` (`219bd22`) reports 221 tests and still needs merge/coordination.
+
+## 2. G14 status checklist for `TASKS.md` (do not edit board yourself)
+
+### G14-10 — Supervisor and accessibility
+- [x] Owned `SupervisorTournaments.tsx` and `NoticesManager.tsx`; added search/filter, named delete dialog, keyboard focus handling, validation, safe retry recovery, status/error announcements.
+- [x] Added pure filters/validation helpers and tests (`tests/supervisorUi.test.ts`, `tests/a11y.test.ts`); `npm run check` green.
+- [ ] Remaining before marking fully done: execute D-3 browser QA D3-01–D3-14, capture evidence screenshots and record actual defects/retests in `D-3.md`/`bug-log.md`.
+
+### G14-03 — Tournaments remaining checks
+- [x] Extended `tests/tournaments.test.ts` for draft edits, unauthorized access (guest/player), stale deletion after opening registration, existing entries and completed events.
+- [x] Fixed stale draft deletion race in `functions/lib/tournaments.ts` (`0b9d297`): guarded audit/delete batch, FK cascade only on successful delete, 409 on stale/occupied state; test reproduces and passes.
+- [x] Implemented search/filters/edit focus/named confirmation under G14-10.
+- [ ] Remaining: browser verification of search/filter/edit/named confirmation and stale conflict (D3-02/03/04/05/06) before marking board item complete.
+
+### G14-05 — Notices remaining checks
+- [x] Extended `tests/noticesSearch.test.ts` for blank fields, missing notices, role gates, pin preservation, repeated deletion and public list updates.
+- [x] Failed-save recovery implemented in `NoticesManager.tsx` (retain inputs, Retry publish/save, reconcile before repost, idempotent PUT).
+- [ ] Remaining: browser failed-save simulation on phone (D3-08/D3-14) and final evidence gathering review.
+- [ ] `Test-Report.pdf`: inputs prepared in `docs/course/test-evidence/test-report-inputs.md`; final PDF still needs pending items and leader assembly.
+
+## 3. Missing evidence requested from Nahidul
+
+- [ ] **G14-02 database review evidence:** run disposable local D1 tests for invalid participant, orphaned historical row and referenced user removal; review populated upgrade/deletion behavior, cascade behavior, `matches.challenge_id` integrity and 3NF; record commands, results and any constraint gaps in a committed evidence file (suggested `docs/course/test-evidence/database-review.md`). Include existing migration 0015 local/remote FK result and fresh schema import result (23 tables, 11 FKs) with date/revision.
+- [ ] **G14-11 shared design/scoring/integration evidence:** verify shared tokens/scoring (`src/index.css`, `EverydayScoring.tsx`, `RefereeScoring.tsx`), large scoring targets, sync status/Undo, integrated navigation, score accuracy, live updates and performance budget; record final integrated `npm run check` output/count, revision, freeze/tag `v1.0-test` and phone check in committed evidence (suggested `docs/course/test-evidence/integration-scoring.md`).
+- [ ] **G14-06 final integration:** confirm merged branch/build and final revision/tag before Test-Report numbers are frozen; record any out-of-scope defects or accepted caveats (guest Google Fonts / no throttling, player upcoming-event screenshot gap, physical-device/screen-reader limits).
+
+## 4. Final Test-Report assembly request
+
+- [ ] Collect `team-index.md` evidence from all members; resolve or explicitly mark pending items (D-3 browser QA, Nahidul database/integration evidence, player pagination merge).
+- [ ] Use `test-report-inputs.md` as report source: environment/revision, plan, 20 gathered functional cases + outcomes, ≥5 unit results, valid/invalid API matrix, severity/fix/retest evidence.
+- [ ] After D-3 browser QA runs, add supervisor browser cases/results and screenshot links from `docs/design/supervisor-evidence/`.
+- [ ] Produce `docs/course/Test-Report.pdf` with environment, revision, plan, ≥15 functional cases across roles, steps/expected/actual/pass-fail, ≥5 unit results, valid/invalid API checks, severity, fix status and regression evidence; verify PDF opens and contains no secrets/personal data.
+- [ ] Confirm final ZIP/submission checklist in `docs/course/submission.md` (leader owns private archive/email).
+
+## 5. Delivery note
+
+This checklist is committed in the repository and linked from the Fahim PR. Mention `@Developits` in the PR review request/comment so it reaches Nahidul in GitHub without relying on a local chat message.

@@ -769,13 +769,24 @@ export const onRequestDeleteTournament: PagesFunction<AuthGuardEnv> = async ({
   if ((deps?.n ?? 0) > 0) {
     return jsonError(409, "conflict", "Tournament has entries or fixtures and cannot be deleted.");
   }
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM tournament_categories WHERE tournament_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM tournaments WHERE id = ? AND status = 'draft'").bind(id),
+  const guardedDraft =
+    "EXISTS (SELECT 1 FROM tournaments t WHERE t.id = ? AND t.status = 'draft' " +
+    "AND NOT EXISTS (SELECT 1 FROM tournament_entries e WHERE e.tournament_id = t.id) " +
+    "AND NOT EXISTS (SELECT 1 FROM fixtures f WHERE f.tournament_id = t.id))";
+  const results = await env.DB.batch([
     env.DB.prepare(
-      "INSERT INTO audit_log (actor_id, actor_student_id, action, target_id, target_student_id, reason) VALUES (?, ?, 'tournament.delete', ?, ?, NULL)",
-    ).bind(guard.user.id, guard.user.student_id, id, `tournament:${id}`),
+      "INSERT INTO audit_log (actor_id, actor_student_id, action, target_id, target_student_id, reason) " +
+        `SELECT ?, ?, 'tournament.delete', ?, ?, NULL WHERE ${guardedDraft}`,
+    ).bind(guard.user.id, guard.user.student_id, id, `tournament:${id}`, id),
+    env.DB.prepare(
+      "DELETE FROM tournaments WHERE id = ? AND status = 'draft' " +
+        "AND NOT EXISTS (SELECT 1 FROM tournament_entries WHERE tournament_id = tournaments.id) " +
+        "AND NOT EXISTS (SELECT 1 FROM fixtures WHERE tournament_id = tournaments.id)",
+    ).bind(id),
   ]);
+  if ((results[1]?.meta.changes ?? 0) === 0) {
+    return jsonError(409, "conflict", "Tournament status changed or it cannot be deleted.");
+  }
   return jsonOk({ ok: true, removedId: id });
 };
 

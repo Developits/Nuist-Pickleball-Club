@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ApiError,
   addReferee,
@@ -27,14 +27,34 @@ import {
   CATEGORY_LABELS,
   type Category,
 } from "../lib/category.ts";
+import {
+  filterTournaments,
+  validateTournamentEditForm,
+  validateTournamentForm,
+  type FieldErrors,
+  type TournamentFormValues,
+} from "../lib/supervisorUi.ts";
+import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog.tsx";
 
 function errorText(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
 }
 
 const inputClass =
-  "w-full min-h-11 rounded-lg border border-slate-300 px-3 text-base text-ink focus:border-court focus:outline-none";
+  "w-full min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-base text-ink focus:border-court";
 const labelClass = "block text-sm font-medium text-slate-700";
+
+const STATUS_OPTIONS = [
+  ["all", "All statuses"],
+  ["draft", "Draft"],
+  ["registration_open", "Registration open"],
+  ["closed", "Registration closed"],
+  ["drawn", "Draw generated"],
+  ["published", "Published"],
+  ["live", "Live"],
+  ["completed", "Completed"],
+  ["cancelled", "Cancelled"],
+] as const;
 
 interface CategoryDraft {
   enabled: boolean;
@@ -58,7 +78,21 @@ export function SupervisorTournamentsView({
   const [tournaments, setTournaments] = useState<TournamentListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [createErrors, setCreateErrors] = useState<FieldErrors>({});
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [createFailed, setCreateFailed] = useState(false);
+  const createKnownIdsRef = useRef<Set<number> | null>(null);
+  const [editErrors, setEditErrors] = useState<FieldErrors>({});
+  const [editError, setEditError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<
+    TournamentListItem["tournament"] | null
+  >(null);
+  const editTriggerRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  const restoreEditFocusRef = useRef<number | null>(null);
 
   const [title, setTitle] = useState("");
   const [startsOn, setStartsOn] = useState("");
@@ -90,6 +124,111 @@ export function SupervisorTournamentsView({
   const [editEndsOn, setEditEndsOn] = useState("");
   const [editVenue, setEditVenue] = useState("");
   const [editAnnouncement, setEditAnnouncement] = useState("");
+
+  useEffect(() => {
+    if (editingId !== null) {
+      document.getElementById(`edit-title-${editingId}`)?.focus();
+      return;
+    }
+    const restoreId = restoreEditFocusRef.current;
+    if (restoreId === null) return;
+    restoreEditFocusRef.current = null;
+    editTriggerRefs.current[restoreId]?.focus();
+  }, [editingId]);
+
+  const visibleTournaments = filterTournaments(
+    tournaments,
+    search,
+    statusFilter,
+  );
+  const filtersActive = search.trim() !== "" || statusFilter !== "all";
+
+  function tournamentFormValues(): TournamentFormValues {
+    return {
+      title,
+      startsOn,
+      endsOn,
+      venue,
+      announcement,
+      courtsCount,
+      maxEntries,
+      oneGameMinutes,
+      bestOfThreeMinutes,
+      changeoverMinutes,
+      categories: CATEGORIES.map((category) => ({
+        category,
+        enabled: drafts[category].enabled,
+        entryCap: drafts[category].cap,
+        deadline: drafts[category].deadline,
+      })),
+    };
+  }
+
+  function createFieldId(key: string): string {
+    if (key.startsWith("cap:")) return `cap-${key.slice(4)}`;
+    if (key.startsWith("deadline:")) return `dl-${key.slice(9)}`;
+    switch (key) {
+      case "title":
+        return "t-title";
+      case "startsOn":
+        return "t-starts";
+      case "endsOn":
+        return "t-ends";
+      case "venue":
+        return "t-venue";
+      case "announcement":
+        return "t-announcement";
+      case "courtsCount":
+        return "t-courts";
+      case "maxEntries":
+        return "t-max";
+      case "oneGameMinutes":
+        return "t-one";
+      case "bestOfThreeMinutes":
+        return "t-bo3";
+      case "changeoverMinutes":
+        return "t-change";
+      case "categories":
+        return "category-mens_singles";
+      default:
+        return "";
+    }
+  }
+
+  function editFieldId(id: number, key: string): string {
+    switch (key) {
+      case "title":
+        return `edit-title-${id}`;
+      case "startsOn":
+        return `edit-starts-${id}`;
+      case "endsOn":
+        return `edit-ends-${id}`;
+      case "venue":
+        return `edit-venue-${id}`;
+      case "announcement":
+        return `edit-announcement-${id}`;
+      default:
+        return "";
+    }
+  }
+
+  function focusFirstError(
+    errors: FieldErrors,
+    idFor: (key: string) => string,
+  ) {
+    const firstKey = Object.keys(errors)[0];
+    if (!firstKey) return;
+    const id = idFor(firstKey);
+    if (id) document.getElementById(id)?.focus();
+  }
+
+  function fieldError(id: string, message?: string) {
+    return message ? (
+      <p id={`${id}-error`} className="text-sm text-red-700">
+        {message}
+      </p>
+    ) : null;
+  }
 
   async function load() {
     try {
@@ -247,13 +386,56 @@ export function SupervisorTournamentsView({
     }
   }
 
-  async function onCreate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
+  async function finishCreateSuccess(message: string) {
+    setTitle("");
+    setAnnouncement("");
+    setCreateErrors({});
+    setCreateError(null);
+    setCreateFailed(false);
+    createKnownIdsRef.current = null;
+    setSuccessMessage(message);
+    await load();
+  }
+
+  async function submitCreate() {
+    if (busy) return;
+    const errors = validateTournamentForm(tournamentFormValues());
+    setCreateErrors(errors);
+    setCreateError(null);
+    if (Object.keys(errors).length > 0) {
+      focusFirstError(errors, createFieldId);
+      return;
+    }
     setBusy(true);
+    setError(null);
     try {
-      await createTournament({
-        title: title.trim(),
+      const cleanTitle = title.trim();
+      if (createFailed) {
+        const rows = await listSupervisorTournaments();
+        setTournaments(rows);
+        const knownIds = createKnownIdsRef.current;
+        const existing = rows.find(
+          (item) =>
+            item.tournament.title === cleanTitle &&
+            item.tournament.starts_on === startsOn &&
+            item.tournament.ends_on === endsOn &&
+            item.tournament.venue === venue.trim() &&
+            !(knownIds?.has(item.tournament.id) ?? false),
+        );
+        if (existing) {
+          await finishCreateSuccess(
+            `Draft “${existing.tournament.title}” saved.`,
+          );
+          return;
+        }
+      }
+      if (createKnownIdsRef.current === null) {
+        createKnownIdsRef.current = new Set(
+          tournaments.map((item) => item.tournament.id),
+        );
+      }
+      const created = await createTournament({
+        title: cleanTitle,
         startsOn,
         endsOn,
         announcement,
@@ -264,23 +446,32 @@ export function SupervisorTournamentsView({
         changeoverMinutes: Number(changeoverMinutes),
         maxEntriesPerStudent:
           maxEntries.trim() === "" ? null : Number(maxEntries),
-        categories: CATEGORIES.filter((c) => drafts[c].enabled).map((c) => ({
-          category: c,
-          entryCap: drafts[c].cap.trim() === "" ? null : Number(drafts[c].cap),
-          registrationDeadline:
-            drafts[c].deadline.trim() === ""
-              ? null
-              : new Date(drafts[c].deadline).toISOString(),
-        })),
+        categories: CATEGORIES.filter((category) => drafts[category].enabled).map(
+          (category) => ({
+            category,
+            entryCap:
+              drafts[category].cap.trim() === ""
+                ? null
+                : Number(drafts[category].cap),
+            registrationDeadline:
+              drafts[category].deadline.trim() === ""
+                ? null
+                : new Date(drafts[category].deadline).toISOString(),
+          }),
+        ),
       });
-      setTitle("");
-      setAnnouncement("");
-      await load();
+      await finishCreateSuccess(`Draft “${created.tournament.title}” saved.`);
     } catch (caught) {
-      setError(errorText(caught, "Could not create the tournament."));
+      setCreateFailed(true);
+      setCreateError(errorText(caught, "Could not create the tournament."));
     } finally {
       setBusy(false);
     }
+  }
+
+  function onCreate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submitCreate();
   }
 
   async function onTransition(id: number, action: "open" | "close") {
@@ -308,38 +499,89 @@ export function SupervisorTournamentsView({
     setEditEndsOn(t.ends_on);
     setEditVenue(t.venue);
     setEditAnnouncement(t.announcement);
+    setEditErrors({});
+    setEditError(null);
     setError(null);
   }
 
+  function cancelEdit(id: number) {
+    if (busy) return;
+    restoreEditFocusRef.current = id;
+    setEditingId(null);
+    setEditErrors({});
+    setEditError(null);
+  }
+
   async function saveEdit(id: number) {
+    if (busy) return;
+    const errors = validateTournamentEditForm({
+      title: editTitle,
+      startsOn: editStartsOn,
+      endsOn: editEndsOn,
+      venue: editVenue,
+      announcement: editAnnouncement,
+    });
+    setEditErrors(errors);
+    setEditError(null);
+    if (Object.keys(errors).length > 0) {
+      focusFirstError(errors, (key) => editFieldId(id, key));
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await updateTournament(id, {
+      const saved = await updateTournament(id, {
         title: editTitle.trim(),
         startsOn: editStartsOn,
         endsOn: editEndsOn,
         announcement: editAnnouncement,
         venue: editVenue.trim(),
       });
+      restoreEditFocusRef.current = id;
       setEditingId(null);
+      setEditErrors({});
+      setEditError(null);
+      setSuccessMessage(`Saved “${saved.tournament.title}”.`);
       await load();
     } catch (caught) {
-      setError(errorText(caught, "Could not save the tournament."));
+      const message = errorText(caught, "Could not save the tournament.");
+      if (caught instanceof ApiError && caught.status === 409) {
+        setEditingId(null);
+        setEditErrors({});
+        setEditError(null);
+        setError(
+          `${message} The list was reloaded; check the new status before editing again.`,
+        );
+        await load();
+      } else {
+        setEditError(message);
+      }
     } finally {
       setBusy(false);
     }
   }
 
-  async function removeTournament(id: number, title: string) {
-    if (!window.confirm(`Delete draft tournament “${title}”? This cannot be undone.`)) return;
+  async function confirmDelete() {
+    if (!deleteTarget || busy) return;
+    const target = deleteTarget;
     setBusy(true);
     setError(null);
     try {
-      await deleteTournament(id);
+      await deleteTournament(target.id);
+      setDeleteTarget(null);
+      setSuccessMessage(`Deleted draft “${target.title}”.`);
       await load();
     } catch (caught) {
-      setError(errorText(caught, "Could not delete the tournament."));
+      const message = errorText(caught, "Could not delete the tournament.");
+      setDeleteTarget(null);
+      if (caught instanceof ApiError && caught.status === 409) {
+        setError(
+          `${message} The tournament status changed; the list was reloaded.`,
+        );
+        await load();
+      } else {
+        setError(message);
+      }
     } finally {
       setBusy(false);
     }
@@ -365,6 +607,7 @@ export function SupervisorTournamentsView({
     value: string,
     set: (v: string) => void,
     type = "text",
+    error?: string,
   ) => (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className={labelClass}>
@@ -376,7 +619,10 @@ export function SupervisorTournamentsView({
         className={inputClass}
         value={value}
         onChange={(e) => set(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
       />
+      {fieldError(id, error)}
     </div>
   );
 
@@ -391,16 +637,41 @@ export function SupervisorTournamentsView({
           {error}
         </p>
       ) : null}
+      {successMessage ? (
+        <p role="status" aria-live="polite" className="mt-4 rounded-lg bg-emerald-50 px-4 py-3 text-base text-emerald-900">
+          {successMessage}
+        </p>
+      ) : null}
 
       <section className="mt-6 rounded-2xl border border-slate-200 p-5">
         <h2 className="text-xl font-semibold text-ink">Create tournament</h2>
-        <form onSubmit={onCreate} className="mt-4 grid gap-4" noValidate>
-          {field("t-title", "Title", title, setTitle)}
-          <div className="grid gap-4 sm:grid-cols-2">
-            {field("t-starts", "Starts on", startsOn, setStartsOn, "date")}
-            {field("t-ends", "Ends on", endsOn, setEndsOn, "date")}
+        {Object.keys(createErrors).length > 0 ? (
+          <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-base text-red-800">
+            Check the highlighted fields below.
+          </p>
+        ) : null}
+        {createError ? (
+          <div role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-base text-red-800">
+            <p>{createError}</p>
+            {createFailed ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void submitCreate()}
+                className="mt-2 min-h-11 rounded-full border border-red-300 bg-white px-4 text-sm font-semibold text-red-800 disabled:opacity-50"
+              >
+                Retry create
+              </button>
+            ) : null}
           </div>
-          {field("t-venue", "Venue", venue, setVenue)}
+        ) : null}
+        <form onSubmit={onCreate} className="mt-4 grid gap-4" noValidate>
+          {field("t-title", "Title", title, setTitle, "text", createErrors.title)}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {field("t-starts", "Starts on", startsOn, setStartsOn, "date", createErrors.startsOn)}
+            {field("t-ends", "Ends on", endsOn, setEndsOn, "date", createErrors.endsOn)}
+          </div>
+          {field("t-venue", "Venue", venue, setVenue, "text", createErrors.venue)}
           <div className="flex flex-col gap-1.5">
             <label htmlFor="t-announcement" className={labelClass}>
               Announcement
@@ -410,18 +681,23 @@ export function SupervisorTournamentsView({
               className={inputClass + " min-h-24 py-2"}
               value={announcement}
               onChange={(e) => setAnnouncement(e.target.value)}
+              aria-invalid={createErrors.announcement ? true : undefined}
+              aria-describedby={
+                createErrors.announcement ? "t-announcement-error" : undefined
+              }
             />
+            {fieldError("t-announcement", createErrors.announcement)}
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            {field("t-courts", "Courts", courtsCount, setCourtsCount, "number")}
-            {field("t-max", "Max entries per student (blank = all)", maxEntries, setMaxEntries, "number")}
-            {field("t-one", "One-game minutes", oneGameMinutes, setOneGameMinutes, "number")}
-            {field("t-bo3", "Best-of-3 minutes", bestOfThreeMinutes, setBestOfThreeMinutes, "number")}
-            {field("t-change", "Changeover minutes", changeoverMinutes, setChangeoverMinutes, "number")}
+            {field("t-courts", "Courts", courtsCount, setCourtsCount, "number", createErrors.courtsCount)}
+            {field("t-max", "Max entries per student (blank = all)", maxEntries, setMaxEntries, "number", createErrors.maxEntries)}
+            {field("t-one", "One-game minutes", oneGameMinutes, setOneGameMinutes, "number", createErrors.oneGameMinutes)}
+            {field("t-bo3", "Best-of-3 minutes", bestOfThreeMinutes, setBestOfThreeMinutes, "number", createErrors.bestOfThreeMinutes)}
+            {field("t-change", "Changeover minutes", changeoverMinutes, setChangeoverMinutes, "number", createErrors.changeoverMinutes)}
           </div>
 
-          <div>
-            <p className={labelClass}>Categories</p>
+          <div role="group" aria-labelledby="categories-label">
+            <p id="categories-label" className={labelClass}>Categories</p>
             <div className="mt-2 grid gap-3">
               {CATEGORIES.map((category) => (
                 <div
@@ -430,6 +706,7 @@ export function SupervisorTournamentsView({
                 >
                   <label className="flex min-h-11 items-center gap-3 text-base font-medium text-slate-800">
                     <input
+                      id={`category-${category}`}
                       type="checkbox"
                       className="h-5 w-5"
                       checked={drafts[category].enabled}
@@ -438,6 +715,10 @@ export function SupervisorTournamentsView({
                           ...prev,
                           [category]: { ...prev[category], enabled: e.target.checked },
                         }))
+                      }
+                      aria-invalid={createErrors.categories ? true : undefined}
+                      aria-describedby={
+                        createErrors.categories ? "categories-error" : undefined
                       }
                     />
                     {CATEGORY_LABELS[category]}
@@ -459,7 +740,19 @@ export function SupervisorTournamentsView({
                               [category]: { ...prev[category], cap: e.target.value },
                             }))
                           }
+                          aria-invalid={
+                            createErrors[`cap:${category}`] ? true : undefined
+                          }
+                          aria-describedby={
+                            createErrors[`cap:${category}`]
+                              ? `cap-${category}-error`
+                              : undefined
+                          }
                         />
+                        {fieldError(
+                          `cap-${category}`,
+                          createErrors[`cap:${category}`],
+                        )}
                       </div>
                       <div className="flex flex-col gap-1.5">
                         <label htmlFor={`dl-${category}`} className={labelClass}>
@@ -476,13 +769,30 @@ export function SupervisorTournamentsView({
                               [category]: { ...prev[category], deadline: e.target.value },
                             }))
                           }
+                          aria-invalid={
+                            createErrors[`deadline:${category}`] ? true : undefined
+                          }
+                          aria-describedby={
+                            createErrors[`deadline:${category}`]
+                              ? `dl-${category}-error`
+                              : undefined
+                          }
                         />
+                        {fieldError(
+                          `dl-${category}`,
+                          createErrors[`deadline:${category}`],
+                        )}
                       </div>
                     </div>
                   ) : null}
                 </div>
               ))}
             </div>
+            {createErrors.categories ? (
+              <p id="categories-error" className="mt-2 text-sm text-red-700">
+                {createErrors.categories}
+              </p>
+            ) : null}
           </div>
 
           <button
@@ -497,15 +807,68 @@ export function SupervisorTournamentsView({
 
       <section className="mt-10">
         <h2 className="text-xl font-semibold text-ink">Tournaments</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_13rem]">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="tournament-search" className={labelClass}>
+              Search tournaments
+            </label>
+            <input
+              id="tournament-search"
+              type="search"
+              className={inputClass}
+              placeholder="Search by title or venue"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="tournament-status" className={labelClass}>
+              Status
+            </label>
+            <select
+              id="tournament-status"
+              className={inputClass}
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              {STATUS_OPTIONS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <p role="status" aria-live="polite" className="text-sm text-slate-600">
+            Showing {visibleTournaments.length} of {tournaments.length} tournaments.
+          </p>
+          {filtersActive ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setStatusFilter("all");
+              }}
+              className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold"
+            >
+              Clear filters
+            </button>
+          ) : null}
+        </div>
         {loading ? (
           <p className="mt-3 text-base text-slate-500">Loading…</p>
         ) : tournaments.length === 0 ? (
           <p className="mt-3 text-base text-slate-600">
             None yet.
           </p>
+        ) : visibleTournaments.length === 0 ? (
+          <p className="mt-3 text-base text-slate-600">
+            No tournaments match these filters.
+          </p>
         ) : (
           <div className="mt-3 grid gap-3">
-            {tournaments.map((item) => (
+            {visibleTournaments.map((item) => (
               <div
                 key={item.tournament.id}
                 className="rounded-2xl border border-slate-200 p-4"
@@ -525,38 +888,128 @@ export function SupervisorTournamentsView({
                 {editingId === item.tournament.id ? (
                   <form
                     className="mt-3 grid gap-3 rounded-xl bg-slate-50 p-3"
+                    noValidate
                     onSubmit={(e) => {
                       e.preventDefault();
                       void saveEdit(item.tournament.id);
                     }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape" && !busy) {
+                        e.preventDefault();
+                        cancelEdit(item.tournament.id);
+                      }
+                    }}
                   >
-                    <label className={labelClass}>
-                      Title
-                      <input className={inputClass} value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required maxLength={200} />
-                    </label>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <label className={labelClass}>
-                        Starts on
-                        <input type="date" className={inputClass} value={editStartsOn} onChange={(e) => setEditStartsOn(e.target.value)} required />
+                    {Object.keys(editErrors).length > 0 ? (
+                      <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+                        Check the highlighted fields below.
+                      </p>
+                    ) : null}
+                    {editError ? (
+                      <div role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+                        <p>{editError}</p>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void saveEdit(item.tournament.id)}
+                          className="mt-2 min-h-11 rounded-full border border-red-300 bg-white px-4 text-sm font-semibold text-red-800 disabled:opacity-50"
+                        >
+                          Retry save
+                        </button>
+                      </div>
+                    ) : null}
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor={`edit-title-${item.tournament.id}`} className={labelClass}>
+                        Title
                       </label>
-                      <label className={labelClass}>
-                        Ends on
-                        <input type="date" className={inputClass} value={editEndsOn} onChange={(e) => setEditEndsOn(e.target.value)} required />
-                      </label>
+                      <input
+                        id={`edit-title-${item.tournament.id}`}
+                        className={inputClass}
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        maxLength={200}
+                        aria-invalid={editErrors.title ? true : undefined}
+                        aria-describedby={
+                          editErrors.title ? `edit-title-${item.tournament.id}-error` : undefined
+                        }
+                      />
+                      {fieldError(`edit-title-${item.tournament.id}`, editErrors.title)}
                     </div>
-                    <label className={labelClass}>
-                      Venue
-                      <input className={inputClass} value={editVenue} onChange={(e) => setEditVenue(e.target.value)} maxLength={200} />
-                    </label>
-                    <label className={labelClass}>
-                      Announcement
-                      <textarea className={inputClass + " min-h-24 py-2"} value={editAnnouncement} onChange={(e) => setEditAnnouncement(e.target.value)} maxLength={5000} />
-                    </label>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="flex flex-col gap-1.5">
+                        <label htmlFor={`edit-starts-${item.tournament.id}`} className={labelClass}>
+                          Starts on
+                        </label>
+                        <input
+                          id={`edit-starts-${item.tournament.id}`}
+                          type="date"
+                          className={inputClass}
+                          value={editStartsOn}
+                          onChange={(e) => setEditStartsOn(e.target.value)}
+                          aria-invalid={editErrors.startsOn ? true : undefined}
+                          aria-describedby={
+                            editErrors.startsOn ? `edit-starts-${item.tournament.id}-error` : undefined
+                          }
+                        />
+                        {fieldError(`edit-starts-${item.tournament.id}`, editErrors.startsOn)}
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <label htmlFor={`edit-ends-${item.tournament.id}`} className={labelClass}>
+                          Ends on
+                        </label>
+                        <input
+                          id={`edit-ends-${item.tournament.id}`}
+                          type="date"
+                          className={inputClass}
+                          value={editEndsOn}
+                          onChange={(e) => setEditEndsOn(e.target.value)}
+                          aria-invalid={editErrors.endsOn ? true : undefined}
+                          aria-describedby={
+                            editErrors.endsOn ? `edit-ends-${item.tournament.id}-error` : undefined
+                          }
+                        />
+                        {fieldError(`edit-ends-${item.tournament.id}`, editErrors.endsOn)}
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor={`edit-venue-${item.tournament.id}`} className={labelClass}>
+                        Venue
+                      </label>
+                      <input
+                        id={`edit-venue-${item.tournament.id}`}
+                        className={inputClass}
+                        value={editVenue}
+                        onChange={(e) => setEditVenue(e.target.value)}
+                        maxLength={200}
+                        aria-invalid={editErrors.venue ? true : undefined}
+                        aria-describedby={
+                          editErrors.venue ? `edit-venue-${item.tournament.id}-error` : undefined
+                        }
+                      />
+                      {fieldError(`edit-venue-${item.tournament.id}`, editErrors.venue)}
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor={`edit-announcement-${item.tournament.id}`} className={labelClass}>
+                        Announcement
+                      </label>
+                      <textarea
+                        id={`edit-announcement-${item.tournament.id}`}
+                        className={inputClass + " min-h-24 py-2"}
+                        value={editAnnouncement}
+                        onChange={(e) => setEditAnnouncement(e.target.value)}
+                        maxLength={5000}
+                        aria-invalid={editErrors.announcement ? true : undefined}
+                        aria-describedby={
+                          editErrors.announcement ? `edit-announcement-${item.tournament.id}-error` : undefined
+                        }
+                      />
+                      {fieldError(`edit-announcement-${item.tournament.id}`, editErrors.announcement)}
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       <button type="submit" disabled={busy} className="min-h-11 rounded-full bg-court px-4 text-sm font-semibold text-white disabled:opacity-50">
                         Save changes
                       </button>
-                      <button type="button" onClick={() => setEditingId(null)} className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold">
+                      <button type="button" disabled={busy} onClick={() => cancelEdit(item.tournament.id)} className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold disabled:opacity-50">
                         Cancel
                       </button>
                     </div>
@@ -565,6 +1018,9 @@ export function SupervisorTournamentsView({
                 <div className="mt-3 flex flex-wrap gap-2">
                   {["draft", "registration_open", "closed"].includes(item.tournament.status) ? (
                     <button
+                      ref={(node) => {
+                        editTriggerRefs.current[item.tournament.id] = node;
+                      }}
                       type="button"
                       disabled={busy}
                       onClick={() => startEdit(item.tournament)}
@@ -577,7 +1033,10 @@ export function SupervisorTournamentsView({
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => void removeTournament(item.tournament.id, item.tournament.title)}
+                      onClick={() => {
+                        setError(null);
+                        setDeleteTarget(item.tournament);
+                      }}
                       className="min-h-11 rounded-full bg-red-700 px-4 text-sm font-semibold text-white disabled:opacity-50"
                     >
                       Delete draft
@@ -877,6 +1336,22 @@ export function SupervisorTournamentsView({
           </div>
         )}
       </section>
+
+      <ConfirmDeleteDialog
+        open={deleteTarget !== null}
+        title={
+          deleteTarget
+            ? `Delete draft tournament “${deleteTarget.title}”?`
+            : "Delete draft tournament?"
+        }
+        description="This removes the draft and its categories. This cannot be undone."
+        confirmLabel="Delete draft"
+        busy={busy}
+        onCancel={() => {
+          if (!busy) setDeleteTarget(null);
+        }}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 }
