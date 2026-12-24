@@ -1,0 +1,8 @@
+D3-14 Slow network and duplicate-write evidence
+Date: 2026-12-24T02:49:12.844Z
+Revision: ad04965ef358799c7dcaee9800b7c39b6ea1719b
+Base: http://127.0.0.1:8799
+Supervisor create: POST count=1; Creating… disabled=true; forced duplicate click blocked; draft id=2; create audit rows=1
+Notices publish: POST count=1; Publishing… disabled=true; forced duplicate click blocked; notice id=3; create audit rows=1
+Failed notice edit retry: PUT attempts=2 (1 failed 503 + 1 delayed retry); Retry unavailable during in-flight retry=true; Save disabled during retry=true; successful update audit rows=1
+Notices page errors: 0
