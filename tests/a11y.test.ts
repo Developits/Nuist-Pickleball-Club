@@ -103,6 +103,14 @@ test("supervisor views expose search, validation and recovery controls", () => {
   assert.match(notices, /Escape/);
 });
 
+test("supervisor conflict messages persist after reloading the list", () => {
+  const src = readSrc("components/SupervisorTournaments.tsx");
+  assert.ok(
+    (src.match(/await load\(\);\s*setError\(/g) ?? []).length >= 2,
+    "both edit and delete 409 handlers must reload before setting the visible conflict message",
+  );
+});
+
 test("App redirects non-supervisors away from the supervisor view", () => {
   const app = readSrc("App.tsx");
   assert.match(app, /sessionChecked/);

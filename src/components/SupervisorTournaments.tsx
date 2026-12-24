@@ -549,10 +549,10 @@ export function SupervisorTournamentsView({
         setEditingId(null);
         setEditErrors({});
         setEditError(null);
+        await load();
         setError(
           `${message} The list was reloaded; check the new status before editing again.`,
         );
-        await load();
       } else {
         setEditError(message);
       }
@@ -575,10 +575,8 @@ export function SupervisorTournamentsView({
       const message = errorText(caught, "Could not delete the tournament.");
       setDeleteTarget(null);
       if (caught instanceof ApiError && caught.status === 409) {
-        setError(
-          `${message} The tournament status changed; the list was reloaded.`,
-        );
         await load();
+        setError(`${message} The list was reloaded.`);
       } else {
         setError(message);
       }
