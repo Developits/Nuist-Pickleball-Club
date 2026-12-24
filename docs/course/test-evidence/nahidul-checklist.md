@@ -4,7 +4,7 @@
 **To:** ISLAM MD NAHIDUL (@Developits)  
 **Date:** 2026-12-24  
 **Branch:** `feat/supervisor-accessibility`  
-**PR:** https://github.com/Developits/Nuist-Pickleball-Club/pull/49  
+**PR:** https://github.com/Developits/Nuist-Pickleball-Club/pull/50  
 **Evidence inputs:** [`team-index.md`](team-index.md), [`test-report-inputs.md`](test-report-inputs.md), [`D-3.md`](D-3.md), [`bug-log.md`](bug-log.md)
 
 ## 1. Review and merge request
@@ -17,7 +17,7 @@
   - `functions/lib/tournaments.ts` — atomic guarded draft delete.
   - `docs/api/crud.md`, `docs/course/test-evidence/**`, `docs/design/supervisor-evidence/README.md`.
   - `package.json` merge resolution includes both `tests/supervisorUi.test.ts` and player tests.
-- [ ] Confirm `npm run check` on merged revision: current branch at `35da0f7` passed lint, typecheck, **229/229 tests** and production build.
+- [ ] Confirm `npm run check` on merged revision: current branch at `784496d` passed lint, typecheck, **229/229 tests** and production build.
 - [ ] Confirm review notes/risks:
   - D-3 browser QA cases D3-01–D3-14 are defined but not yet executed; screenshot paths are reserved and currently empty.
   - BUG-002 route guard has automated retest passing; browser retest is pending D3-01.
@@ -32,7 +32,7 @@
 
 ### G14-03 — Tournaments remaining checks
 - [x] Extended `tests/tournaments.test.ts` for draft edits, unauthorized access (guest/player), stale deletion after opening registration, existing entries and completed events.
-- [x] Fixed stale draft deletion race in `functions/lib/tournaments.ts` (`06089cb`): guarded audit/delete batch, FK cascade only on successful delete, 409 on stale/occupied state; test reproduces and passes.
+- [x] Fixed stale draft deletion race in `functions/lib/tournaments.ts` (`0b9d297`): guarded audit/delete batch, FK cascade only on successful delete, 409 on stale/occupied state; test reproduces and passes.
 - [x] Implemented search/filters/edit focus/named confirmation under G14-10.
 - [ ] Remaining: browser verification of search/filter/edit/named confirmation and stale conflict (D3-02/03/04/05/06) before marking board item complete.
 
