@@ -119,6 +119,18 @@ test("long unbroken supervisor content is constrained and can wrap", () => {
   }
 });
 
+test("200% zoom constraints keep header, headings and audit list wrapping", () => {
+  assert.match(readSrc("App.tsx"), /flex-wrap items-center justify-between/);
+  const audit = readSrc("components/AuditLog.tsx");
+  assert.match(audit, /min-w-0/);
+  assert.match(audit, /overflow-wrap:anywhere/);
+  assert.match(
+    readSrc("components/SupervisorTournaments.tsx"),
+    /overflow-wrap:anywhere/,
+  );
+  assert.match(readSrc("components/NoticesManager.tsx"), /overflow-wrap:anywhere/);
+});
+
 test("App redirects non-supervisors away from the supervisor view", () => {
   const app = readSrc("App.tsx");
   assert.match(app, /sessionChecked/);

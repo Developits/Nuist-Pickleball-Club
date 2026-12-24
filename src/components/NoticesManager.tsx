@@ -275,7 +275,7 @@ export function NoticesManagerView() {
         <h2
           ref={noticesHeadingRef}
           tabIndex={-1}
-          className="font-display text-2xl font-bold text-ink"
+          className="min-w-0 font-display text-2xl font-bold break-words text-ink [overflow-wrap:anywhere]"
         >
           Club notices
         </h2>
@@ -328,8 +328,8 @@ export function NoticesManagerView() {
           </div>
         ) : null}
 
-        <form onSubmit={onCreate} className="mt-4 grid gap-4" noValidate>
-          <div className="flex flex-col gap-1.5">
+        <form onSubmit={onCreate} className="mt-4 grid min-w-0 gap-4" noValidate>
+          <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor="notice-title" className={labelClass}>
               Title
             </label>
@@ -346,7 +346,7 @@ export function NoticesManagerView() {
             />
             {formFieldError("notice-title", createErrors.title)}
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor="notice-body" className={labelClass}>
               Body
             </label>
@@ -439,7 +439,7 @@ export function NoticesManagerView() {
                 </p>
                 {editingId === notice.id ? (
                   <form
-                    className="mt-3 grid gap-2"
+                    className="mt-3 grid min-w-0 gap-2"
                     noValidate
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -470,7 +470,7 @@ export function NoticesManagerView() {
                         </button>
                       </div>
                     ) : null}
-                    <div className="flex flex-col gap-1.5">
+                    <div className="flex min-w-0 flex-col gap-1.5">
                       <label
                         htmlFor={`notice-edit-title-${notice.id}`}
                         className={labelClass}
@@ -495,7 +495,7 @@ export function NoticesManagerView() {
                         editErrors.title,
                       )}
                     </div>
-                    <div className="flex flex-col gap-1.5">
+                    <div className="flex min-w-0 flex-col gap-1.5">
                       <label
                         htmlFor={`notice-edit-body-${notice.id}`}
                         className={labelClass}
