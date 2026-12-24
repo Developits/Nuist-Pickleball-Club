@@ -118,6 +118,20 @@ Verification at `219bd22`:
   busy state, and error retry.
 - `npm run check`: lint, typecheck, 221 tests, build passed.
 
+### P-09 browser retest — 24 December 2026
+
+At `21f5de5`, [PR #53](https://github.com/Developits/Nuist-Pickleball-Club/pull/53)
+tested the Profile component in Chromium at 390×844. Playwright routed
+requests to the profile handler using a synthetic in-memory SQLite fixture.
+
+- An invalid offset returned 400. A forced 503 at `offset=50` left all
+  50 rows intact. Retry showed 55 unique matches in order and hid Load more.
+- Completing another match between pages first left the count at 55/56.
+  After the fix, a change in the total refreshed the first page. Load more
+  then displayed all 56 unique matches, newest first.
+- The four focused suites passed 35/35 and `npm run check` passed 239/239
+  tests, lint, type checks and build. PR #53 merged at `ef4b166`.
+
 ## G14-04 challenge verification — UC-02 and UC-03
 
 The original 11 challenge tests passed at `ef4b166`. Three new race tests
