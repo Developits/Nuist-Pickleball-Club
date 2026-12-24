@@ -15,11 +15,11 @@
 | Test runner | Node built-in `node --test`; TypeScript; ESLint; Vite 8.4.2 |
 | Local runtime | Wrangler Pages dev at `http://localhost:8788`; isolated local Cloudflare D1 state `/tmp/opencode/d3-qa-state` on port `8799` for supervisor QA |
 | Browser evidence | Playwright-driven Google Chrome 159 (`159.0.8154.112`); viewports 320×568, 375×667, 390×844, 768×1024, 1280×800, 1440×900 CSS px where stated |
-| Synthetic accounts | Demo supervisor `202600000001` / `DemoSuper2026!`; demo players `202600000101`–`204`; extra synthetic accounts as listed in player evidence. No real student records or production sessions used. |
+| Synthetic accounts | Demo supervisor `202600000001`; demo players `202600000101`–`204`; extra synthetic accounts as listed in player evidence. No real student records or production sessions used. |
 | Guest/public evidence revision | `f6dbbfe` / `f8b867b` (source-identical to main for guest scope), 2026-12-24 |
-| Player evidence revision | `97d8012` main capture; pagination follow-up `219bd22` on `feat/profile-history-pagination` (local branch pending merge at collection) |
+| Player evidence revision | `97d8012` main capture; `219bd22` follow-up. Pagination merged in [#53](https://github.com/Developits/Nuist-Pickleball-Club/pull/53) (`ef4b166`); challenge race fixes merged in [#54](https://github.com/Developits/Nuist-Pickleball-Club/pull/54) (`5f19e1e`). |
 | Supervisor evidence revision | Implementation commits `0b9d297`, `fc8534a`, `784496d`, `bea06b6`, `c21f0df`, `ad04965`; D-3 docs/evidence through `bcee506` on `fix/d3-browser-qa-test-report` (latest application change `ad04965`) |
-| Integrated command verified | Final evidence audit `npm run check` at `bcee506`: lint pass, typecheck pass, **232/232 tests pass**, production build pass (earlier baseline at `784496d`: 229/229) |
+| Integrated command verified | Clean `origin/main` at `5f19e1e` passed `npm run check`: lint, type checks, **250/250 tests** and production build. Supervisor audit: 232/232 at `bcee506`. |
 | Test-Report deliverables | `docs/course/test-report.html` and `docs/course/Test-Report.pdf` assembled 2026-12-24: 11 A4 pages, searchable text, required sections present, no secrets/real data/TBD |
 | Final release revision/tag | **Pending leader:** record frozen integrated commit and `v1.0-test` tag before final submission |
 | Demo rehearsal evidence | Full G14-01 local rehearsal completed: supervisor segment at `e535e5f`; invitation/referee scoring/spectator live update/rankings segment at `c618044`. Evidence: `docs/course/evidence/demo/G14-01-rehearsal.md`, `rehearsal-results.json`, `full-rehearsal-results.json`, screenshots, `slide8-tournament-tests.txt`; slide/speaker notes `slide-speaker-notes.md` prepared for Nahidul review. |
@@ -53,7 +53,7 @@ Statuses below are actual recorded outcomes from committed evidence, not planned
 | P-06 | Player / empty season | Signed-in player has history but no current-season rating rows. | Distinct empty-season message plus recent history. | `No rated categories in this season yet.` plus Match #8 history. | Pass | `docs/course/player-evidence.md` |
 | P-07 | Player / unavailable data | Return HTTP 500 for challenges/tournaments APIs while profile still loads. | Independent alerts/retry controls; unaffected stats remain rendered. | Independent alerts/Retry shown; Men's Singles statistics remain visible. | Pass | `docs/course/player-evidence.md` |
 | P-08 | Player / profile detail | Open own profile from Me tab. | Current-season stats, provisional progress, full match detail rows and trophies state. | Stats, provisional progress, match #6 participants/score/outcome and `No trophies yet.` shown. | Pass | `docs/course/player-evidence.md` |
-| P-09 | Player / history pagination | Use 55-match dataset: request newest 50 then `?offset=50`; test invalid offset and UI load/merge/retry. | Pages 50+5, dedupe by match id, `Load more` shows count/busy/error retry; invalid offset 400. | 55-match tests, invalid offset 400, client URL tests and Profile merge/retry tests pass (25 focused tests at `219bd22`). | Pass (automated/SSR evidence) | `docs/course/player-evidence.md` follow-up section |
+| P-09 | Player / history pagination | Use 55-match dataset: request newest 50 then `?offset=50`; test invalid offset and UI load/merge/retry. | Pages 50+5, dedupe by match id, `Load more` shows count/busy/error retry; invalid offset 400. | At `21f5de5`, invalid offset returned 400. After a 503, retry preserved 50 rows and loaded 55 unique matches. A concurrent completion refreshed history to 56/56. | Pass (Chromium and API) | `docs/course/player-evidence.md` follow-up section |
 | S-01 | Supervisor / stale tournament delete | Race registration opening between load and guarded delete batch. | `409`; tournament remains `registration_open`; categories/audit preserved. | Race test returns `409`; categories count unchanged; zero delete audit rows. | Pass (automated; D3-05 browser PASS) | `tests/tournaments.test.ts`; `supervisor-delete-conflict-390.png` |
 | S-02 | Supervisor / draft edit validation | Supervisor updates draft fields; guest/player attempt access; invalid body submitted. | Valid edit 200 and one update audit; guest 401/player 403; invalid 400 with no audit. | Automated tests confirm roles, partial draft edit, validation and single audit row. | Pass (automated) | `tests/tournaments.test.ts` |
 | S-03 | Supervisor / immutable/occupied records | Delete draft with existing entry; edit/delete completed event. | All return `409`; data/categories/audit remain intact. | All `409`; dependents and fields unchanged; zero mutation audit rows. | Pass (automated) | `tests/tournaments.test.ts` |
@@ -63,7 +63,7 @@ Statuses below are actual recorded outcomes from committed evidence, not planned
 
 ### 3.1 D-3 browser QA cases — all executed and PASS
 
-`docs/course/test-evidence/D-3.md` defines and records D3-01–D3-14 for supervisor UI, roles, failed saves, long text, responsive matrix, 200% zoom, reduced motion, keyboard-only flow and slow network. All 14 cases PASS; the 33 manifest rows in `docs/design/supervisor-evidence/README.md` expand to 41 evidence paths (38 PNG screenshots + 3 logs) and all 41 files are present and valid.
+`docs/course/test-evidence/D-3.md` defines and records D3-01–D3-14 for supervisor UI, roles, failed saves, long text, responsive matrix, 200% zoom, reduced motion, keyboard-only flow and slow network. All 14 cases PASS; the 33 manifest rows in `docs/design/supervisor-evidence/README.md` expand to 41 evidence paths (39 PNG screenshots + 2 logs) and all 41 files are present and valid.
 
 | ID | Area | Actual result (observed) | Status | Evidence under `docs/design/supervisor-evidence/` |
 |---|---|---|---|---|
@@ -86,14 +86,15 @@ Statuses below are actual recorded outcomes from committed evidence, not planned
 
 | # | Command | Scope | Result | Revision / source |
 |---|---|---|---|---|
-| 1 | `npm run check` | Lint + typecheck + all tests + build | **Pass — 232/232 tests, build pass** | Final evidence audit `bcee506` (2026-12-24) |
-| 2 | `node --test tests/tournaments.test.ts` | Tournament lifecycle, roles, stale delete, immutability | **10/10 pass** | `0b9d297`; included in final 232 run |
-| 3 | `node --test tests/noticesSearch.test.ts` | Notice validation, pin preservation, role gates, search/teasers | **6/6 pass** | `fc8534a`; included in final 232 run |
-| 4 | `node --test tests/supervisorUi.test.ts tests/a11y.test.ts` | Filters, form validation, named dialog/retry/route source invariants, zoom/long-text accessibility | **16/16 pass** | Final audit `bcee506` (baseline earlier 13/13 at `784496d`) |
-| 5 | `node --test src/lib/playerDashboard.test.ts tests/playerDashboard.test.ts tests/playerProfile.test.ts` | Player dashboard model, Home SSR, Profile SSR | **28/28 pass** (latest follow-up evidence) | `219bd22` on `feat/profile-history-pagination` (teammate evidence) |
+| 1 | `npm run check` | Lint + typecheck + all tests + build | **Pass — 250/250 tests, build pass** | Integrated `5f19e1e` (2026-12-24) |
+| 2 | `node --test tests/tournaments.test.ts` | Tournament lifecycle, roles, stale delete, immutability | **10/10 pass** | `0b9d297`; included in integrated 250 run |
+| 3 | `node --test tests/noticesSearch.test.ts` | Notice validation, pin preservation, role gates, search/teasers | **6/6 pass** | `fc8534a`; included in integrated 250 run |
+| 4 | `node --test tests/supervisorUi.test.ts tests/a11y.test.ts` | Filters, form validation, named dialog/retry/route source invariants, zoom/long-text accessibility | **16/16 pass** | D-3 audit `bcee506` (baseline earlier 13/13 at `784496d`) |
+| 5 | `node --test src/lib/playerDashboard.test.ts tests/playerDashboard.test.ts tests/playerProfile.test.ts` | Player dashboard model, Home SSR, Profile SSR | **28/28 pass** (historical) | `219bd22` on `feat/profile-history-pagination` (teammate evidence) |
 | 6 | `node --test tests/publicViews.test.ts tests/uiApi.test.ts tests/playerProfile.test.ts` | Paginated profile API/client/UI | **25/25 pass** | `219bd22` teammate evidence |
 | 7 | `npm run check` | Player evidence integrated run | **221/221 pass** (teammate evidence) | `219bd22` teammate evidence; main evidence version reported 219/219 at `97d8012` |
 | 8 | `npm run check` | Earlier supervisor integration baseline | **Pass — 229/229 tests, build pass** | `784496d` (2026-12-24) |
+| 9 | `node --test tests/challenges.test.ts` | Approval reset, removed users, notifications, competing writes | **22/22 pass** | `d88f9eb`, included in `5f19e1e` |
 
 ## 5. Valid and invalid API checks (actual)
 
@@ -138,7 +139,7 @@ Statuses below are actual recorded outcomes from committed evidence, not planned
 
 | Defect | Severity | Status | Fix commit | Regression / retest evidence |
 |---|---|---|---|---|
-| BUG-001 — stale tournament draft delete returned 200 and removed categories/audit instead of rejecting conflict | P1 | **Verified** | `0b9d297` | Failing race test first reproduced `200 !== 409`; after atomic guarded batch, `node --test tests/tournaments.test.ts` 10/10 pass; final integrated `npm run check` 232/232 pass. Test: `tournaments: stale draft deletion returns 409 and preserves categories and audit`. |
+| BUG-001 — stale tournament draft delete returned 200 and removed categories/audit instead of rejecting conflict | P1 | **Verified** | `0b9d297` | Failing race test first reproduced `200 !== 409`; after atomic guarded batch, `node --test tests/tournaments.test.ts` 10/10 pass; integrated `npm run check` 250/250 at `5f19e1e`. Test: `tournaments: stale draft deletion returns 409 and preserves categories and audit`. |
 | BUG-002 — non-supervisor `#/supervisor` route left blank view without redirect | P2 | **Verified** | `784496d` | Source test `App redirects non-supervisors away from the supervisor view` passes; browser D3-01 PASS at `6c66a14` (guest/player API 401/403, redirect to `#/home`, Back non-admin, pageErrors 0). |
 | BUG-003 — supervisor 409 conflict alert was cleared immediately by list reload; entry-delete wording claimed status changed | P2 | **Verified** | `bea06b6` | Regression test `supervisor conflict messages persist after reloading the list` added; `node --test tests/a11y.test.ts` 9/9 pass; `npm run check` 230/230 pass; D3-05/D3-06 browser PASS with persistent alerts. |
 | BUG-004 — long unbroken tournament/notice text expanded page to 45,872px at 320px | P2 | **Verified** | `c21f0df` | Regression test `long unbroken supervisor content is constrained and can wrap`; D3-10 rerun at 320px gave doc/body 305px, card 271px, title 239px, notice 229px; pageErrors 0; screenshots `supervisor-320-long-text.png`, `notices-320-long-text.png`. |
@@ -147,8 +148,8 @@ Statuses below are actual recorded outcomes from committed evidence, not planned
 ## 7. Pending limitations and final report status
 
 1. **Supervisor browser QA and evidence audit complete:** D3-01–14 all PASS; 33 manifest rows expand to 41/41 evidence files captured and valid. D3-08 phone failed-save retry (G14-05), G14-10 browser cases, responsive matrix, 200% zoom, reduced motion, keyboard and slow-network evidence complete. Audit revision `bcee506` (latest code `ad04965`), `npm run check` 232/232 pass.
-2. **Test-Report assembled:** [`docs/course/test-report.html`](../test-report.html) and [`docs/course/Test-Report.pdf`](../Test-Report.pdf) exist; PDF is 11 A4 pages, searchable, includes required sections, 35 functional cases across roles, 8 unit results, valid/invalid API matrix, 5 verified defects with severity/fix/regression evidence, and no secrets/real data/TBD.
+2. **Test-Report assembled:** [`docs/course/test-report.html`](../test-report.html) and [`docs/course/Test-Report.pdf`](../Test-Report.pdf) exist; PDF is 11 A4 pages, searchable, includes required sections, 35 functional cases across roles, 9 unit results, valid/invalid API matrix, 5 verified defects with severity/fix/regression evidence, and no secrets/real data/TBD.
 3. **Nahidul database/integration evidence (pending leader/owner):** no dedicated G14-02 database review artifact and no G14-11 scoring/performance integrated evidence file found in committed repository docs. Request exact items in [`nahidul-checklist.md`](nahidul-checklist.md); report explicitly marks these as pending limitations, not passes. Existing migration 0015 status comes from `TASKS.md`, not an independent evidence file.
-4. **Player pagination branch:** latest evidence at `219bd22` reports 221 tests and full history pagination; `origin/main` evidence at `97d8012` reports 219. Confirm merge/freeze revision before final counts; final audit at `bcee506` passes 232/232.
+4. **Player integration complete:** Pagination merged in [#53](https://github.com/Developits/Nuist-Pickleball-Club/pull/53) (`ef4b166`); challenge race fixes merged in [#54](https://github.com/Developits/Nuist-Pickleball-Club/pull/54) (`5f19e1e`). See [player evidence](../player-evidence.md) for failures, fixes and retests.
 5. **Guest performance limits:** guest evidence notes no throttling/Lighthouse lab metrics and external Google Fonts; report as limitations, not failures.
 6. **Release freeze and submission archive (pending leader):** final integrated commit/tag `v1.0-test`, full ZIP, cover-page roster and email submission remain leader-owned under `docs/course/submission.md`. Browser evidence used Playwright Chromium, not physical phones/screen readers; player upcoming-event screenshot gap remains recorded as a limitation.

@@ -289,14 +289,14 @@
     <h1>Test Report</h1>
     <p class="subtitle">NUIST Pickleball Club Platform</p>
     <div class="meta">
-      <div><strong>Document:</strong> Test Report (final course release)</div>
+      <div><strong>Document:</strong> Test Report (integrated team build)</div>
       <div><strong>Date:</strong> 24 December 2026 (China Standard Time, UTC+8)</div>
       <div><strong>Group:</strong> 14 — Rakib Nur Alam, Jafor Abdullah Bin, TM Fahim Faisal, Islam Md Nahidul</div>
       <div><strong>Repository:</strong> https://github.com/Developits/Nuist-Pickleball-Club</div>
-      <div><strong>Evidence revision:</strong> <code>bcee506</code> (latest application change <code>ad04965</code>)</div>
-      <div><strong>Verification command:</strong> <code>npm run check</code> — lint, typecheck, 232/232 tests, production build</div>
+      <div><strong>Integrated revision:</strong> <code>5f19e1ec93c06065b0e7d0ecd5c60139d757f32d</code></div>
+      <div><strong>Verification command:</strong> <code>npm run check</code> — lint, typecheck, 250/250 tests, production build</div>
       <div><strong>Stack:</strong> React 19 + Vite 8.4.2, Cloudflare Pages Functions, D1/SQLite, Node <code>v26.13.1</code></div>
-      <div><strong>Status:</strong> Course release verification complete; leader-owned pending items are labelled in section 9</div>
+      <div><strong>Status:</strong> Teammate verification complete. Section 9 lists the remaining release checks.</div>
     </div>
   </header>
 
@@ -328,16 +328,14 @@
     </p>
     <div class="summary-grid">
       <div class="stat"><strong>35</strong><span>functional cases reported (21 guest/player/supervisor role and API cases + 14 D-3 browser QA cases)</span></div>
-      <div class="stat"><strong>232 / 232</strong><span>automated tests passing in <code>npm run check</code> at <code>bcee506</code></span></div>
-      <div class="stat"><strong>41 / 41</strong><span>supervisor evidence files present across 33 manifest rows (38 PNG + 3 logs)</span></div>
+      <div class="stat"><strong>250 / 250</strong><span>automated tests passing in <code>npm run check</code> at <code>5f19e1e</code></span></div>
+      <div class="stat"><strong>41 / 41</strong><span>supervisor evidence files across 33 manifest rows (39 PNGs and 2 logs)</span></div>
       <div class="stat"><strong>5 / 5</strong><span>logged defects verified with regression evidence; 0 open defects</span></div>
     </div>
     <div class="callout">
-      <strong>Release conclusion:</strong> all executable in-scope functional, API, browser,
-      accessibility, responsiveness, failed-save recovery and duplicate-write checks passed
-      on the recorded revision. Nahidul-owned database/scoring integration evidence and the
-      final freeze/tag remain pending limitations for the leader; they are not reported as
-      failures or as completed checks.
+      <strong>Scope:</strong> The integrated build passed the automated suite. Browser
+      evidence comes from the revisions listed below. The team reviewed all 14 D-3
+      results and their files. The supervisor screens did not change after PR #52.
     </div>
   </section>
 
@@ -355,10 +353,10 @@
         <tr><td>Browser evidence</td><td>Playwright-driven Google Chrome 159 (<code>159.0.8154.112</code>); viewports 320×568, 375×667, 390×844, 768×1024, 1280×800 and 1440×900 CSS px where stated</td></tr>
         <tr><td>Synthetic accounts and data</td><td>Synthetic demo supervisor <code>202600000001</code>; synthetic demo players <code>202600000101</code>–<code>204</code> and extra synthetic accounts as listed in role evidence. Synthetic tournament/notice fixtures only. No real student records, production sessions, cookies, tokens or secrets are included.</td></tr>
         <tr><td>Guest/public evidence revision</td><td><code>f6dbbfe</code> / <code>f8b867b</code> (source-identical to main for guest scope), 2026-12-24</td></tr>
-        <tr><td>Player evidence revision</td><td>Main capture <code>97d8012</code>; pagination follow-up <code>219bd22</code> on local branch <code>feat/profile-history-pagination</code> (merge coordination pending at collection)</td></tr>
+        <tr><td>Player evidence revision</td><td>Capture <code>97d8012</code>; pagination <code>219bd22</code>. <a href="https://github.com/Developits/Nuist-Pickleball-Club/pull/53">PR #53</a> merged full history at <code>ef4b166</code>. <a href="https://github.com/Developits/Nuist-Pickleball-Club/pull/54">PR #54</a> merged challenge fixes at <code>5f19e1e</code>.</td></tr>
         <tr><td>Supervisor implementation revisions</td><td><code>0b9d297</code> (stale-delete race), <code>fc8534a</code> (notices), <code>784496d</code> (route guard), <code>bea06b6</code> (conflict persistence), <code>b5545a1</code>, <code>c21f0df</code> (long-text wrap), <code>ad04965</code> (200% zoom)</td></tr>
-        <tr><td>Final evidence audit revision</td><td><code>bcee506</code> on <code>fix/d3-browser-qa-test-report</code>; latest application change <code>ad04965</code>; clean tracked tree at audit start</td></tr>
-        <tr><td>Final integrated command</td><td><code>npm run check</code> at <code>bcee506</code> (24 Dec 2026): lint pass, typecheck pass, <strong>232/232 tests pass</strong>, production build pass</td></tr>
+        <tr><td>Earlier supervisor audit</td><td><code>bcee506</code> (application code <code>ad04965</code>): 232/232 tests passed.</td></tr>
+        <tr><td>Integrated verification</td><td>Clean checkout of <code>5f19e1e</code> (24 Dec 2026): <code>npm ci</code> and <code>npm run check</code> passed lint, type checks, <strong>250/250 tests</strong> and build. CI and Cloudflare deployment succeeded.</td></tr>
         <tr><td>Demo rehearsal evidence</td><td>G14-01 local rehearsal: supervisor segment <code>e535e5f</code>; full invitation/scoring/spectator/rankings segment <code>c618044</code>. Evidence in <code>docs/course/evidence/demo/</code>.</td></tr>
         <tr><td>Final release tag/submission archive</td><td><span class="pending">Pending leader</span> — final integrated revision/tag and ZIP/email submission are owned by the team leader (section 9)</td></tr>
       </tbody>
@@ -416,7 +414,7 @@
         <tr><td class="id">P-06</td><td>Player / empty season</td><td>Signed-in player has history but no current-season rating rows.</td><td>Distinct empty-season message plus recent history.</td><td><code>No rated categories in this season yet.</code> plus Match #8 history.</td><td><span class="pass">Pass</span></td></tr>
         <tr><td class="id">P-07</td><td>Player / unavailable data</td><td>Return HTTP 500 for challenges/tournaments APIs while profile still loads.</td><td>Independent alerts/retry controls; unaffected stats remain rendered.</td><td>Independent alerts/Retry shown; Men's Singles statistics remain visible.</td><td><span class="pass">Pass</span></td></tr>
         <tr><td class="id">P-08</td><td>Player / profile detail</td><td>Open own profile from Me tab.</td><td>Current-season stats, provisional progress, full match detail rows and trophies state.</td><td>Stats, provisional progress, match #6 participants/score/outcome and <code>No trophies yet.</code> shown.</td><td><span class="pass">Pass</span></td></tr>
-        <tr><td class="id">P-09</td><td>Player / history pagination</td><td>Use 55-match dataset: request newest 50 then <code>?offset=50</code>; test invalid offset and UI load/merge/retry.</td><td>Pages 50+5, dedupe by match id, <code>Load more</code> shows count/busy/error retry; invalid offset 400.</td><td>55-match tests, invalid offset 400, client URL tests and Profile merge/retry tests pass (25 focused tests at <code>219bd22</code>).</td><td><span class="pass">Pass</span><br><span class="small">automated/SSR evidence</span></td></tr>
+        <tr><td class="id">P-09</td><td>Player / history pagination</td><td>Load 55 matches. Fail page two, retry, test invalid offset and complete another match between pages.</td><td>Keep the first 50 on failure, load unique results and reject invalid offsets.</td><td>Invalid offset: 400. After 503, retry kept 50 rows and reached 55/55. Refresh fixed the stale 55/56 count; retest reached 56/56.</td><td><span class="pass">Pass</span><br>Chromium and API at <code>21f5de5</code></td></tr>
       </tbody>
     </table>
 
@@ -445,7 +443,7 @@
       G14-10 supervisor/accessibility evidence (D3-01–D3-14) and G14-05 notice
       failed-save retry evidence (D3-08, plus D3-14 retry/duplicate-write protection).
     </p>
-    <table>
+    <table class="page-break">
       <caption>Table 5. D-3 browser QA cases — all Pass; evidence paths under docs/design/supervisor-evidence/</caption>
       <thead>
         <tr><th style="width: 7%">ID</th><th style="width: 15%">Area</th><th style="width: 21%">Steps (summary)</th><th style="width: 18%">Expected</th><th style="width: 24%">Actual</th><th style="width: 15%">Pass/Fail and evidence</th></tr>
@@ -570,8 +568,8 @@
   <section id="unit">
     <h2>5. Unit and integration test results</h2>
     <p>
-      The minimum is five unit results; eight are recorded below. The final integrated
-      command was run during the Task 5 evidence audit at revision <code>bcee506</code>.
+      Row 1 records the integrated run. The remaining rows identify the revisions
+      used for earlier checks and focused regression tests.
     </p>
     <table>
       <caption>Table 6. Automated test commands and observed results</caption>
@@ -579,14 +577,15 @@
         <tr><th style="width: 4%">#</th><th style="width: 30%">Command</th><th style="width: 28%">Scope</th><th style="width: 18%">Result</th><th style="width: 20%">Revision / date</th></tr>
       </thead>
       <tbody>
-        <tr><td>1</td><td><code>npm run check</code></td><td>Lint + typecheck + full test suite + production build</td><td><strong>Pass — 232/232 tests, build pass</strong></td><td>Final audit <code>bcee506</code> (2026-12-24)</td></tr>
+        <tr><td>1</td><td><code>npm run check</code></td><td>Lint + typecheck + full test suite + production build</td><td><strong>Pass — 250/250 tests, build pass</strong></td><td>Integrated <code>5f19e1e</code> (2026-12-24)</td></tr>
         <tr><td>2</td><td><code>npm run check</code></td><td>Earlier supervisor integration baseline</td><td><strong>Pass — 229/229 tests, build pass</strong></td><td><code>784496d</code> (2026-12-24)</td></tr>
         <tr><td>3</td><td><code>node --test tests/tournaments.test.ts</code></td><td>Tournament lifecycle, roles, stale delete, immutability</td><td><strong>10/10 pass</strong></td><td><code>0b9d297</code>; included in final run</td></tr>
         <tr><td>4</td><td><code>node --test tests/noticesSearch.test.ts</code></td><td>Notice validation, pin preservation, role gates, search/teasers</td><td><strong>6/6 pass</strong></td><td><code>fc8534a</code>; included in final run</td></tr>
-        <tr><td>5</td><td><code>node --test tests/supervisorUi.test.ts tests/a11y.test.ts</code></td><td>Filters, form validation, named dialog/retry/route source invariants, accessibility constraints</td><td><strong>13/13 pass</strong></td><td><code>784496d</code>; later regression tests included in 232 run</td></tr>
-        <tr><td>6</td><td><code>node --test src/lib/playerDashboard.test.ts tests/playerDashboard.test.ts tests/playerProfile.test.ts</code></td><td>Player dashboard model, Home SSR, Profile SSR</td><td><strong>28/28 pass</strong> (latest follow-up evidence)</td><td><code>219bd22</code> teammate evidence</td></tr>
+        <tr><td>5</td><td><code>node --test tests/supervisorUi.test.ts tests/a11y.test.ts</code></td><td>Filters, form validation, dialogs, retry, route guards and accessibility</td><td><strong>16/16 pass</strong></td><td><code>bcee506</code>; previously 13/13 at <code>784496d</code></td></tr>
+        <tr><td>6</td><td><code>node --test src/lib/playerDashboard.test.ts tests/playerDashboard.test.ts tests/playerProfile.test.ts</code></td><td>Player dashboard model, Home SSR, Profile SSR</td><td><strong>28/28 pass</strong></td><td><code>219bd22</code> teammate evidence</td></tr>
         <tr><td>7</td><td><code>node --test tests/publicViews.test.ts tests/uiApi.test.ts tests/playerProfile.test.ts</code></td><td>Paginated profile API/client/UI</td><td><strong>25/25 pass</strong></td><td><code>219bd22</code> teammate evidence</td></tr>
         <tr><td>8</td><td><code>npm run check</code></td><td>Player evidence earlier integrated run</td><td><strong>221/221 pass</strong> (teammate evidence; main evidence reported 219/219 at <code>97d8012</code>)</td><td><code>219bd22</code> teammate evidence</td></tr>
+        <tr><td>9</td><td><code>node --test tests/challenges.test.ts</code></td><td>Reapproval, removed users, notifications and competing writes</td><td><strong>22/22 pass</strong></td><td><code>d88f9eb</code>, merged in #54</td></tr>
       </tbody>
     </table>
   </section>
@@ -649,9 +648,10 @@
   <section id="defects">
     <h2>7. Defects, severity, fixes and regression evidence</h2>
     <p>
-      Five real defects were found during development and D-3 QA. Every one was
-      reproduced, fixed and verified with a regression test and/or browser retest.
-      There were no open defects at the final evidence audit.
+      The D-3 log records five verified supervisor defects. Later, challenge tests
+      reproduced stale requests changing started matches or bypassing reapproval.
+      PR #54 guarded each write and rechecked approvals at start. All 22 challenge
+      tests passed. See <code>docs/course/player-evidence.md</code> for the retests.
     </p>
     <table>
       <caption>Table 9. Defect log summary — full steps and evidence in <span class="path">docs/course/test-evidence/bug-log.md</span></caption>
@@ -709,7 +709,7 @@
       Evidence is committed under <span class="path">docs/design/supervisor-evidence/</span>,
       <span class="path">docs/course/evidence/</span> and
       <span class="path">docs/design/</span>. The audit checked the README manifest against
-      the directory: 33 manifest rows expand to 41 file paths (38 PNG screenshots + 3 text
+      the directory: 33 manifest rows expand to 41 file paths (39 PNG screenshots + 2 text
       logs). All 41 paths exist, are non-empty, and every PNG has a valid PNG signature and
       the expected viewport dimensions. No extra unreferenced files were present.
     </p>
@@ -733,9 +733,7 @@
     <h2>9. Pending limitations and handoff</h2>
     <div class="callout warning">
       <strong>Clearly labelled pending items — not counted as Pass:</strong> the following
-      items are outside the completed verification evidence or require leader/teammate
-      action before final submission. They are recorded as limitations, not fabricated
-      results.
+      items describe coverage limits and work the leader still needs to complete.
     </div>
     <ol>
       <li>
@@ -752,16 +750,7 @@
       <li>
         <strong>Shared scoring/design integration evidence (G14-11, owner Nahidul):</strong>
         final scoring accuracy, live-update/performance checks, shared token verification
-        and frozen integrated revision/tag <code>v1.0-test</code> remain leader-owned. The
-        final integrated <code>npm run check</code> was independently run and passed
-        232/232 at <code>bcee506</code>, but the release tag/freeze is pending.
-      </li>
-      <li>
-        <strong>Player pagination branch merge:</strong> follow-up evidence at
-        <code>219bd22</code> reports 221 tests on local branch
-        <code>feat/profile-history-pagination</code>; main evidence at <code>97d8012</code>
-        reports 219. Confirm merge/freeze revision before publishing final counts in the
-        full course report. The final audit run at <code>bcee506</code> passed 232/232.
+        and frozen integrated revision/tag <code>v1.0-test</code> remain leader-owned.
       </li>
       <li>
         <strong>Browser/device coverage limits:</strong> browser checks used Playwright
@@ -771,7 +760,7 @@
       </li>
       <li>
         <strong>Player upcoming-event screenshot:</strong> no browser screenshot was
-        captured for the hidden upcoming-event state (present in automated tests);
+        captured for a populated upcoming event (the seed contained none);
         recorded by the player evidence owner as a coverage gap.
       </li>
       <li>
@@ -786,8 +775,8 @@
   <section id="conclusion">
     <h2>10. Conclusion</h2>
     <p>
-      On revision <code>bcee506</code> (latest application change <code>ad04965</code>),
-      the integrated lint, typecheck, 232-test suite and production build pass. All 35
+      On revision <code>5f19e1e</code>, lint, type checks, all 250 automated tests
+      and the production build passed. All 35
       reported functional cases across guest, player and supervisor roles have observed
       results and evidence, including the 14 D-3 browser QA cases and the G14-05
       failed-save retry proof. All 41 supervisor evidence files exist and are valid. Five
