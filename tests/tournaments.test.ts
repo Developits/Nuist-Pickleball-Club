@@ -535,4 +535,196 @@ test("tournaments: PUT/DELETE by id enforce lifecycle and permissions", async ()
     method: "DELETE", headers: { Cookie: `session=${token}` },
   }), { id: String(second.tournament.id) });
   assert.equal(del2.status, 200);
+  assert.equal((db.db.prepare("SELECT COUNT(*) AS n FROM tournaments WHERE id = ?").get(second.tournament.id) as { n: number }).n, 0);
+  assert.equal((db.db.prepare("SELECT COUNT(*) AS n FROM tournament_categories WHERE tournament_id = ?").get(second.tournament.id) as { n: number }).n, 0);
+  assert.equal((db.db.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'tournament.delete' AND target_id = ?").get(second.tournament.id) as { n: number }).n, 1);
+});
+
+test("tournaments: draft edits validate fields, authorize roles and audit one update", async () => {
+  const {
+    onRequestGet: getSupervisorHandler,
+    onRequestPut: putHandler,
+    onRequestDelete: deleteHandler,
+  } = await import("../functions/api/supervisor/tournaments/[id].ts");
+  const db = createTestDb();
+  const users = seedUsers(db);
+  const id = await createTournament(db, users.supervisor);
+  const url = `http://localhost/api/supervisor/tournaments/${id}`;
+
+  assert.equal((await call(supervisorListHandler, db, new Request("http://localhost/api/supervisor/tournaments"))).status, 401);
+  assert.equal((await call(getSupervisorHandler, db, new Request(url), { id: String(id) })).status, 401);
+  assert.equal((await call(putHandler, db, new Request(url, { method: "PUT", body: "{}" }), { id: String(id) })).status, 401);
+  assert.equal((await call(deleteHandler, db, new Request(url, { method: "DELETE" }), { id: String(id) })).status, 401);
+
+  assert.equal((await call(supervisorListHandler, db, await authed(users.m1, { url: "http://localhost/api/supervisor/tournaments" }))).status, 403);
+  assert.equal((await call(getSupervisorHandler, db, await authed(users.m1, { url }), { id: String(id) })).status, 403);
+
+  const put = async (body: unknown) =>
+    call(
+      putHandler,
+      db,
+      new Request(url, {
+        method: "PUT",
+        headers: {
+          Cookie: `session=${await signSessionToken({ id: users.supervisor.id, role: users.supervisor.role }, TEST_SECRET)}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      }),
+      { id: String(id) },
+    );
+
+  const valid = {
+    title: "Draft renamed",
+    venue: "Court 4",
+  };
+  const updated = await put(valid);
+  assert.equal(updated.status, 200);
+  const updatedBody = (await updated.json()) as {
+    tournament: { title: string; venue: string; starts_on: string; ends_on: string };
+  };
+  assert.equal(updatedBody.tournament.title, "Draft renamed");
+  assert.equal(updatedBody.tournament.venue, "Court 4");
+  assert.equal(updatedBody.tournament.starts_on, "2027-03-10");
+  assert.equal(updatedBody.tournament.ends_on, "2027-03-12");
+
+  assert.equal((await put({ ...valid, title: "   " })).status, 400);
+  assert.equal((await put({ ...valid, startsOn: "2027-03-14", endsOn: "2027-03-13" })).status, 400);
+  assert.equal((await put({ ...valid, unexpected: true })).status, 400);
+
+  const audits = db.db
+    .prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'tournament.update' AND target_id = ?")
+    .get(id) as { n: number };
+  assert.equal(audits.n, 1);
+  const stored = db.db
+    .prepare("SELECT title, venue FROM tournaments WHERE id = ?")
+    .get(id) as { title: string; venue: string };
+  assert.equal(stored.title, "Draft renamed");
+  assert.equal(stored.venue, "Court 4");
+});
+
+test("tournaments: deleting a draft with an existing entry returns 409 and preserves dependents", async () => {
+  const { onRequestDelete: deleteHandler } = await import("../functions/api/supervisor/tournaments/[id].ts");
+  const db = createTestDb();
+  const users = seedUsers(db);
+  const id = await createTournament(db, users.supervisor);
+  db.db
+    .prepare(
+      "INSERT INTO tournament_entries (tournament_id, category, registrant_id, registrant_student_id, created_at) VALUES (?, 'mens_singles', ?, ?, '2026-12-24T00:00:00.000Z')",
+    )
+    .run(id, users.m1.id, users.m1.student_id);
+
+  const token = await signSessionToken({ id: users.supervisor.id, role: users.supervisor.role }, TEST_SECRET);
+  const response = await call(
+    deleteHandler,
+    db,
+    new Request(`http://localhost/api/supervisor/tournaments/${id}`, {
+      method: "DELETE",
+      headers: { Cookie: `session=${token}` },
+    }),
+    { id: String(id) },
+  );
+  assert.equal(response.status, 409);
+
+  assert.equal((db.db.prepare("SELECT COUNT(*) AS n FROM tournaments WHERE id = ?").get(id) as { n: number }).n, 1);
+  assert.equal((db.db.prepare("SELECT COUNT(*) AS n FROM tournament_categories WHERE tournament_id = ?").get(id) as { n: number }).n, 2);
+  assert.equal((db.db.prepare("SELECT COUNT(*) AS n FROM tournament_entries WHERE tournament_id = ?").get(id) as { n: number }).n, 1);
+  assert.equal((db.db.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'tournament.delete' AND target_id = ?").get(id) as { n: number }).n, 0);
+});
+
+test("tournaments: stale draft deletion returns 409 and preserves categories and audit", async () => {
+  const { onRequestDelete: deleteHandler } = await import("../functions/api/supervisor/tournaments/[id].ts");
+  const db = createTestDb();
+  const users = seedUsers(db);
+  const id = await createTournament(db, users.supervisor);
+
+  const originalBatch = db.DB.batch.bind(db.DB);
+  (db.DB as unknown as { batch: typeof db.DB.batch }).batch = async (statements) => {
+    db.db
+      .prepare("UPDATE tournaments SET status = 'registration_open' WHERE id = ?")
+      .run(id);
+    return originalBatch(statements);
+  };
+
+  const token = await signSessionToken({ id: users.supervisor.id, role: users.supervisor.role }, TEST_SECRET);
+  const response = await call(
+    deleteHandler,
+    db,
+    new Request(`http://localhost/api/supervisor/tournaments/${id}`, {
+      method: "DELETE",
+      headers: { Cookie: `session=${token}` },
+    }),
+    { id: String(id) },
+  );
+  assert.equal(response.status, 409);
+
+  const stored = db.db
+    .prepare("SELECT status FROM tournaments WHERE id = ?")
+    .get(id) as { status: string } | undefined;
+  assert.equal(stored?.status, "registration_open");
+  assert.equal((db.db.prepare("SELECT COUNT(*) AS n FROM tournament_categories WHERE tournament_id = ?").get(id) as { n: number }).n, 2);
+  assert.equal((db.db.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'tournament.delete' AND target_id = ?").get(id) as { n: number }).n, 0);
+});
+
+test("tournaments: completed events reject edits and deletes without mutation or audit", async () => {
+  const {
+    onRequestPut: putHandler,
+    onRequestDelete: deleteHandler,
+  } = await import("../functions/api/supervisor/tournaments/[id].ts");
+  const db = createTestDb();
+  const users = seedUsers(db);
+  const id = await createTournament(db, users.supervisor);
+  db.db.prepare("UPDATE tournaments SET status = 'completed' WHERE id = ?").run(id);
+
+  const before = db.db
+    .prepare("SELECT title, starts_on, ends_on, venue, status FROM tournaments WHERE id = ?")
+    .get(id) as { title: string; starts_on: string; ends_on: string; venue: string; status: string };
+
+  const token = await signSessionToken({ id: users.supervisor.id, role: users.supervisor.role }, TEST_SECRET);
+  const request = (method: string, body?: unknown) =>
+    new Request(`http://localhost/api/supervisor/tournaments/${id}`, {
+      method,
+      headers: {
+        Cookie: `session=${token}`,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+
+  assert.equal(
+    (
+      await call(
+        putHandler,
+        db,
+        request("PUT", {
+          title: "Changed after completion",
+          startsOn: "2027-03-11",
+          endsOn: "2027-03-13",
+          announcement: "Changed",
+          venue: "Other",
+        }),
+        { id: String(id) },
+      )
+    ).status,
+    409,
+  );
+  assert.equal((await call(deleteHandler, db, request("DELETE"), { id: String(id) })).status, 409);
+
+  assert.deepEqual(
+    db.db
+      .prepare("SELECT title, starts_on, ends_on, venue, status FROM tournaments WHERE id = ?")
+      .get(id) as typeof before,
+    before,
+  );
+  assert.equal((db.db.prepare("SELECT COUNT(*) AS n FROM tournament_categories WHERE tournament_id = ?").get(id) as { n: number }).n, 2);
+  assert.equal(
+    (
+      db.db
+        .prepare(
+          "SELECT COUNT(*) AS n FROM audit_log WHERE target_id = ? AND action IN ('tournament.update', 'tournament.delete')",
+        )
+        .get(id) as { n: number }
+    ).n,
+    0,
+  );
 });
