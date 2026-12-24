@@ -605,25 +605,33 @@ export const onRequestUpdateChallenge: PagesFunction<AuthGuardEnv> = async ({
   const category: Category = derived.category;
   const previousInvolved = await involvedUserIds(env, challenge);
   const expiresAt = new Date(now.getTime() + CHALLENGE_EXPIRY_MS).toISOString();
+  // A zero-row UPDATE does not abort a D1 batch. Guard each roster write
+  // against the same snapshot and change the parent row last.
+  const editable = "id = ? AND created_by = ? AND status = ? AND updated_at = ? AND expires_at > ?";
+  const snapshot = [id, actor.id, challenge.status, challenge.updated_at, new Date().toISOString()];
   const statements: D1PreparedStatement[] = [
     env.DB.prepare(
-      "UPDATE challenges SET format = ?, category = ?, status = 'pending', referee_id = ?, referee_accepted_at = ?, expires_at = ?, updated_at = ? WHERE id = ? AND created_by = ? AND status IN ('pending', 'accepted')",
-    ).bind(parsed.format, category, referee.id, parsed.refereeSelf ? nowIso : null, expiresAt, nowIso, id, actor.id),
-    env.DB.prepare("DELETE FROM challenge_participants WHERE challenge_id = ?").bind(id),
+      `DELETE FROM challenge_participants WHERE challenge_id IN (SELECT id FROM challenges WHERE ${editable})`,
+    ).bind(...snapshot),
   ];
   const addParticipants = (users: UserSummary[], team: 1 | 2) => {
     for (const user of users) {
       statements.push(
         env.DB.prepare(
-          "INSERT INTO challenge_participants (challenge_id, user_id, team, accepted_at) VALUES (?, ?, ?, ?)",
-        ).bind(id, user.id, team, user.id === actor.id ? nowIso : null),
+          `INSERT INTO challenge_participants (challenge_id, user_id, team, accepted_at)
+           SELECT id, ?, ?, ? FROM challenges WHERE ${editable}`,
+        ).bind(user.id, team, user.id === actor.id ? nowIso : null, ...snapshot),
       );
     }
   };
   addParticipants(team1Users, 1);
   addParticipants(team2Users, 2);
+  statements.push(env.DB.prepare(
+    `UPDATE challenges SET format = ?, category = ?, status = 'pending', referee_id = ?,
+     referee_accepted_at = ?, expires_at = ?, updated_at = ? WHERE ${editable}`,
+  ).bind(parsed.format, category, referee.id, parsed.refereeSelf ? nowIso : null, expiresAt, nowIso, ...snapshot));
   const results = await env.DB.batch(statements);
-  if ((results[0]?.meta.changes ?? 0) === 0) {
+  if ((results.at(-1)?.meta.changes ?? 0) === 0) {
     return jsonError(409, "conflict", "Challenge changed; reload before editing.");
   }
   const removed = previousInvolved.filter((uid) => !involved.includes(uid) && uid !== actor.id);
@@ -656,18 +664,19 @@ export const onRequestDeleteChallenge: PagesFunction<AuthGuardEnv> = async ({
     return jsonError(409, "conflict", "Only a pending challenge can be deleted.");
   }
   const involved = await involvedUserIds(env, challenge);
-  const nowIso = now.toISOString();
+  const deletable = "id = ? AND created_by = ? AND status = 'pending' AND updated_at = ? AND expires_at > ?";
+  const snapshot = [id, actor.id, challenge.updated_at, new Date().toISOString()];
+  // Migration 0015 cascades participant removal only when the parent is deleted.
   const results = await env.DB.batch([
-    env.DB.prepare("DELETE FROM challenge_participants WHERE challenge_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM challenges WHERE id = ? AND created_by = ? AND status = 'pending'").bind(id, actor.id),
     env.DB.prepare(
-      "INSERT INTO audit_log (actor_id, actor_student_id, action, target_id, target_student_id, reason) VALUES (?, ?, 'challenge.delete', ?, ?, NULL)",
-    ).bind(actor.id, actor.student_id, id, `challenge:${id}`),
+      `INSERT INTO audit_log (actor_id, actor_student_id, action, target_id, target_student_id, reason)
+       SELECT created_by, ?, 'challenge.delete', id, ?, NULL FROM challenges WHERE ${deletable}`,
+    ).bind(actor.student_id, `challenge:${id}`, ...snapshot),
+    env.DB.prepare(`DELETE FROM challenges WHERE ${deletable}`).bind(...snapshot),
   ]);
   if ((results[1]?.meta.changes ?? 0) === 0) {
     return jsonError(409, "conflict", "Challenge changed; reload before deleting.");
   }
-  void nowIso;
   await createNotifications(
     env,
     involved.filter((uid) => uid !== actor.id),
