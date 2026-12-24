@@ -35,7 +35,7 @@ All times are China Standard Time (UTC+8). **December 24 at 13:45: one presenter
 - [x] Test touch, keyboard, reduced motion, missing images and slow connections. Attach phone and desktop evidence plus initial transfer sizes to your own PR. Use the [design criteria](DESIGN.md) and [performance targets](ARCHITECTURE.md).
 - [x] Produce `docs/wireframes/screens.pdf` with at least five **distinct** screens and navigation paths for D-2. Include teammates' member and supervisor screens. Multiple hero variants count as one screen.
 
-### G14-09 — Player experience · Jafor · Done (PR #44–#48; full-history pagination added; 221 tests pass)
+### G14-09 — Player experience · Jafor · Done (PR #44–#48; full-history pagination added; 221 tests passed at `219bd22`)
 
 - [x] Own `src/components/PlayerHome.tsx` and `src/components/Profile.tsx`. Test new, invited, active referee and returning player states. Show one priority action, accurate category stats and recent form. Keep full history in Profile.
 - [x] Verify unavailable data, provisional rankings, empty seasons and long names. Attach evidence and the SRS cross-reference to your PR.

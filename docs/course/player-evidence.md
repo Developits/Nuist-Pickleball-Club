@@ -15,6 +15,10 @@ credentials are included in this record or its screenshots.
 
 ## Verification summary
 
+At `97d8012`, `npm run check` passed 219 tests, including 6 Profile SSR
+tests. The combined focused run passed 23 tests. The table below records
+the pagination follow-up at `219bd22`.
+
 | Check | Command | Result |
 |---|---|---|
 | Lint, typecheck, full test suite and build | `npm run check` | Passed: lint, typecheck, 221 tests passed, 0 failed, build passed |

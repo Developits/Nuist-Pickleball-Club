@@ -404,9 +404,9 @@ function PlayerProfileLoader({
     try {
       const next = await getPublicProfile(requestedUserId, { offset: nextOffset });
       if (activeUserId.current !== requestedUserId) return;
-      setProfile((current) =>
-        current ? mergeProfileMatchPage(current, next) : next,
-      );
+      const updated = mergeProfileMatchPage(profile, next) ??
+        await getPublicProfile(requestedUserId);
+      if (activeUserId.current === requestedUserId) setProfile(updated);
     } catch (caught: unknown) {
       if (activeUserId.current !== requestedUserId) return;
       setLoadMoreError(

@@ -322,11 +322,24 @@ test("mergeProfileMatchPage appends deduped matches and keeps next pagination", 
   });
 
   const merged = mergeProfileMatchPage(current, next);
+  assert.ok(merged);
   assert.deepEqual(
     merged.matches.map((item) => item.match_id),
     [3, 2, 1],
   );
   assert.deepEqual(merged.matchPagination, next.matchPagination);
+});
+
+test("a completed match between pages requires a fresh first page", () => {
+  const current = profile({
+    matches: [match(3), match(2)],
+    matchPagination: { offset: 0, limit: 2, total: 3, hasMore: true, nextOffset: 2 },
+  });
+  const shifted = profile({
+    matches: [match(2), match(1)],
+    matchPagination: { offset: 2, limit: 2, total: 4, hasMore: false, nextOffset: null },
+  });
+  assert.equal(mergeProfileMatchPage(current, shifted), null);
 });
 
 test("profile shows match count and Load more when more history exists", () => {
