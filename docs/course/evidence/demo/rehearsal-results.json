@@ -1,0 +1,80 @@
+{
+  "base": "http://127.0.0.1:8798",
+  "revision": "e535e5f2a6243c4f88a0130731f28036b1d2c84a",
+  "date": "2026-12-24T01:45:47.274Z",
+  "accounts": [
+    "202600000001 synthetic demo supervisor"
+  ],
+  "phone": {
+    "viewport": "390x844",
+    "checks": [
+      {
+        "name": "phone supervisor sign-in",
+        "detail": "Demo supervisor signed in; Manage button visible"
+      },
+      {
+        "name": "open supervisor view",
+        "detail": "Supervisor tournaments and notices loaded"
+      },
+      {
+        "name": "create tournament draft",
+        "detail": "Draft saved through UI"
+      },
+      {
+        "name": "search and status filter",
+        "detail": "Matching draft count shown; clear filters restores list"
+      },
+      {
+        "name": "screenshot supervisor tournaments phone",
+        "detail": "supervisor-tournaments-390.png"
+      },
+      {
+        "name": "edit tournament draft",
+        "detail": "Edit title focused; changes saved once"
+      },
+      {
+        "name": "delete draft named confirmation",
+        "detail": "Dialog named record; cancel restored focus; confirm deleted draft"
+      },
+      {
+        "name": "create pinned notice",
+        "detail": "Pinned notice published via UI"
+      },
+      {
+        "name": "screenshot supervisor notices phone",
+        "detail": "supervisor-notices-390.png"
+      },
+      {
+        "name": "edit pinned notice",
+        "detail": "Title/body updated; pinned state preserved"
+      },
+      {
+        "name": "delete notice named confirmation",
+        "detail": "Dialog named record; delete removed notice; public API list updated"
+      }
+    ],
+    "pageErrors": []
+  },
+  "desktop": {
+    "viewport": "1280x800",
+    "checks": [
+      {
+        "name": "desktop supervisor sign-in and view",
+        "detail": "Loaded #/supervisor at 1280x800"
+      },
+      {
+        "name": "screenshot supervisor tournaments desktop",
+        "detail": "supervisor-tournaments-1280.png"
+      },
+      {
+        "name": "screenshot supervisor notices desktop",
+        "detail": "supervisor-notices-1280.png"
+      },
+      {
+        "name": "desktop no horizontal overflow",
+        "detail": "overflow 0px"
+      }
+    ],
+    "pageErrors": []
+  }
+}
