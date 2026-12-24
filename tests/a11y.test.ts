@@ -111,6 +111,14 @@ test("supervisor conflict messages persist after reloading the list", () => {
   );
 });
 
+test("long unbroken supervisor content is constrained and can wrap", () => {
+  for (const file of ["components/SupervisorTournaments.tsx", "components/NoticesManager.tsx"]) {
+    const src = readSrc(file);
+    assert.match(src, /min-w-0/, `${file} needs min-w-0 constraints`);
+    assert.match(src, /overflow-wrap:anywhere/, `${file} needs anywhere wrapping for unbroken text`);
+  }
+});
+
 test("App redirects non-supervisors away from the supervisor view", () => {
   const app = readSrc("App.tsx");
   assert.match(app, /sessionChecked/);

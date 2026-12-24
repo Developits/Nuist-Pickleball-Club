@@ -41,7 +41,7 @@ function errorText(error: unknown, fallback: string): string {
 }
 
 const inputClass =
-  "w-full min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-base text-ink focus:border-court";
+  "w-full min-w-0 min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-base text-ink focus:border-court";
 const labelClass = "block text-sm font-medium text-slate-700";
 
 const STATUS_OPTIONS = [
@@ -625,7 +625,7 @@ export function SupervisorTournamentsView({
   );
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-10">
+    <div className="mx-auto w-full min-w-0 max-w-3xl px-4 py-10">
       <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
         Supervisor — Tournaments
       </h1>
@@ -641,7 +641,7 @@ export function SupervisorTournamentsView({
         </p>
       ) : null}
 
-      <section className="mt-6 rounded-2xl border border-slate-200 p-5">
+      <section className="mt-6 min-w-0 rounded-2xl border border-slate-200 p-5">
         <h2 className="text-xl font-semibold text-ink">Create tournament</h2>
         {Object.keys(createErrors).length > 0 ? (
           <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-base text-red-800">
@@ -803,9 +803,9 @@ export function SupervisorTournamentsView({
         </form>
       </section>
 
-      <section className="mt-10">
+      <section className="mt-10 min-w-0">
         <h2 className="text-xl font-semibold text-ink">Tournaments</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_13rem]">
+        <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-[1fr_13rem]">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="tournament-search" className={labelClass}>
               Search tournaments
@@ -865,21 +865,21 @@ export function SupervisorTournamentsView({
             No tournaments match these filters.
           </p>
         ) : (
-          <div className="mt-3 grid gap-3">
+          <div className="mt-3 grid min-w-0 gap-3">
             {visibleTournaments.map((item) => (
               <div
                 key={item.tournament.id}
-                className="rounded-2xl border border-slate-200 p-4"
+                className="min-w-0 rounded-2xl border border-slate-200 p-4"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="text-lg font-semibold text-ink">
+                  <h3 className="min-w-0 text-lg font-semibold break-words text-ink [overflow-wrap:anywhere]">
                     {item.tournament.title}
                   </h3>
                   <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium capitalize text-slate-700">
                     {item.tournament.status.replaceAll("_", " ")}
                   </span>
                 </div>
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 min-w-0 text-sm break-words text-slate-600 [overflow-wrap:anywhere]">
                   {item.tournament.starts_on} to {item.tournament.ends_on} ·{" "}
                   {item.categories.reduce((n, c) => n + c.entry_count, 0)} entries
                 </p>

@@ -16,7 +16,7 @@ import {
 import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog.tsx";
 
 const inputClass =
-  "w-full min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-base text-ink placeholder:text-slate-500 focus:border-court";
+  "w-full min-w-0 min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-base text-ink placeholder:text-slate-500 focus:border-court";
 const labelClass = "block text-sm font-medium text-slate-700";
 
 function errorText(error: unknown, fallback: string): string {
@@ -270,8 +270,8 @@ export function NoticesManagerView() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-10">
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="mx-auto w-full min-w-0 max-w-3xl px-4 pb-10">
+      <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2
           ref={noticesHeadingRef}
           tabIndex={-1}
@@ -409,7 +409,7 @@ export function NoticesManagerView() {
           ) : null}
         </div>
 
-        <div className="mt-4 grid gap-3">
+        <div className="mt-4 grid min-w-0 gap-3">
           {loading ? (
             <p className="text-base text-slate-500">Loading…</p>
           ) : notices.length === 0 ? (
@@ -422,7 +422,7 @@ export function NoticesManagerView() {
             visibleNotices.map((notice) => (
               <article
                 key={notice.id}
-                className="rounded-xl border border-slate-200 p-4"
+                className="min-w-0 rounded-xl border border-slate-200 p-4"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   {notice.pinned ? (
@@ -430,11 +430,11 @@ export function NoticesManagerView() {
                       Pinned
                     </span>
                   ) : null}
-                  <h3 className="text-base font-bold break-words text-ink">
+                  <h3 className="min-w-0 text-base font-bold break-words text-ink [overflow-wrap:anywhere]">
                     {notice.title}
                   </h3>
                 </div>
-                <p className="mt-1 text-sm break-words whitespace-pre-line text-slate-700">
+                <p className="mt-1 min-w-0 text-sm break-words whitespace-pre-line text-slate-700 [overflow-wrap:anywhere]">
                   {notice.body}
                 </p>
                 {editingId === notice.id ? (
