@@ -56,8 +56,8 @@ export function AuditLogView() {
   }, [action]);
 
   return (
-    <section className="mx-auto w-full max-w-3xl px-4 pb-10">
-      <h2 className="text-xl font-semibold text-ink">Audit log</h2>
+    <section className="mx-auto w-full min-w-0 max-w-3xl px-4 pb-10">
+      <h2 className="min-w-0 text-xl font-semibold break-words text-ink [overflow-wrap:anywhere]">Audit log</h2>
       <div className="mt-3 flex max-w-xs flex-col gap-1.5">
         <label htmlFor="audit-action" className="text-sm font-medium text-slate-700">
           Action
@@ -91,11 +91,11 @@ export function AuditLogView() {
       ) : entries.length === 0 ? (
         <p className="mt-4 text-base text-slate-600">None yet.</p>
       ) : (
-        <ul className="mt-4 grid gap-2">
+        <ul className="mt-4 grid min-w-0 gap-2">
           {entries.map((entry) => (
             <li
               key={entry.id}
-              className="rounded-xl border border-slate-200 px-4 py-3 text-base text-slate-700"
+              className="min-w-0 rounded-xl border border-slate-200 px-4 py-3 text-base break-words text-slate-700 [overflow-wrap:anywhere]"
             >
               <strong className="text-ink">{entry.action}</strong> by{" "}
               {entry.actor_student_id} → {entry.target_student_id}

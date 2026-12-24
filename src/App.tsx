@@ -387,7 +387,7 @@ export default function App() {
       className="flex min-h-dvh flex-col bg-paper text-ink"
     >
       <header className="sticky top-0 z-40 bg-court-deep text-white shadow-md">
-        <div className={`mx-auto flex min-h-16 w-full items-center justify-between px-4 ${
+        <div className={`mx-auto flex min-h-16 w-full flex-wrap items-center justify-between px-4 ${
           !user && activeView === "home" ? "guest-header max-w-6xl sm:px-6" : "max-w-5xl gap-3"
         }`}>
           <button
@@ -455,7 +455,7 @@ export default function App() {
                   </button>
                 ) : null}
               </nav>
-              <div className="flex items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 {user.role === "supervisor" ? (
                   <button
                     type="button"

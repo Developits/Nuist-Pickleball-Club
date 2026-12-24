@@ -1,0 +1,24 @@
+D3-01 Role restriction API/UI evidence
+Date: 2026-12-24T02:18:23.667Z
+Revision: 6c66a148787279c1db62a778556cf9c49b923a6c
+Base: http://127.0.0.1:8799
+
+Guest GET /api/supervisor/tournaments -> 401 (unauthorized: Authentication required.)
+Guest POST /api/supervisor/tournaments -> 401 (unauthorized: Authentication required.)
+Guest PUT /api/supervisor/tournaments/1 -> 401 (unauthorized: Authentication required.)
+Guest DELETE /api/supervisor/tournaments/1 -> 401 (unauthorized: Authentication required.)
+Guest POST /api/supervisor/notices -> 401 (unauthorized: Authentication required.)
+Guest PUT /api/supervisor/notices/1 -> 401 (unauthorized: Authentication required.)
+Guest DELETE /api/supervisor/notices/1 -> 401 (unauthorized: Authentication required.)
+
+Player login: 202600000101 Alex Morgan role=player
+Player GET /api/supervisor/tournaments -> 403 (forbidden: Supervisor access required.)
+Player POST /api/supervisor/tournaments -> 403 (forbidden: Supervisor access required.)
+Player PUT /api/supervisor/tournaments/1 -> 403 (forbidden: Supervisor access required.)
+Player DELETE /api/supervisor/tournaments/1 -> 403 (forbidden: Supervisor access required.)
+Player POST /api/supervisor/notices -> 403 (forbidden: Supervisor access required.)
+Player PUT /api/supervisor/notices/1 -> 403 (forbidden: Supervisor access required.)
+Player DELETE /api/supervisor/notices/1 -> 403 (forbidden: Supervisor access required.)
+
+Browser guest direct #/supervisor -> redirected http://127.0.0.1:8799/#/home; no admin UI; screenshot supervisor-guest-supervisor-route-390.png; pageErrors=0
+Browser player direct #/supervisor -> redirected http://127.0.0.1:8799/#/home; no admin UI; Back URL http://127.0.0.1:8799/#/home, no admin UI; screenshot supervisor-role-player-redirect-390.png; pageErrors=0

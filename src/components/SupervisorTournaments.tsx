@@ -41,7 +41,7 @@ function errorText(error: unknown, fallback: string): string {
 }
 
 const inputClass =
-  "w-full min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-base text-ink focus:border-court";
+  "w-full min-w-0 min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-base text-ink focus:border-court";
 const labelClass = "block text-sm font-medium text-slate-700";
 
 const STATUS_OPTIONS = [
@@ -549,10 +549,10 @@ export function SupervisorTournamentsView({
         setEditingId(null);
         setEditErrors({});
         setEditError(null);
+        await load();
         setError(
           `${message} The list was reloaded; check the new status before editing again.`,
         );
-        await load();
       } else {
         setEditError(message);
       }
@@ -575,10 +575,8 @@ export function SupervisorTournamentsView({
       const message = errorText(caught, "Could not delete the tournament.");
       setDeleteTarget(null);
       if (caught instanceof ApiError && caught.status === 409) {
-        setError(
-          `${message} The tournament status changed; the list was reloaded.`,
-        );
         await load();
+        setError(`${message} The list was reloaded.`);
       } else {
         setError(message);
       }
@@ -609,7 +607,7 @@ export function SupervisorTournamentsView({
     type = "text",
     error?: string,
   ) => (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className={labelClass}>
         {label}
       </label>
@@ -627,8 +625,8 @@ export function SupervisorTournamentsView({
   );
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-10">
-      <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
+    <div className="mx-auto w-full min-w-0 max-w-3xl px-4 py-10">
+      <h1 className="min-w-0 font-display text-3xl font-bold break-words tracking-tight text-ink [overflow-wrap:anywhere]">
         Supervisor — Tournaments
       </h1>
 
@@ -643,7 +641,7 @@ export function SupervisorTournamentsView({
         </p>
       ) : null}
 
-      <section className="mt-6 rounded-2xl border border-slate-200 p-5">
+      <section className="mt-6 min-w-0 rounded-2xl border border-slate-200 p-5">
         <h2 className="text-xl font-semibold text-ink">Create tournament</h2>
         {Object.keys(createErrors).length > 0 ? (
           <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-base text-red-800">
@@ -665,14 +663,14 @@ export function SupervisorTournamentsView({
             ) : null}
           </div>
         ) : null}
-        <form onSubmit={onCreate} className="mt-4 grid gap-4" noValidate>
+        <form onSubmit={onCreate} className="mt-4 grid min-w-0 gap-4" noValidate>
           {field("t-title", "Title", title, setTitle, "text", createErrors.title)}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
             {field("t-starts", "Starts on", startsOn, setStartsOn, "date", createErrors.startsOn)}
             {field("t-ends", "Ends on", endsOn, setEndsOn, "date", createErrors.endsOn)}
           </div>
           {field("t-venue", "Venue", venue, setVenue, "text", createErrors.venue)}
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor="t-announcement" className={labelClass}>
               Announcement
             </label>
@@ -688,7 +686,7 @@ export function SupervisorTournamentsView({
             />
             {fieldError("t-announcement", createErrors.announcement)}
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
             {field("t-courts", "Courts", courtsCount, setCourtsCount, "number", createErrors.courtsCount)}
             {field("t-max", "Max entries per student (blank = all)", maxEntries, setMaxEntries, "number", createErrors.maxEntries)}
             {field("t-one", "One-game minutes", oneGameMinutes, setOneGameMinutes, "number", createErrors.oneGameMinutes)}
@@ -696,9 +694,9 @@ export function SupervisorTournamentsView({
             {field("t-change", "Changeover minutes", changeoverMinutes, setChangeoverMinutes, "number", createErrors.changeoverMinutes)}
           </div>
 
-          <div role="group" aria-labelledby="categories-label">
+          <div role="group" aria-labelledby="categories-label" className="min-w-0">
             <p id="categories-label" className={labelClass}>Categories</p>
-            <div className="mt-2 grid gap-3">
+            <div className="mt-2 grid min-w-0 gap-3">
               {CATEGORIES.map((category) => (
                 <div
                   key={category}
@@ -724,8 +722,8 @@ export function SupervisorTournamentsView({
                     {CATEGORY_LABELS[category]}
                   </label>
                   {drafts[category].enabled ? (
-                    <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                      <div className="flex flex-col gap-1.5">
+                    <div className="mt-2 grid min-w-0 gap-3 sm:grid-cols-2">
+                      <div className="flex min-w-0 flex-col gap-1.5">
                         <label htmlFor={`cap-${category}`} className={labelClass}>
                           Entry cap (blank = none)
                         </label>
@@ -754,7 +752,7 @@ export function SupervisorTournamentsView({
                           createErrors[`cap:${category}`],
                         )}
                       </div>
-                      <div className="flex flex-col gap-1.5">
+                      <div className="flex min-w-0 flex-col gap-1.5">
                         <label htmlFor={`dl-${category}`} className={labelClass}>
                           Registration deadline
                         </label>
@@ -805,10 +803,10 @@ export function SupervisorTournamentsView({
         </form>
       </section>
 
-      <section className="mt-10">
+      <section className="mt-10 min-w-0">
         <h2 className="text-xl font-semibold text-ink">Tournaments</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_13rem]">
-          <div className="flex flex-col gap-1.5">
+        <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-[1fr_13rem]">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor="tournament-search" className={labelClass}>
               Search tournaments
             </label>
@@ -821,7 +819,7 @@ export function SupervisorTournamentsView({
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor="tournament-status" className={labelClass}>
               Status
             </label>
@@ -867,27 +865,27 @@ export function SupervisorTournamentsView({
             No tournaments match these filters.
           </p>
         ) : (
-          <div className="mt-3 grid gap-3">
+          <div className="mt-3 grid min-w-0 gap-3">
             {visibleTournaments.map((item) => (
               <div
                 key={item.tournament.id}
-                className="rounded-2xl border border-slate-200 p-4"
+                className="min-w-0 rounded-2xl border border-slate-200 p-4"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="text-lg font-semibold text-ink">
+                  <h3 className="min-w-0 text-lg font-semibold break-words text-ink [overflow-wrap:anywhere]">
                     {item.tournament.title}
                   </h3>
                   <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium capitalize text-slate-700">
                     {item.tournament.status.replaceAll("_", " ")}
                   </span>
                 </div>
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 min-w-0 text-sm break-words text-slate-600 [overflow-wrap:anywhere]">
                   {item.tournament.starts_on} to {item.tournament.ends_on} ·{" "}
                   {item.categories.reduce((n, c) => n + c.entry_count, 0)} entries
                 </p>
                 {editingId === item.tournament.id ? (
                   <form
-                    className="mt-3 grid gap-3 rounded-xl bg-slate-50 p-3"
+                    className="mt-3 grid min-w-0 gap-3 rounded-xl bg-slate-50 p-3"
                     noValidate
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -918,7 +916,7 @@ export function SupervisorTournamentsView({
                         </button>
                       </div>
                     ) : null}
-                    <div className="flex flex-col gap-1.5">
+                    <div className="flex min-w-0 flex-col gap-1.5">
                       <label htmlFor={`edit-title-${item.tournament.id}`} className={labelClass}>
                         Title
                       </label>
@@ -935,8 +933,8 @@ export function SupervisorTournamentsView({
                       />
                       {fieldError(`edit-title-${item.tournament.id}`, editErrors.title)}
                     </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="flex flex-col gap-1.5">
+                    <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                      <div className="flex min-w-0 flex-col gap-1.5">
                         <label htmlFor={`edit-starts-${item.tournament.id}`} className={labelClass}>
                           Starts on
                         </label>
@@ -953,7 +951,7 @@ export function SupervisorTournamentsView({
                         />
                         {fieldError(`edit-starts-${item.tournament.id}`, editErrors.startsOn)}
                       </div>
-                      <div className="flex flex-col gap-1.5">
+                      <div className="flex min-w-0 flex-col gap-1.5">
                         <label htmlFor={`edit-ends-${item.tournament.id}`} className={labelClass}>
                           Ends on
                         </label>
@@ -971,7 +969,7 @@ export function SupervisorTournamentsView({
                         {fieldError(`edit-ends-${item.tournament.id}`, editErrors.endsOn)}
                       </div>
                     </div>
-                    <div className="flex flex-col gap-1.5">
+                    <div className="flex min-w-0 flex-col gap-1.5">
                       <label htmlFor={`edit-venue-${item.tournament.id}`} className={labelClass}>
                         Venue
                       </label>
@@ -988,7 +986,7 @@ export function SupervisorTournamentsView({
                       />
                       {fieldError(`edit-venue-${item.tournament.id}`, editErrors.venue)}
                     </div>
-                    <div className="flex flex-col gap-1.5">
+                    <div className="flex min-w-0 flex-col gap-1.5">
                       <label htmlFor={`edit-announcement-${item.tournament.id}`} className={labelClass}>
                         Announcement
                       </label>

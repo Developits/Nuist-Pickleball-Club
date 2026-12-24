@@ -103,6 +103,34 @@ test("supervisor views expose search, validation and recovery controls", () => {
   assert.match(notices, /Escape/);
 });
 
+test("supervisor conflict messages persist after reloading the list", () => {
+  const src = readSrc("components/SupervisorTournaments.tsx");
+  assert.ok(
+    (src.match(/await load\(\);\s*setError\(/g) ?? []).length >= 2,
+    "both edit and delete 409 handlers must reload before setting the visible conflict message",
+  );
+});
+
+test("long unbroken supervisor content is constrained and can wrap", () => {
+  for (const file of ["components/SupervisorTournaments.tsx", "components/NoticesManager.tsx"]) {
+    const src = readSrc(file);
+    assert.match(src, /min-w-0/, `${file} needs min-w-0 constraints`);
+    assert.match(src, /overflow-wrap:anywhere/, `${file} needs anywhere wrapping for unbroken text`);
+  }
+});
+
+test("200% zoom constraints keep header, headings and audit list wrapping", () => {
+  assert.match(readSrc("App.tsx"), /flex-wrap items-center justify-between/);
+  const audit = readSrc("components/AuditLog.tsx");
+  assert.match(audit, /min-w-0/);
+  assert.match(audit, /overflow-wrap:anywhere/);
+  assert.match(
+    readSrc("components/SupervisorTournaments.tsx"),
+    /overflow-wrap:anywhere/,
+  );
+  assert.match(readSrc("components/NoticesManager.tsx"), /overflow-wrap:anywhere/);
+});
+
 test("App redirects non-supervisors away from the supervisor view", () => {
   const app = readSrc("App.tsx");
   assert.match(app, /sessionChecked/);

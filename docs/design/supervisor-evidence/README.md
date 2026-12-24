@@ -2,7 +2,7 @@
 
 Screenshots and run logs for D-3 QA live here. Use synthetic/demo accounts and data only; never include real student IDs, cookies, tokens, secrets or production sessions.
 
-**Status:** expected evidence paths defined in [`docs/course/test-evidence/D-3.md`](../../course/test-evidence/D-3.md); captures pending browser execution. Do not treat missing files as passed evidence.
+**Status:** all 41 evidence paths (33 manifest rows) captured and audited on revision `bcee506` (latest code `ad04965`); D3-01–14 PASS per `docs/course/test-evidence/D-3.md`. Synthetic/demo accounts and data only.
 
 ## Naming and capture rules
 
